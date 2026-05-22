@@ -25,6 +25,7 @@ Bugfixes:
 * SQLAlchemy backend: context-sensitive column ``default`` callables no longer crash form rendering with ``AttributeError`` when called with ``None`` at form-scaffolding time; instead the field default falls back to ``None`` so SQLAlchemy evaluates the default on insert (closes #2010).
 * Peewee backend: return None from ajax get_one() when no record matches rather than raising DoesNotExist
 * Peewee backend: support ``form_choices`` in ``ModelView``, rendering a ``Select2Field`` like the SQLAlchemy backend (closes #2235)
+* Peewee backend: invoke ``InlineFormAdmin.postprocess_form`` from the inline-model converter so it can contribute extra fields onto inline forms, matching the long-standing SQLAlchemy behavior (part of #1738).
 
 Misc:
 
@@ -33,6 +34,7 @@ Misc:
 Docs:
 
 * SQLAlchemy backend: the ``column_select_related_list`` docstring now says ``joinedload``, which is what the list view has used since 2013, instead of ``subqueryload`` (closes #2981).
+* Fix the ``inline_model_form_converter`` docstrings in the SQLAlchemy and Peewee model views. They previously showed a ``post_process`` method on a converter subclass, which is never invoked anywhere in the codebase. The hook actually called by the converter is ``InlineFormAdmin.postprocess_form``; the examples now reflect that (closes #1738).
 
 Dev:
 

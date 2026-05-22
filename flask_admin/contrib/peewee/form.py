@@ -358,6 +358,11 @@ class InlineModelConverter(InlineModelConverterBase):
                 extra_fields=info.form_extra_fields,  # type: ignore[attr-defined]
             )
 
+        # Give InlineFormAdmin subclasses a chance to contribute extra fields
+        # onto the generated inline form, matching the behavior of the
+        # SQLAlchemy backend (see flask_admin/contrib/sqla/form.py).
+        child_form = info.postprocess_form(child_form)  # type: ignore[attr-defined]
+
         try:
             prop_name = reverse_field.related_name  # type: ignore[attr-defined]
         except AttributeError:
