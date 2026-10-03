@@ -234,6 +234,20 @@
       </div>
     </div>
   {% endif %}
+
+  <script {{ admin_csp_nonce_attribute }} >
+    document.addEventListener('DOMContentLoaded', function() {
+      console.log('lockBtnOnFormSubmit form buttons');
+      /**
+      * Affected forms:
+      * - /model/create.html
+      * - /model/edit.html
+      * - /file/form.html
+      */
+      window.lockBtnOnFormSubmit();
+    });
+  </script>
+
 {% endmacro %}
 
 {% macro render_form(form, cancel_url, extra=None, form_opts=None, action=None, is_modal=False) -%}

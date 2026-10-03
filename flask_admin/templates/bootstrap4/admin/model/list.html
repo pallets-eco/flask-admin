@@ -195,4 +195,16 @@
     {{ actionlib.script(_gettext('Please select at least one record.'),
                         actions,
                         actions_confirmation) }}
+
+
+  <script {{ admin_csp_nonce_attribute }} >
+    document.addEventListener('DOMContentLoaded', function() {
+
+      $('#fa_modal_window').on('shown.bs.modal', function () {
+        console.log('wwwwwwwwwwwwwwwwwwwwwwww');
+         //window.lockBtnOnFormSubmit();
+      });
+
+    });
+  </script>
 {% endblock %}

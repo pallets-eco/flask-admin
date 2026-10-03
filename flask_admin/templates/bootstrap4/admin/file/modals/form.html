@@ -16,4 +16,8 @@
 
 {% block tail %}
   <script {{ admin_csp_nonce_attribute }} src="{{ admin_static.url(filename='admin/js/bs4_modal.js', v='1.0.0') }}"></script>
+  <script {{ admin_csp_nonce_attribute }}>
+    window.lockBtnOnFormSubmit();
+  </script>
+
 {% endblock %}
