@@ -103,6 +103,7 @@ docs = [
 tests = [
     "flake8",
     "flask[async]",
+    "flask-wtf",
     "pytest",
     "pytest-cov",
     "moto",
@@ -171,6 +172,12 @@ filterwarnings = [
     "error",
     # TODO: remove the ignored deprecation warning when support for WTForms 3 has been added.
     "ignore:Flags should be stored in dicts and not in tuples. The next version of WTForms will abandon support for flags in tuples.:DeprecationWarning",
+
+    # Flask-WTF imports distutils on Python < 3.12; the deprecation is not actionable here.
+    "ignore:The distutils package is deprecated.*:DeprecationWarning",
+
+    # redis-py suggests hiredis for performance; not required for the tests.
+    "ignore:redis-py works best with hiredis.*:UserWarning",
 
     # Werkzeug is responsible for the below deprecation warning; remove when they have updated their code.
     "default:ast\\.Str is deprecated and will be removed in Python 3\\.14:DeprecationWarning",
@@ -247,6 +254,7 @@ module = [
     "citext",
     "colour",
     "flask_babel",
+    "flask_wtf.*",
     "mongoengine.*",
     "sqlalchemy_utils",
     "tablib",
@@ -303,7 +311,7 @@ package = "wheel"
 wheel_build_env = ".pkg"
 extras = ["all"]
 setenv = { SQLALCHEMY_SILENCE_UBER_WARNING = "1" }
-pass_env = ["AZURE_STORAGE_CONNECTION_STRING", "SQLALCHEMY_DATABASE_URI", "MONGOCLIENT_HOST"]
+pass_env = ["AZURE_STORAGE_CONNECTION_STRING", "SQLALCHEMY_DATABASE_URI", "MONGOCLIENT_HOST", "REDIS_HOST", "REDIS_PORT"]
 constrain_package_deps = true
 use_frozen_constraints = true
 dependency_groups = ["tests"]
