@@ -32,12 +32,6 @@ class BootstrapTheme(Theme):
 
 @dataclass
 class Bootstrap4Theme(BootstrapTheme):
-    """Bootstrap 4 theme with typed constructor options.
+    """Bootstrap 4 theme with typed constructor options."""
 
-    .. versionchanged:: unreleased
-        Replaced the partial constructor with a dataclass subclass.
-        The ``folder`` constructor argument is no longer accepted. Use
-        :class:`Theme` or a custom theme subclass for a different template folder.
-    """
-
-    folder: typing.Literal["bootstrap4"] = field(default="bootstrap4", init=False)
+    folder: typing.Literal["bootstrap4"] = field(default="bootstrap4", kw_only=True)
