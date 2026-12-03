@@ -1,6 +1,6 @@
 import typing
 from dataclasses import dataclass
-from functools import partial
+from dataclasses import field
 
 
 @dataclass
@@ -30,4 +30,8 @@ class BootstrapTheme(Theme):
     fluid: bool = False
 
 
-Bootstrap4Theme = partial(BootstrapTheme, folder="bootstrap4")
+@dataclass
+class Bootstrap4Theme(BootstrapTheme):
+    """Bootstrap 4 theme with typed constructor options."""
+
+    folder: typing.Literal["bootstrap4"] = field(default="bootstrap4", kw_only=True)
