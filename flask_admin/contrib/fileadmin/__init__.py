@@ -475,13 +475,6 @@ class BaseFileAdmin(BaseView, ActionsMixin):
         Override to implement customized behavior.
         """
 
-        def validate_name(self: type[form.BaseForm], field: Field) -> None:
-            regexp = re.compile(
-                r"^(?!^(PRN|AUX|CLOCK\$|NUL|CON|COM\d|LPT\d|\..*)(\..+)?$)[^\x00-\x1f\\?*:\";|/]+$"
-            )
-            if not regexp.match(field.data):
-                raise validators.ValidationError(gettext("Invalid name"))
-
         class NameForm(self.form_base_class):  # type: ignore[name-defined, misc]
             """
             Form with a filename input field.
@@ -489,9 +482,28 @@ class BaseFileAdmin(BaseView, ActionsMixin):
             Validates if provided name is valid for *nix and Windows systems.
             """
 
+            win_validator = validators.Regexp(
+                flags=re.IGNORECASE,
+                regex=r"^(?!^(PRN|AUX|CLOCK\$|NUL|CON|COM\d|LPT\d|\..*)(\..+)?$)[^\x00-\x1f\\?*:\";|/]+$",
+                message=gettext("Invalid name"),
+            )
+
+            linux_validator = validators.Regexp(
+                flags=re.IGNORECASE,
+                regex=r"^(?!\.{1,2}$)[^/\x00]{1,255}$",
+                message=gettext("Invalid name"),
+            )
+
             name = fields.StringField(
                 lazy_gettext("Name"),
-                validators=[validators.InputRequired(), validate_name],
+                validators=[
+                    validators.InputRequired(),
+                    win_validator,
+                    linux_validator,
+                ],
+                # ``secure_filename`` works for both Windows and *nix systems.
+                # Even if valid names with invalid characters will be sanitized.
+                filters=[lambda x: x if x and x == secure_filename(x) else None],
             )
             path = fields.HiddenField()
 
@@ -1025,6 +1037,7 @@ class BaseFileAdmin(BaseView, ActionsMixin):
             return redirect(self._get_dir_url(".index_view"))
 
         form = self.upload_form()
+
         if self.validate_form(form):
             try:
                 self._save_form_files(directory, path, form)
