@@ -116,7 +116,7 @@ class ItemsRequired(InputRequired):
                     self.min,
                 )
             else:
-                message = self.message
+                message = str(self.message)
 
             raise ValidationError(message)
 

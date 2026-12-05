@@ -121,7 +121,7 @@ def flash_errors(form: BaseForm, message: str) -> None:
     from flask_admin.babel import gettext
 
     for field_name, errors in iteritems(form.errors):
-        errors = form[field_name].label.text + ": " + ", ".join(errors)
+        errors = str(form[field_name].label.text) + ": " + ", ".join(errors)
         flash(gettext(message, error=str(errors)), "error")
 
 
