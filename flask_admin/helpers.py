@@ -117,11 +117,26 @@ def is_field_error(errors: list[t.Any] | tuple[t.Any, ...] | None) -> bool:
     return False
 
 
+def _iter_error_messages(errors: object) -> t.Iterator[str]:
+    # FormField errors are a dict and FieldList errors a list of the entries'
+    # errors, so nested fields can hold dicts and lists at any depth.
+    if isinstance(errors, dict):
+        for value in errors.values():
+            yield from _iter_error_messages(value)
+    elif isinstance(errors, list | tuple):
+        for value in errors:
+            yield from _iter_error_messages(value)
+    else:
+        yield str(errors)
+
+
 def flash_errors(form: BaseForm, message: str) -> None:
     from flask_admin.babel import gettext
 
     for field_name, errors in iteritems(form.errors):
-        errors = form[field_name].label.text + ": " + ", ".join(errors)
+        errors = (
+            form[field_name].label.text + ": " + ", ".join(_iter_error_messages(errors))
+        )
         flash(gettext(message, error=str(errors)), "error")
 
 
