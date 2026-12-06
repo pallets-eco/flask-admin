@@ -1,5 +1,7 @@
 import typing as t
+from types import SimpleNamespace
 
+import pytest
 from flask import Flask
 from sqlalchemy import Column
 from sqlalchemy import DateTime
@@ -12,9 +14,11 @@ from sqlalchemy.orm import relationship
 from wtforms import fields
 from wtforms import StringField
 from wtforms.form import Form
+from wtforms.validators import ValidationError
 
 from flask_admin import Admin
 from flask_admin import form
+from flask_admin.babel import lazy_gettext
 from flask_admin.contrib.sqla import ModelView
 from flask_admin.contrib.sqla.fields import InlineModelFormList
 from flask_admin.contrib.sqla.validators import ItemsRequired
@@ -374,3 +378,13 @@ def test_inline_form_base_class(
         assert rv.status_code == 200
         assert sqla_db_ext.db.session.query(func.count(User.id)).scalar() == 0
         assert b"success!" in rv.data, rv.data
+
+
+def test_items_required_with_lazy_message(app: Flask, babel: object | None) -> None:
+    validator = ItemsRequired(min=1, message=lazy_gettext("Add an email"))
+
+    with app.test_request_context():
+        with pytest.raises(ValidationError) as exc_info:
+            validator(None, SimpleNamespace(data=[]))  # type: ignore[arg-type]
+
+    assert str(exc_info.value) == "Add an email"
