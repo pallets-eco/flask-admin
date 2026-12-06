@@ -597,6 +597,23 @@ class EnumFilterNotInList(FilterNotInList):
         return values
 
 
+def _iter_choice_pairs(
+    column: T_SQLALCHEMY_COLUMN | T_INSTRUMENTED_ATTRIBUTE,
+) -> t.Iterator[tuple[t.Any, str]]:
+    """Yield ``(stored value, label)`` pairs from a ``ChoiceType`` column.
+
+    ``ChoiceType.choices`` is either an ``Enum`` class or a sequence of
+    ``(value, label)`` tuples.
+    """
+    choices = column.type.choices  # type: ignore[union-attr]
+    if isinstance(choices, enum.EnumMeta):
+        members: t.Iterable[enum.Enum] = choices
+        for member in members:
+            yield member.value, member.name
+    else:
+        yield from choices
+
+
 class ChoiceTypeEqualFilter(FilterEqual):
     def __init__(
         self,
@@ -611,21 +628,12 @@ class ChoiceTypeEqualFilter(FilterEqual):
         self, query: T_SQLALCHEMY_QUERY, user_query: str, alias: t.Any = None
     ) -> T_SQLALCHEMY_QUERY:
         column = self.get_column(alias)
-        choice_type: t.Any = None
         # loop through choice 'values' to try and find an exact match
-        if isinstance(column.type.choices, enum.EnumMeta):  # type: ignore[union-attr]
-            choice: enum.Enum
-            for choice in column.type.choices:  # type: ignore[union-attr]
-                if choice.name == user_query:
-                    choice_type = choice.value
-                    break
-        else:
-            for type, value in column.type.choices:  # type: ignore[union-attr]
-                if value == user_query:
-                    choice_type = type
-                    break
-        if choice_type:
-            return query.filter(column == choice_type)
+        matches = [
+            value for value, label in _iter_choice_pairs(column) if label == user_query
+        ]
+        if matches:
+            return query.filter(column == matches[0])
         else:
             return query.filter(column.in_([]))
 
@@ -644,22 +652,13 @@ class ChoiceTypeNotEqualFilter(FilterNotEqual):
         self, query: T_SQLALCHEMY_QUERY, user_query: str, alias: t.Any = None
     ) -> T_SQLALCHEMY_QUERY:
         column = self.get_column(alias)
-        choice_type: t.Any = None
         # loop through choice 'values' to try and find an exact match
-        if isinstance(column.type.choices, enum.EnumMeta):  # type: ignore[union-attr]
-            choice: enum.Enum
-            for choice in column.type.choices:  # type: ignore[union-attr]
-                if choice.name == user_query:
-                    choice_type = choice.value
-                    break
-        else:
-            for type, value in column.type.choices:  # type: ignore[union-attr]
-                if value == user_query:
-                    choice_type = type
-                    break
-        if choice_type:
+        matches = [
+            value for value, label in _iter_choice_pairs(column) if label == user_query
+        ]
+        if matches:
             # != can exclude NULL values, so "or_ == None" needed to be added
-            return query.filter(or_(column != choice_type, column == None))  # noqa: E711
+            return query.filter(or_(column != matches[0], column == None))  # noqa: E711
         else:
             return query
 
@@ -681,15 +680,9 @@ class ChoiceTypeLikeFilter(FilterLike):
         choice_types: list[t.Any] = []
         if user_query:
             # loop through choice 'values' looking for matches
-            if isinstance(column.type.choices, enum.EnumMeta):  # type: ignore[union-attr]
-                choice: enum.Enum
-                for choice in column.type.choices:  # type: ignore[union-attr]
-                    if user_query.lower() in choice.name.lower():
-                        choice_types.append(choice.value)
-            else:
-                for type, value in column.type.choices:  # type: ignore[union-attr]
-                    if user_query.lower() in value.lower():
-                        choice_types.append(type)
+            for value, label in _iter_choice_pairs(column):
+                if user_query.lower() in label.lower():
+                    choice_types.append(value)
         if choice_types:
             return query.filter(column.in_(choice_types))
         else:
@@ -713,15 +706,9 @@ class ChoiceTypeNotLikeFilter(FilterNotLike):
         choice_types: list[t.Any] = []
         if user_query:
             # loop through choice 'values' looking for matches
-            if isinstance(column.type.choices, enum.EnumMeta):  # type: ignore[union-attr]
-                choice: enum.Enum
-                for choice in column.type.choices:  # type: ignore[union-attr]
-                    if user_query.lower() in choice.name.lower():
-                        choice_types.append(choice.value)
-            else:
-                for type, value in column.type.choices:  # type: ignore[union-attr]
-                    if user_query.lower() in value.lower():
-                        choice_types.append(type)
+            for value, label in _iter_choice_pairs(column):
+                if user_query.lower() in label.lower():
+                    choice_types.append(value)
         if choice_types:
             # != can exclude NULL values, so "or_ == None" needed to be added
             return query.filter(or_(column.notin_(choice_types), column == None))  # noqa: E711

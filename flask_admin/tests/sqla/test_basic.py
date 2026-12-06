@@ -4124,3 +4124,85 @@ def test_zero_arg_default_attribute_error_is_not_swallowed(
     with app.test_request_context("/"):
         with pytest.raises(AttributeError):
             view.create_form()
+
+
+@pytest.mark.parametrize(
+    "column_name, values, labels",
+    [
+        (
+            "sqla_utils_choice",
+            ("choice-1", "choice-2"),
+            ("First choice", "Second choice"),
+        ),
+        ("sqla_utils_enum", (1, 2), ("first", "second")),
+    ],
+)
+def test_choice_type_filters(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    column_name: str,
+    values: tuple[t.Any, t.Any],
+    labels: tuple[str, str],
+) -> None:
+    with app.app_context():
+        Model1, _ = create_models(sqla_db_ext)
+        session = sqla_db_ext.db.session
+        session.add_all(
+            [
+                Model1(test1="one", **{column_name: values[0]}),
+                Model1(test1="two", **{column_name: values[1]}),
+                Model1(test1="none"),
+            ]
+        )
+        session.commit()
+        column = getattr(Model1, column_name)
+
+        def matches(flt_cls: type[filters.BaseSQLAFilter], query: str) -> list[str]:
+            flt = flt_cls(column, "Choice")
+            return sorted(m.test1 for m in flt.apply(session.query(Model1), query))
+
+        assert matches(filters.ChoiceTypeEqualFilter, labels[0]) == ["one"]
+        assert matches(filters.ChoiceTypeEqualFilter, "missing") == []
+        assert matches(filters.ChoiceTypeNotEqualFilter, labels[0]) == ["none", "two"]
+        assert matches(filters.ChoiceTypeNotEqualFilter, "missing") == [
+            "none",
+            "one",
+            "two",
+        ]
+        assert matches(filters.ChoiceTypeLikeFilter, labels[0][:3].upper()) == ["one"]
+        assert matches(filters.ChoiceTypeNotLikeFilter, labels[0][:3]) == [
+            "none",
+            "two",
+        ]
+
+
+def test_choice_type_filters_match_falsy_values(
+    app: Flask, sqla_db_ext: SQLAProviderProtocol
+) -> None:
+    with app.app_context():
+
+        class FalsyChoiceModel(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+            __tablename__ = "falsy_choice_model"
+            id = Column(Integer, primary_key=True)
+            name = Column(String(20))
+            status = Column(ChoiceType([(0, "Zero"), (1, "One")], impl=Integer()))
+
+        sqla_db_ext.create_all()
+        session = sqla_db_ext.db.session
+        session.add_all(
+            [
+                FalsyChoiceModel(name="zero", status=0),
+                FalsyChoiceModel(name="one", status=1),
+            ]
+        )
+        session.commit()
+
+        def matches(flt_cls: type[filters.BaseSQLAFilter], query: str) -> list[str]:
+            flt = flt_cls(FalsyChoiceModel.status, "Status")
+            rows = flt.apply(session.query(FalsyChoiceModel), query)
+            return sorted(m.name for m in rows)
+
+        assert matches(filters.ChoiceTypeEqualFilter, "Zero") == ["zero"]
+        assert matches(filters.ChoiceTypeNotEqualFilter, "Zero") == ["one"]
+        assert matches(filters.ChoiceTypeLikeFilter, "zer") == ["zero"]
+        assert matches(filters.ChoiceTypeNotLikeFilter, "zer") == ["one"]
