@@ -82,7 +82,9 @@ class LocalFileStorage(BaseFileStorage):
 
         self.separator = os.sep
 
-        if not self.path_exists(self.base_path):
+        # Follow symlinks here: a dangling base path cannot be browsed, even
+        # though path_exists() reports the link itself as existing.
+        if not op.exists(self.base_path):
             raise OSError(
                 f'FileAdmin path "{self.base_path}" does not exist or is not accessible'
             )
@@ -178,6 +180,9 @@ class LocalFileStorage(BaseFileStorage):
         """
         Writes `content` to the file located at `file_path`.
         """
+        if op.islink(path) and not op.exists(path):
+            # Do not create the missing target of a dangling symlink.
+            raise FileNotFoundError(f"Broken symbolic link: {os.fsdecode(path)}")
         with open(path, "w", encoding="utf-8") as f:
             return f.write(content)
 
@@ -921,9 +926,6 @@ class BaseFileAdmin(BaseView, ActionsMixin):
             flash(gettext("Permission denied."), "error")
             return redirect(self._get_dir_url(".index_view"))
 
-        if not self.storage.is_dir(directory):  # type: ignore[union-attr]
-            abort(404)
-
         # Get directory listing
         items: list[tuple[str, str | None, bool, int, int]] = []
 
@@ -935,7 +937,13 @@ class BaseFileAdmin(BaseView, ActionsMixin):
 
             items.append(("..", parent_path, True, 0, 0))
 
-        for item in self.storage.get_files(path, directory):  # type: ignore[union-attr]
+        try:
+            files = self.storage.get_files(path, directory)  # type: ignore[union-attr]
+        except FileNotFoundError:
+            # e.g. a broken symlink to a directory
+            abort(404)
+
+        for item in files:
             file_name, rel_path, is_dir, size, last_modified = item
             if self.is_accessible_path(rel_path):
                 items.append(item)
@@ -1085,7 +1093,11 @@ class BaseFileAdmin(BaseView, ActionsMixin):
             base_url = urljoin(self.get_url(".index_view"), base_url)
             return redirect(urljoin(quote(base_url), quote(path)))
 
-        return self.storage.send_file(directory)  # type: ignore[union-attr]
+        try:
+            return self.storage.send_file(directory)  # type: ignore[union-attr]
+        except FileNotFoundError:
+            # e.g. a broken symlink
+            abort(404)
 
     @expose("/mkdir/", methods=("GET", "POST"))
     @expose("/mkdir/<path:path>", methods=("GET", "POST"))

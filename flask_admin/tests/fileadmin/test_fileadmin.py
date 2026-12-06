@@ -329,3 +329,37 @@ class TestLocalFileAdmin(Base.FileAdminTests):
                 os.remove(broken_dir_path)
             if op.lexists(empty_file_path):
                 os.remove(empty_file_path)
+
+    def test_broken_symlink_target_is_not_used(self, app: Flask, admin: Admin) -> None:
+        file_name = "broken-link.txt"
+        file_path = op.join(self._test_files_root, file_name)
+        target_path = op.join(self._test_files_root, "missing-target.txt")
+        os.symlink("missing-target.txt", file_path)
+        try:
+
+            class MyFileAdmin(FileAdmin):
+                editable_extensions = ("txt",)
+
+            # No base_url, so downloads are served by the view itself.
+            view = MyFileAdmin(self._test_files_root, name="Files")
+            admin.add_view(view)
+            client = app.test_client()
+
+            rv = client.get(f"/admin/myfileadmin/download/{file_name}")
+            assert rv.status_code == 404
+
+            rv = client.post(
+                f"/admin/myfileadmin/edit/?path={file_name}",
+                data=dict(content="new_string\n"),
+            )
+            assert rv.status_code == 200
+            assert not op.exists(target_path)
+            assert op.islink(file_path)
+
+            with pytest.raises(OSError):
+                fileadmin.LocalFileStorage(file_path)
+        finally:
+            if op.lexists(file_path):
+                os.remove(file_path)
+            if op.lexists(target_path):
+                os.remove(target_path)
