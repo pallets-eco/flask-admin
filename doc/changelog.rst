@@ -23,6 +23,8 @@ Bugfixes:
 * SQLAlchemy backend: context-sensitive column ``default`` callables no longer crash form rendering with ``AttributeError`` when called with ``None`` at form-scaffolding time; instead the field default falls back to ``None`` so SQLAlchemy evaluates the default on insert (closes #2010).
 * Peewee backend: return None from ajax get_one() when no record matches rather than raising DoesNotExist
 * Peewee backend: support ``form_choices`` in ``ModelView``, rendering a ``Select2Field`` like the SQLAlchemy backend (closes #2235)
+* SQLAlchemy backend: ``ChoiceType`` filters now match choices whose stored value is falsy (e.g. ``0`` or ``""``); previously the equal filter returned no rows and the not-equal filter returned every row.
+* ``Select2Field``: a 3-tuple choice with ``render_kw=None`` now becomes a ``SelectChoice`` with an empty ``render_kw`` on WTForms 3.3, instead of ``None``.
 
 Misc:
 
