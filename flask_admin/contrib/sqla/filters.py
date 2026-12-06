@@ -1,8 +1,10 @@
 import enum
 import typing as t
 
+from sqlalchemy.sql import and_
 from sqlalchemy.sql import not_
 from sqlalchemy.sql import or_
+from sqlalchemy.sql.elements import ColumnElement
 
 from flask_admin._types import T_COLUMN
 from flask_admin._types import T_INSTRUMENTED_ATTRIBUTE
@@ -599,11 +601,11 @@ class EnumFilterNotInList(FilterNotInList):
 
 def _iter_choice_pairs(
     column: T_SQLALCHEMY_COLUMN | T_INSTRUMENTED_ATTRIBUTE,
-) -> t.Iterator[tuple[t.Any, str]]:
+) -> t.Iterator[tuple[t.Any, T_TRANSLATABLE]]:
     """Yield ``(stored value, label)`` pairs from a ``ChoiceType`` column.
 
-    ``ChoiceType.choices`` is either an ``Enum`` class or a sequence of
-    ``(value, label)`` tuples.
+    ``ChoiceType.choices`` is either an ``Enum`` class, whose member names are
+    the labels, or a sequence of ``(value, label)`` tuples.
     """
     choices = column.type.choices  # type: ignore[union-attr]
     if isinstance(choices, enum.EnumMeta):
@@ -612,6 +614,52 @@ def _iter_choice_pairs(
             yield member.value, member.name
     else:
         yield from choices
+
+
+def _choice_values_with_label(
+    column: T_SQLALCHEMY_COLUMN | T_INSTRUMENTED_ATTRIBUTE, user_query: str
+) -> list[t.Any]:
+    """Return the stored value whose label equals ``user_query``, if any."""
+    for value, label in _iter_choice_pairs(column):
+        if label == user_query:
+            return [value]
+    return []
+
+
+def _choice_values_containing(
+    column: T_SQLALCHEMY_COLUMN | T_INSTRUMENTED_ATTRIBUTE, user_query: str
+) -> list[t.Any]:
+    """Return the stored values whose label contains ``user_query``, ignoring case."""
+    needle = user_query.lower()
+    return [
+        value
+        for value, label in _iter_choice_pairs(column)
+        if needle in str(label).lower()
+    ]
+
+
+def _in_choice_values(
+    column: T_SQLALCHEMY_COLUMN | T_INSTRUMENTED_ATTRIBUTE, values: list[t.Any]
+) -> "ColumnElement[bool]":
+    """Match rows holding one of ``values``; a ``None`` value matches NULL."""
+    not_null = [value for value in values if value is not None]
+    if len(not_null) < len(values):
+        return or_(column.in_(not_null), column.is_(None))
+    return column.in_(not_null)
+
+
+def _not_in_choice_values(
+    column: T_SQLALCHEMY_COLUMN | T_INSTRUMENTED_ATTRIBUTE, values: list[t.Any]
+) -> "ColumnElement[bool]":
+    """Match rows holding none of ``values``.
+
+    NULL rows are kept unless ``values`` holds ``None``: SQL ``NOT IN`` alone
+    would drop them.
+    """
+    not_null = [value for value in values if value is not None]
+    if len(not_null) < len(values):
+        return and_(column.not_in(not_null), column.is_not(None))
+    return or_(column.not_in(not_null), column.is_(None))
 
 
 class ChoiceTypeEqualFilter(FilterEqual):
@@ -628,14 +676,8 @@ class ChoiceTypeEqualFilter(FilterEqual):
         self, query: T_SQLALCHEMY_QUERY, user_query: str, alias: t.Any = None
     ) -> T_SQLALCHEMY_QUERY:
         column = self.get_column(alias)
-        # loop through choice 'values' to try and find an exact match
-        matches = [
-            value for value, label in _iter_choice_pairs(column) if label == user_query
-        ]
-        if matches:
-            return query.filter(column == matches[0])
-        else:
-            return query.filter(column.in_([]))
+        values = _choice_values_with_label(column, user_query)
+        return query.filter(_in_choice_values(column, values))
 
 
 class ChoiceTypeNotEqualFilter(FilterNotEqual):
@@ -652,15 +694,10 @@ class ChoiceTypeNotEqualFilter(FilterNotEqual):
         self, query: T_SQLALCHEMY_QUERY, user_query: str, alias: t.Any = None
     ) -> T_SQLALCHEMY_QUERY:
         column = self.get_column(alias)
-        # loop through choice 'values' to try and find an exact match
-        matches = [
-            value for value, label in _iter_choice_pairs(column) if label == user_query
-        ]
-        if matches:
-            # != can exclude NULL values, so "or_ == None" needed to be added
-            return query.filter(or_(column != matches[0], column == None))  # noqa: E711
-        else:
+        values = _choice_values_with_label(column, user_query)
+        if not values:
             return query
+        return query.filter(_not_in_choice_values(column, values))
 
 
 class ChoiceTypeLikeFilter(FilterLike):
@@ -677,16 +714,10 @@ class ChoiceTypeLikeFilter(FilterLike):
         self, query: T_SQLALCHEMY_QUERY, user_query: str, alias: t.Any = None
     ) -> T_SQLALCHEMY_QUERY:
         column = self.get_column(alias)
-        choice_types: list[t.Any] = []
-        if user_query:
-            # loop through choice 'values' looking for matches
-            for value, label in _iter_choice_pairs(column):
-                if user_query.lower() in label.lower():
-                    choice_types.append(value)
-        if choice_types:
-            return query.filter(column.in_(choice_types))
-        else:
+        values = _choice_values_containing(column, user_query) if user_query else []
+        if not values:
             return query
+        return query.filter(_in_choice_values(column, values))
 
 
 class ChoiceTypeNotLikeFilter(FilterNotLike):
@@ -703,17 +734,10 @@ class ChoiceTypeNotLikeFilter(FilterNotLike):
         self, query: T_SQLALCHEMY_QUERY, user_query: str, alias: t.Any = None
     ) -> T_SQLALCHEMY_QUERY:
         column = self.get_column(alias)
-        choice_types: list[t.Any] = []
-        if user_query:
-            # loop through choice 'values' looking for matches
-            for value, label in _iter_choice_pairs(column):
-                if user_query.lower() in label.lower():
-                    choice_types.append(value)
-        if choice_types:
-            # != can exclude NULL values, so "or_ == None" needed to be added
-            return query.filter(or_(column.notin_(choice_types), column == None))  # noqa: E711
-        else:
+        values = _choice_values_containing(column, user_query) if user_query else []
+        if not values:
             return query
+        return query.filter(_not_in_choice_values(column, values))
 
 
 class UuidFilterEqual(FilterEqual, filters.BaseUuidFilter):
