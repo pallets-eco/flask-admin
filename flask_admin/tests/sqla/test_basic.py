@@ -47,6 +47,7 @@ from flask_admin import Admin
 from flask_admin import form
 from flask_admin._compat import as_unicode
 from flask_admin._compat import iteritems
+from flask_admin.babel import lazy_gettext
 from flask_admin.contrib.fileadmin import FileAdmin
 from flask_admin.contrib.sqla import filters
 from flask_admin.contrib.sqla import ModelView
@@ -4124,3 +4125,118 @@ def test_zero_arg_default_attribute_error_is_not_swallowed(
     with app.test_request_context("/"):
         with pytest.raises(AttributeError):
             view.create_form()
+
+
+@pytest.mark.parametrize(
+    "column_name, values, labels",
+    [
+        (
+            "sqla_utils_choice",
+            ("choice-1", "choice-2"),
+            ("First choice", "Second choice"),
+        ),
+        ("sqla_utils_enum", (1, 2), ("first", "second")),
+    ],
+)
+def test_choice_type_filters(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    column_name: str,
+    values: tuple[t.Any, t.Any],
+    labels: tuple[str, str],
+) -> None:
+    with app.app_context():
+        Model1, _ = create_models(sqla_db_ext)
+        session = sqla_db_ext.db.session
+        session.add_all(
+            [
+                Model1(test1="one", **{column_name: values[0]}),
+                Model1(test1="two", **{column_name: values[1]}),
+                Model1(test1="none"),
+            ]
+        )
+        session.commit()
+        column = getattr(Model1, column_name)
+
+        def matches(flt_cls: type[filters.BaseSQLAFilter], query: str) -> list[str]:
+            flt = flt_cls(column, "Choice")
+            return sorted(m.test1 for m in flt.apply(session.query(Model1), query))
+
+        assert matches(filters.ChoiceTypeEqualFilter, labels[0]) == ["one"]
+        assert matches(filters.ChoiceTypeEqualFilter, "missing") == []
+        assert matches(filters.ChoiceTypeNotEqualFilter, labels[0]) == ["none", "two"]
+        assert matches(filters.ChoiceTypeNotEqualFilter, "missing") == [
+            "none",
+            "one",
+            "two",
+        ]
+        assert matches(filters.ChoiceTypeLikeFilter, labels[0][:3].upper()) == ["one"]
+        assert matches(filters.ChoiceTypeNotLikeFilter, labels[0][:3]) == [
+            "none",
+            "two",
+        ]
+
+
+class _ZeroEnum(enum.Enum):
+    zero = 0
+    one = 1
+
+
+@pytest.mark.parametrize(
+    "choices, impl, values, label",
+    [
+        pytest.param([(0, "Zero"), (1, "One")], Integer, (0, 1), "Zero", id="int-0"),
+        pytest.param(
+            [("", "Empty"), ("x", "Ex")], String, ("", "x"), "Empty", id="str"
+        ),
+        pytest.param(
+            _ZeroEnum, Integer, (_ZeroEnum.zero, _ZeroEnum.one), "zero", id="enum"
+        ),
+        pytest.param(
+            [(None, "Unset"), (1, "One")], Integer, (None, 1), "Unset", id="none"
+        ),
+        pytest.param(
+            [(0, lazy_gettext("Zero")), (1, lazy_gettext("One"))],
+            Integer,
+            (0, 1),
+            "Zero",
+            id="lazy-label",
+        ),
+    ],
+)
+def test_choice_type_filters_edge_values(
+    app: Flask,
+    babel: object | None,
+    sqla_db_ext: SQLAProviderProtocol,
+    choices: t.Any,
+    impl: type[Integer] | type[String],
+    values: tuple[t.Any, t.Any],
+    label: str,
+) -> None:
+    with app.app_context():
+
+        class EdgeChoiceModel(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+            __tablename__ = "edge_choice_model"
+            id = Column(Integer, primary_key=True)
+            name = Column(String(20))
+            status = Column(ChoiceType(choices, impl=impl()))
+
+        sqla_db_ext.create_all()
+        session = sqla_db_ext.db.session
+        session.add_all(
+            [
+                EdgeChoiceModel(name="first", status=values[0]),
+                EdgeChoiceModel(name="second", status=values[1]),
+            ]
+        )
+        session.commit()
+
+        def matches(flt_cls: type[filters.BaseSQLAFilter], query: str) -> list[str]:
+            flt = flt_cls(EdgeChoiceModel.status, "Status")
+            rows = flt.apply(session.query(EdgeChoiceModel), query)
+            return sorted(m.name for m in rows)
+
+        assert matches(filters.ChoiceTypeEqualFilter, label) == ["first"]
+        assert matches(filters.ChoiceTypeNotEqualFilter, label) == ["second"]
+        assert matches(filters.ChoiceTypeLikeFilter, label[:3].upper()) == ["first"]
+        assert matches(filters.ChoiceTypeNotLikeFilter, label[:3]) == ["second"]
