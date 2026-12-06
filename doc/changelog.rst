@@ -27,6 +27,8 @@ Bugfixes:
 * Peewee backend: support ``form_choices`` in ``ModelView``, rendering a ``Select2Field`` like the SQLAlchemy backend (closes #2235)
 * Peewee backend: invoke ``InlineFormAdmin.postprocess_form`` from the inline-model converter so it can contribute extra fields onto inline forms, matching the long-standing SQLAlchemy behavior (part of #1738).
   Note: Custom ``InlineFormAdmin`` subclasses that override this hook will now have their implementation invoked when generating Peewee inline forms.
+* SQLAlchemy backend: ``ChoiceType`` filters now match choices whose stored value is falsy (e.g. ``0`` or ``""``); previously the equal filter returned no rows and the not-equal filter returned every row.
+* ``Select2Field``: a 3-tuple choice with ``render_kw=None`` now becomes a ``SelectChoice`` with an empty ``render_kw`` on WTForms 3.3, instead of ``None``.
 
 Misc:
 
