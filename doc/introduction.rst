@@ -687,7 +687,7 @@ Now, to make your view classes use this template, set the appropriate class prop
 If you want to use your own base template, then pass the name of the template to
 the admin theme during initialization::
 
-    admin = Admin(app, Bootstrap4Theme(base_template='microblog_master.html'))
+    admin = Admin(app, theme=Bootstrap4Theme(base_template='microblog_master.html'))
 
 Overriding the Built-in Templates
 ---------------------------------
