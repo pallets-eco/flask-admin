@@ -47,6 +47,7 @@ from flask_admin import Admin
 from flask_admin import form
 from flask_admin._compat import as_unicode
 from flask_admin._compat import iteritems
+from flask_admin.babel import lazy_gettext
 from flask_admin.contrib.fileadmin import FileAdmin
 from flask_admin.contrib.sqla import filters
 from flask_admin.contrib.sqla import ModelView
@@ -4176,33 +4177,66 @@ def test_choice_type_filters(
         ]
 
 
-def test_choice_type_filters_match_falsy_values(
-    app: Flask, sqla_db_ext: SQLAProviderProtocol
+class _ZeroEnum(enum.Enum):
+    zero = 0
+    one = 1
+
+
+@pytest.mark.parametrize(
+    "choices, impl, values, label",
+    [
+        pytest.param([(0, "Zero"), (1, "One")], Integer, (0, 1), "Zero", id="int-0"),
+        pytest.param(
+            [("", "Empty"), ("x", "Ex")], String, ("", "x"), "Empty", id="str"
+        ),
+        pytest.param(
+            _ZeroEnum, Integer, (_ZeroEnum.zero, _ZeroEnum.one), "zero", id="enum"
+        ),
+        pytest.param(
+            [(None, "Unset"), (1, "One")], Integer, (None, 1), "Unset", id="none"
+        ),
+        pytest.param(
+            [(0, lazy_gettext("Zero")), (1, lazy_gettext("One"))],
+            Integer,
+            (0, 1),
+            "Zero",
+            id="lazy-label",
+        ),
+    ],
+)
+def test_choice_type_filters_edge_values(
+    app: Flask,
+    babel: object | None,
+    sqla_db_ext: SQLAProviderProtocol,
+    choices: t.Any,
+    impl: type[Integer] | type[String],
+    values: tuple[t.Any, t.Any],
+    label: str,
 ) -> None:
     with app.app_context():
 
-        class FalsyChoiceModel(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
-            __tablename__ = "falsy_choice_model"
+        class EdgeChoiceModel(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+            __tablename__ = "edge_choice_model"
             id = Column(Integer, primary_key=True)
             name = Column(String(20))
-            status = Column(ChoiceType([(0, "Zero"), (1, "One")], impl=Integer()))
+            status = Column(ChoiceType(choices, impl=impl()))
 
         sqla_db_ext.create_all()
         session = sqla_db_ext.db.session
         session.add_all(
             [
-                FalsyChoiceModel(name="zero", status=0),
-                FalsyChoiceModel(name="one", status=1),
+                EdgeChoiceModel(name="first", status=values[0]),
+                EdgeChoiceModel(name="second", status=values[1]),
             ]
         )
         session.commit()
 
         def matches(flt_cls: type[filters.BaseSQLAFilter], query: str) -> list[str]:
-            flt = flt_cls(FalsyChoiceModel.status, "Status")
-            rows = flt.apply(session.query(FalsyChoiceModel), query)
+            flt = flt_cls(EdgeChoiceModel.status, "Status")
+            rows = flt.apply(session.query(EdgeChoiceModel), query)
             return sorted(m.name for m in rows)
 
-        assert matches(filters.ChoiceTypeEqualFilter, "Zero") == ["zero"]
-        assert matches(filters.ChoiceTypeNotEqualFilter, "Zero") == ["one"]
-        assert matches(filters.ChoiceTypeLikeFilter, "zer") == ["zero"]
-        assert matches(filters.ChoiceTypeNotLikeFilter, "zer") == ["one"]
+        assert matches(filters.ChoiceTypeEqualFilter, label) == ["first"]
+        assert matches(filters.ChoiceTypeNotEqualFilter, label) == ["second"]
+        assert matches(filters.ChoiceTypeLikeFilter, label[:3].upper()) == ["first"]
+        assert matches(filters.ChoiceTypeNotLikeFilter, label[:3]) == ["second"]
