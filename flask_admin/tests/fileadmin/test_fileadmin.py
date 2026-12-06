@@ -292,6 +292,9 @@ class TestLocalFileAdmin(Base.FileAdminTests):
             pass
         os.symlink("missing.txt", file_path)
         os.symlink("missing-directory", broken_dir_path)
+        loop_name = "loop-link"
+        loop_path = op.join(self._test_files_root, loop_name)
+        os.symlink(loop_name, loop_path)
         try:
             view = FileAdmin(self._test_files_root, "/files", name="Files")
             admin.add_view(view)
@@ -312,6 +315,7 @@ class TestLocalFileAdmin(Base.FileAdminTests):
             assert broken_link[3:] == (0, 0.0)
             assert view.timestamp_format(broken_link[4]) == ""
             assert items[broken_dir_name][2:] == (False, 0, 0.0)
+            assert items[loop_name][2:] == (False, 0, 0.0)
             assert items[empty_file_name][3] == 0
             assert items[empty_file_name][4] > 0
             assert view.timestamp_format(items[empty_file_name][4]) != ""
@@ -327,6 +331,8 @@ class TestLocalFileAdmin(Base.FileAdminTests):
                 os.remove(file_path)
             if op.lexists(broken_dir_path):
                 os.remove(broken_dir_path)
+            if op.lexists(loop_path):
+                os.remove(loop_path)
             if op.lexists(empty_file_path):
                 os.remove(empty_file_path)
 

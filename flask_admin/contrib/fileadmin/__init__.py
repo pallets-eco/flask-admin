@@ -1,3 +1,4 @@
+import errno
 import os
 import os.path as op
 import platform
@@ -127,7 +128,11 @@ class LocalFileStorage(BaseFileStorage):
             try:
                 size = op.getsize(fp)
                 last_modified = op.getmtime(fp)
-            except FileNotFoundError:
+            except OSError as ex:
+                # Broken symlink (missing target or symlink loop). Other
+                # errors, such as permission problems, are not hidden.
+                if ex.errno not in (errno.ENOENT, errno.ELOOP):
+                    raise
                 size = 0
                 last_modified = 0.0
             items.append((f, rel_path, is_dir, size, last_modified))
