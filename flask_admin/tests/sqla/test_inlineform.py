@@ -3,6 +3,7 @@ from types import SimpleNamespace
 
 import pytest
 from flask import Flask
+from markupsafe import Markup
 from sqlalchemy import Column
 from sqlalchemy import DateTime
 from sqlalchemy import ForeignKey
@@ -387,4 +388,16 @@ def test_items_required_with_lazy_message(app: Flask, babel: object | None) -> N
         with pytest.raises(ValidationError) as exc_info:
             validator(None, SimpleNamespace(data=[]))  # type: ignore[arg-type]
 
-    assert str(exc_info.value) == "Add an email"
+    assert isinstance(exc_info.value.args[0], str)
+    assert exc_info.value.args[0] == "Add an email"
+
+
+def test_items_required_keeps_markup_message() -> None:
+    message = Markup("<b>Add an email</b>")
+    validator = ItemsRequired(min=1, message=message)
+
+    with pytest.raises(ValidationError) as exc_info:
+        validator(None, SimpleNamespace(data=[]))  # type: ignore[arg-type]
+
+    assert isinstance(exc_info.value.args[0], Markup)
+    assert exc_info.value.args[0] == message
