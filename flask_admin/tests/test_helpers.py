@@ -29,16 +29,21 @@ def test_is_safe_url() -> None:
         assert not helpers.is_safe_url("https:////www.google.com")
 
 
-def test_flash_errors_with_lazy_label(app: flask.Flask, babel: object | None) -> None:
-    class LazyLabelForm(BaseForm):
-        name = StringField(lazy_gettext("Name"), validators=[DataRequired()])
+def test_flash_errors_with_lazy_label_and_message(
+    app: flask.Flask, babel: object | None
+) -> None:
+    class LazyForm(BaseForm):
+        name = StringField(
+            lazy_gettext("Name"),
+            validators=[DataRequired(message=lazy_gettext("Name is required."))],
+        )
 
     with app.test_request_context():
-        form = LazyLabelForm(MultiDict())
+        form = LazyForm(MultiDict())
         assert not form.validate()
 
         helpers.flash_errors(form, message="Failed. %(error)s")
 
         assert flask.get_flashed_messages(with_categories=True) == [
-            ("error", "Failed. Name: This field is required.")
+            ("error", "Failed. Name: Name is required.")
         ]
