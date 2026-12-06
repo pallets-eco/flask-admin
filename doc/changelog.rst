@@ -27,8 +27,8 @@ Bugfixes:
 * Peewee backend: support ``form_choices`` in ``ModelView``, rendering a ``Select2Field`` like the SQLAlchemy backend (closes #2235)
 * Peewee backend: invoke ``InlineFormAdmin.postprocess_form`` from the inline-model converter so it can contribute extra fields onto inline forms, matching the long-standing SQLAlchemy behavior (part of #1738).
   Note: Custom ``InlineFormAdmin`` subclasses that override this hook will now have their implementation invoked when generating Peewee inline forms.
-* SQLAlchemy backend: ``ChoiceType`` filters now match choices whose stored value is falsy (e.g. ``0`` or ``""``); previously the equal filter returned no rows and the not-equal filter returned every row.
-* ``Select2Field``: a 3-tuple choice with ``render_kw=None`` now becomes a ``SelectChoice`` with an empty ``render_kw`` on WTForms 3.3, instead of ``None``.
+* SQLAlchemy backend: ``ChoiceType`` filters now match choices whose stored value is falsy (e.g. ``0`` or ``""``) or ``None``; previously the equal filter returned no rows and the not-equal filter returned every row (#3012).
+* ``Select2Field``: a 3-tuple choice with ``render_kw=None`` now becomes a ``SelectChoice`` with an empty ``render_kw`` on WTForms 3.3, instead of ``None`` (#3012).
 
 Misc:
 
@@ -40,6 +40,8 @@ Docs:
 * Fix the ``inline_model_form_converter`` docstrings in the SQLAlchemy and Peewee model views. They previously showed a ``post_process`` method on a converter subclass, which is never invoked anywhere in the codebase. The hook actually called by the converter is ``InlineFormAdmin.postprocess_form``; the examples now reflect that (closes #1738).
 
 Dev:
+
+* Type-check against ``types-WTForms`` 3.3 and ``mypy`` 2.4: ``Choice`` / ``SelectChoice`` are typed with the real WTForms classes, and lazy-string labels and messages are converted where WTForms expects ``str`` (#3012).
 
 * SQLAlchemy backend: add regression coverage for ``form_columns`` ordering when ``form_extra_fields`` replaces a model field, while retaining coverage for model-attribute column specifications (#2965).
 
