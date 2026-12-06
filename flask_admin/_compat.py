@@ -29,8 +29,11 @@ text_type = str
 string_types = (str,)
 
 _WTFORMS_VERSION = tuple(int(part) for part in wtforms.__version__.split(".")[:2])
-_WTFORMS_CHOICE: type[t.Any] | None = getattr(wtforms.fields, "Choice", None)
-_WTFORMS_SELECT_CHOICE: type[t.Any] | None = getattr(
+# ``Choice`` and ``SelectChoice`` exist only on WTForms >= 3.3.
+_WTFORMS_CHOICE: "type[wtforms.fields.Choice] | None" = getattr(
+    wtforms.fields, "Choice", None
+)
+_WTFORMS_SELECT_CHOICE: "type[wtforms.fields.SelectChoice] | None" = getattr(
     wtforms.fields, "SelectChoice", None
 )
 
@@ -112,7 +115,13 @@ def _to_select_choice(
         return item
 
     if isinstance(item, tuple) and len(item) in (2, 3):
-        return _WTFORMS_SELECT_CHOICE(*item, optgroup=optgroup)
+        render_kw = item[2] if len(item) == 3 else None
+        return _WTFORMS_SELECT_CHOICE(
+            value=item[0],
+            label=item[1],
+            render_kw=render_kw or {},
+            optgroup=optgroup,
+        )
 
     if isinstance(item, Enum):
         return _WTFORMS_SELECT_CHOICE(
