@@ -116,7 +116,11 @@ class ItemsRequired(InputRequired):
                     self.min,
                 )
             else:
-                message = str(self.message)
+                # Keep ``Markup`` (a ``str`` subclass) so it is not escaped;
+                # only lazy strings need converting.
+                message = (
+                    self.message if isinstance(self.message, str) else str(self.message)
+                )
 
             raise ValidationError(message)
 
