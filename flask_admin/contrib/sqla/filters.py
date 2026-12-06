@@ -621,7 +621,7 @@ def _choice_values_with_label(
 ) -> list[t.Any]:
     """Return the stored value whose label equals ``user_query``, if any."""
     for value, label in _iter_choice_pairs(column):
-        if label == user_query:
+        if str(label) == user_query:
             return [value]
     return []
 
