@@ -4146,7 +4146,9 @@ def test_choice_type_filters(
 ) -> None:
     with app.app_context():
         Model1, _ = create_models(sqla_db_ext)
-        session = sqla_db_ext.db.session
+        engine = sqla_db_ext.db.engine
+
+    with Session(engine) as session:
         session.add_all(
             [
                 Model1(test1="one", **{column_name: values[0]}),
@@ -4221,7 +4223,9 @@ def test_choice_type_filters_edge_values(
             status = Column(ChoiceType(choices, impl=impl()))
 
         sqla_db_ext.create_all()
-        session = sqla_db_ext.db.session
+        engine = sqla_db_ext.db.engine
+
+    with Session(engine) as session:
         session.add_all(
             [
                 EdgeChoiceModel(name="first", status=values[0]),
