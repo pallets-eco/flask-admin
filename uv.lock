@@ -921,7 +921,7 @@ dev = [
     { name = "types-boto3" },
     { name = "types-peewee" },
     { name = "types-shapely" },
-    { name = "types-wtforms", specifier = ">=3.3" },
+    { name = "types-wtforms" },
 ]
 docs = [
     { name = "flask-admin", extras = ["all"], editable = "." },
@@ -960,7 +960,7 @@ typing = [
     { name = "types-boto3" },
     { name = "types-peewee" },
     { name = "types-shapely" },
-    { name = "types-wtforms", specifier = ">=3.3" },
+    { name = "types-wtforms" },
 ]
 
 [[package]]

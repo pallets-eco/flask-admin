@@ -4157,25 +4157,25 @@ def test_choice_type_filters(
             ]
         )
         session.commit()
-        column = getattr(Model1, column_name)
+    column = getattr(Model1, column_name)
 
-        def matches(flt_cls: type[filters.BaseSQLAFilter], query: str) -> list[str]:
-            flt = flt_cls(column, "Choice")
-            return sorted(m.test1 for m in flt.apply(session.query(Model1), query))
+    def matches(flt_cls: type[filters.BaseSQLAFilter], query: str) -> list[str]:
+        flt = flt_cls(column, "Choice")
+        return sorted(m.test1 for m in flt.apply(session.query(Model1), query))
 
-        assert matches(filters.ChoiceTypeEqualFilter, labels[0]) == ["one"]
-        assert matches(filters.ChoiceTypeEqualFilter, "missing") == []
-        assert matches(filters.ChoiceTypeNotEqualFilter, labels[0]) == ["none", "two"]
-        assert matches(filters.ChoiceTypeNotEqualFilter, "missing") == [
-            "none",
-            "one",
-            "two",
-        ]
-        assert matches(filters.ChoiceTypeLikeFilter, labels[0][:3].upper()) == ["one"]
-        assert matches(filters.ChoiceTypeNotLikeFilter, labels[0][:3]) == [
-            "none",
-            "two",
-        ]
+    assert matches(filters.ChoiceTypeEqualFilter, labels[0]) == ["one"]
+    assert matches(filters.ChoiceTypeEqualFilter, "missing") == []
+    assert matches(filters.ChoiceTypeNotEqualFilter, labels[0]) == ["none", "two"]
+    assert matches(filters.ChoiceTypeNotEqualFilter, "missing") == [
+        "none",
+        "one",
+        "two",
+    ]
+    assert matches(filters.ChoiceTypeLikeFilter, labels[0][:3].upper()) == ["one"]
+    assert matches(filters.ChoiceTypeNotLikeFilter, labels[0][:3]) == [
+        "none",
+        "two",
+    ]
 
 
 class _ZeroEnum(enum.Enum):
@@ -4214,14 +4214,13 @@ def test_choice_type_filters_edge_values(
     values: tuple[t.Any, t.Any],
     label: str,
 ) -> None:
+    class EdgeChoiceModel(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+        __tablename__ = "edge_choice_model"
+        id = Column(Integer, primary_key=True)
+        name = Column(String(20))
+        status = Column(ChoiceType(choices, impl=impl()))
+
     with app.app_context():
-
-        class EdgeChoiceModel(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
-            __tablename__ = "edge_choice_model"
-            id = Column(Integer, primary_key=True)
-            name = Column(String(20))
-            status = Column(ChoiceType(choices, impl=impl()))
-
         sqla_db_ext.create_all()
         engine = sqla_db_ext.db.engine
 
@@ -4234,12 +4233,12 @@ def test_choice_type_filters_edge_values(
         )
         session.commit()
 
-        def matches(flt_cls: type[filters.BaseSQLAFilter], query: str) -> list[str]:
-            flt = flt_cls(EdgeChoiceModel.status, "Status")
-            rows = flt.apply(session.query(EdgeChoiceModel), query)
-            return sorted(m.name for m in rows)
+    def matches(flt_cls: type[filters.BaseSQLAFilter], query: str) -> list[str]:
+        flt = flt_cls(EdgeChoiceModel.status, "Status")
+        rows = flt.apply(session.query(EdgeChoiceModel), query)
+        return sorted(m.name for m in rows)
 
-        assert matches(filters.ChoiceTypeEqualFilter, label) == ["first"]
-        assert matches(filters.ChoiceTypeNotEqualFilter, label) == ["second"]
-        assert matches(filters.ChoiceTypeLikeFilter, label[:3].upper()) == ["first"]
-        assert matches(filters.ChoiceTypeNotLikeFilter, label[:3]) == ["second"]
+    assert matches(filters.ChoiceTypeEqualFilter, label) == ["first"]
+    assert matches(filters.ChoiceTypeNotEqualFilter, label) == ["second"]
+    assert matches(filters.ChoiceTypeLikeFilter, label[:3].upper()) == ["first"]
+    assert matches(filters.ChoiceTypeNotLikeFilter, label[:3]) == ["second"]

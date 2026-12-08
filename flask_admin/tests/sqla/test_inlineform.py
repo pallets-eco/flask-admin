@@ -384,9 +384,8 @@ def test_inline_form_base_class(
 def test_items_required_with_lazy_message(app: Flask, babel: object | None) -> None:
     validator = ItemsRequired(min=1, message=lazy_gettext("Add an email"))
 
-    with app.test_request_context():
-        with pytest.raises(ValidationError) as exc_info:
-            validator(None, SimpleNamespace(data=[]))  # type: ignore[arg-type]
+    with pytest.raises(ValidationError) as exc_info:
+        validator(None, SimpleNamespace(data=[]))  # type: ignore[arg-type]
 
     assert isinstance(exc_info.value.args[0], str)
     assert exc_info.value.args[0] == "Add an email"
