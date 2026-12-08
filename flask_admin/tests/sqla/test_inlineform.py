@@ -381,7 +381,7 @@ def test_inline_form_base_class(
         assert b"success!" in rv.data, rv.data
 
 
-def test_items_required_with_lazy_message(app: Flask, babel: object | None) -> None:
+def test_items_required_with_lazy_message() -> None:
     validator = ItemsRequired(min=1, message=lazy_gettext("Add an email"))
 
     with pytest.raises(ValidationError) as exc_info:

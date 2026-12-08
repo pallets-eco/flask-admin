@@ -609,6 +609,7 @@ def _iter_choice_pairs(
     """
     choices = column.type.choices  # type: ignore[union-attr]
     if isinstance(choices, enum.EnumMeta):
+        # mypy cannot infer the member type when iterating an ``EnumMeta``.
         members: t.Iterable[enum.Enum] = choices
         for member in members:
             yield member.value, member.name
@@ -638,6 +639,7 @@ def _choice_values_containing(
     ]
 
 
+# ``ColumnElement[bool]`` is quoted below: SQLAlchemy 1.4 can't subscript it at runtime.
 def _in_choice_values(
     column: T_SQLALCHEMY_COLUMN | T_INSTRUMENTED_ATTRIBUTE, values: list[t.Any]
 ) -> "ColumnElement[bool]":

@@ -89,7 +89,7 @@ def _iter_choices_wtforms_compat(
             value=val,
             label=label,
             selected=selected,
-            render_kw=render_kw or {},
+            render_kw={} if render_kw is None else render_kw,
         )
 
     if _WTFORMS_VERSION >= (3, 2):
@@ -119,7 +119,7 @@ def _to_select_choice(
         return _WTFORMS_SELECT_CHOICE(
             value=item[0],
             label=item[1],
-            render_kw=render_kw or {},
+            render_kw={} if render_kw is None else render_kw,
             optgroup=optgroup,
         )
 

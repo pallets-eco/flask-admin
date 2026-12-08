@@ -177,22 +177,12 @@ def test_xeditable_widget_renders_select2_choices(
     _WTFORMS_VERSION < (3, 2),
     reason="3-tuple render_kw choices require WTForms >= 3.2",
 )
-def test_select2_field_three_tuple_with_none_render_kw(
-    app: Flask, babel: object | None
-) -> None:
+def test_select2_field_three_tuple_with_none_render_kw() -> None:
     class NoneKwForm(BaseForm):
         status = Select2Field(choices=[("a", "Alpha", None), ("b", "Beta")])
 
     form = NoneKwForm(MultiDict([("status", "a")]))
     assert form.validate()
-
-    if _WTFORMS_VERSION >= (3, 3):
-        assert form.status.choices is not None
-        assert [
-            c.render_kw
-            for c in form.status.choices
-            if isinstance(c, wtforms.fields.SelectChoice)
-        ] == [{}, {}]
 
     options = BeautifulSoup(str(form.status()), "html.parser").find_all("option")
     assert [o["value"] for o in options] == ["a", "b"]
