@@ -51,6 +51,7 @@ from flask_admin.contrib.fileadmin import FileAdmin
 from flask_admin.contrib.sqla import filters
 from flask_admin.contrib.sqla import ModelView
 from flask_admin.contrib.sqla import tools
+from flask_admin.contrib.sqla._types import T_SQLALCHEMY_QUERY
 from flask_admin.contrib.sqla.validators import Unique
 from flask_admin.form.fields import DateTimeField
 from flask_admin.form.fields import Select2Field
@@ -4154,7 +4155,9 @@ def test_union_custom_filter(
         schedule_id = Column(Integer, ForeignKey("union_schedule.id"))
 
     class UserLastNameUnionFilter(filters.BaseSQLAFilter):
-        def apply(self, query, value, alias=None):
+        def apply(
+            self, query: T_SQLALCHEMY_QUERY, value: t.Any, alias: t.Any = None
+        ) -> T_SQLALCHEMY_QUERY:
             q_schedule = (
                 query.join(UnionSchedule)
                 .join(UnionUser)
@@ -4167,11 +4170,13 @@ def test_union_custom_filter(
             )
             return q_schedule.union(q_product)
 
-        def operation(self):
+        def operation(self) -> str:
             return "equals"
 
     class AppointmentView(CustomModelView):
-        column_filters = [UserLastNameUnionFilter(column=None, name="User Last Name")]
+        column_filters = [
+            UserLastNameUnionFilter(column=UnionAppointment.id, name="User Last Name")
+        ]
 
     with app.app_context():
         sqla_db_ext.create_all()
@@ -4217,7 +4222,11 @@ def test_union_custom_filter(
             0, "title", True, None, [(0, "User Last Name", "Brown")]
         )
         assert count == 4
-        assert [row.title for row in data] == ["Gamma", "Epsilon", "Beta", "Alpha"]
+        titles = []
+        for row in data:
+            assert isinstance(row, UnionAppointment)
+            titles.append(row.title)
+        assert titles == ["Gamma", "Epsilon", "Beta", "Alpha"]
 
         client = app.test_client()
         rv = client.get("/admin/unionappointment/?flt0_0=Brown")
