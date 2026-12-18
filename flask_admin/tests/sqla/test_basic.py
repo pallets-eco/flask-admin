@@ -4141,11 +4141,13 @@ def test_union_custom_filter(
         __tablename__ = "union_product"
         id = Column(Integer, primary_key=True)
         user_id = Column(Integer, ForeignKey("union_user.id"))
+        user = relationship(UnionUser)
 
     class UnionSchedule(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
         __tablename__ = "union_schedule"
         id = Column(Integer, primary_key=True)
         user_id = Column(Integer, ForeignKey("union_user.id"))
+        user = relationship(UnionUser)
 
     class UnionAppointment(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
         __tablename__ = "union_appointment"
@@ -4153,6 +4155,8 @@ def test_union_custom_filter(
         title = Column(String(100))
         product_id = Column(Integer, ForeignKey("union_product.id"))
         schedule_id = Column(Integer, ForeignKey("union_schedule.id"))
+        product = relationship(UnionProduct)
+        schedule = relationship(UnionSchedule)
 
     class UserLastNameUnionFilter(filters.BaseSQLAFilter):
         def apply(
@@ -4180,59 +4184,51 @@ def test_union_custom_filter(
 
     with app.app_context():
         sqla_db_ext.create_all()
-        session = _current_session(sqla_db_ext)
         u_brown = UnionUser(last_name="Brown")
         u_smith = UnionUser(last_name="Smith")
-        session.add_all([u_brown, u_smith])
-        session.flush()
+        p_brown = UnionProduct(user=u_brown)
+        p_smith = UnionProduct(user=u_smith)
+        s_brown = UnionSchedule(user=u_brown)
+        s_smith = UnionSchedule(user=u_smith)
+        with sqla_db_ext.db.session.begin():
+            sqla_db_ext.db.session.add_all(
+                [
+                    u_brown,
+                    u_smith,
+                    p_brown,
+                    p_smith,
+                    s_brown,
+                    s_smith,
+                    UnionAppointment(title="Alpha", product=p_brown, schedule=s_smith),
+                    UnionAppointment(title="Beta", product=p_brown, schedule=s_brown),
+                    UnionAppointment(title="Gamma", product=p_smith, schedule=s_brown),
+                    UnionAppointment(title="Delta", product=p_smith, schedule=s_smith),
+                    UnionAppointment(
+                        title="Epsilon", product=p_brown, schedule=s_smith
+                    ),
+                ]
+            )
 
-        p_brown = UnionProduct(user_id=u_brown.id)
-        p_smith = UnionProduct(user_id=u_smith.id)
-        s_brown = UnionSchedule(user_id=u_brown.id)
-        s_smith = UnionSchedule(user_id=u_smith.id)
-        session.add_all([p_brown, p_smith, s_brown, s_smith])
-        session.flush()
+    param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+    view = AppointmentView(UnionAppointment, param)
+    admin.add_view(view)
 
-        session.add_all(
-            [
-                UnionAppointment(
-                    title="Alpha", product_id=p_brown.id, schedule_id=s_smith.id
-                ),
-                UnionAppointment(
-                    title="Beta", product_id=p_brown.id, schedule_id=s_brown.id
-                ),
-                UnionAppointment(
-                    title="Gamma", product_id=p_smith.id, schedule_id=s_brown.id
-                ),
-                UnionAppointment(
-                    title="Delta", product_id=p_smith.id, schedule_id=s_smith.id
-                ),
-                UnionAppointment(
-                    title="Epsilon", product_id=p_brown.id, schedule_id=s_smith.id
-                ),
-            ]
-        )
-        session.commit()
-
-        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
-        view = AppointmentView(UnionAppointment, param)
-        admin.add_view(view)
-
+    with app.app_context():
         count, data = view.get_list(
             0, "title", True, None, [(0, "User Last Name", "Brown")]
         )
-        assert count == 4
         titles = []
         for row in data:
             assert isinstance(row, UnionAppointment)
             titles.append(row.title)
-        assert titles == ["Gamma", "Epsilon", "Beta", "Alpha"]
+    assert count == 4
+    assert titles == ["Gamma", "Epsilon", "Beta", "Alpha"]
 
-        client = app.test_client()
-        rv = client.get("/admin/unionappointment/?flt0_0=Brown")
-        assert rv.status_code == 200
-        assert b"Alpha" in rv.data
-        assert b"Beta" in rv.data
-        assert b"Gamma" in rv.data
-        assert b"Epsilon" in rv.data
-        assert b"Delta" not in rv.data
+    client = app.test_client()
+    rv = client.get("/admin/unionappointment/?flt0_0=Brown")
+    assert rv.status_code == 200
+    assert b"Alpha" in rv.data
+    assert b"Beta" in rv.data
+    assert b"Gamma" in rv.data
+    assert b"Epsilon" in rv.data
+    assert b"Delta" not in rv.data
