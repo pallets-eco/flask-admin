@@ -51,6 +51,7 @@ from flask_admin.contrib.fileadmin import FileAdmin
 from flask_admin.contrib.sqla import filters
 from flask_admin.contrib.sqla import ModelView
 from flask_admin.contrib.sqla import tools
+from flask_admin.contrib.sqla._types import T_SQLALCHEMY_QUERY
 from flask_admin.contrib.sqla.validators import Unique
 from flask_admin.form.fields import DateTimeField
 from flask_admin.form.fields import Select2Field
@@ -4123,3 +4124,111 @@ def test_zero_arg_default_attribute_error_is_not_swallowed(
     with app.test_request_context("/"):
         with pytest.raises(AttributeError):
             view.create_form()
+
+
+def test_union_custom_filter(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
+    class UnionUser(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+        __tablename__ = "union_user"
+        id = Column(Integer, primary_key=True)
+        last_name = Column(String(100))
+
+    class UnionProduct(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+        __tablename__ = "union_product"
+        id = Column(Integer, primary_key=True)
+        user_id = Column(Integer, ForeignKey("union_user.id"))
+        user = relationship(UnionUser)
+
+    class UnionSchedule(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+        __tablename__ = "union_schedule"
+        id = Column(Integer, primary_key=True)
+        user_id = Column(Integer, ForeignKey("union_user.id"))
+        user = relationship(UnionUser)
+
+    class UnionAppointment(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+        __tablename__ = "union_appointment"
+        id = Column(Integer, primary_key=True)
+        title = Column(String(100))
+        product_id = Column(Integer, ForeignKey("union_product.id"))
+        schedule_id = Column(Integer, ForeignKey("union_schedule.id"))
+        product = relationship(UnionProduct)
+        schedule = relationship(UnionSchedule)
+
+    class UserLastNameUnionFilter(filters.BaseSQLAFilter):
+        def apply(
+            self, query: T_SQLALCHEMY_QUERY, value: t.Any, alias: t.Any = None
+        ) -> T_SQLALCHEMY_QUERY:
+            q_schedule = (
+                query.join(UnionSchedule)
+                .join(UnionUser)
+                .filter(UnionUser.last_name == value)
+            )
+            q_product = (
+                query.join(UnionProduct)
+                .join(UnionUser)
+                .filter(UnionUser.last_name == value)
+            )
+            return q_schedule.union(q_product)
+
+        def operation(self) -> str:
+            return "equals"
+
+    class AppointmentView(CustomModelView):
+        column_filters = [
+            UserLastNameUnionFilter(column=UnionAppointment.id, name="User Last Name")
+        ]
+
+    with app.app_context():
+        sqla_db_ext.create_all()
+        u_brown = UnionUser(last_name="Brown")
+        u_smith = UnionUser(last_name="Smith")
+        p_brown = UnionProduct(user=u_brown)
+        p_smith = UnionProduct(user=u_smith)
+        s_brown = UnionSchedule(user=u_brown)
+        s_smith = UnionSchedule(user=u_smith)
+        with sqla_db_ext.db.session.begin():
+            sqla_db_ext.db.session.add_all(
+                [
+                    u_brown,
+                    u_smith,
+                    p_brown,
+                    p_smith,
+                    s_brown,
+                    s_smith,
+                    UnionAppointment(title="Alpha", product=p_brown, schedule=s_smith),
+                    UnionAppointment(title="Beta", product=p_brown, schedule=s_brown),
+                    UnionAppointment(title="Gamma", product=p_smith, schedule=s_brown),
+                    UnionAppointment(title="Delta", product=p_smith, schedule=s_smith),
+                    UnionAppointment(
+                        title="Epsilon", product=p_brown, schedule=s_smith
+                    ),
+                ]
+            )
+
+    param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+    view = AppointmentView(UnionAppointment, param)
+    admin.add_view(view)
+
+    with app.app_context():
+        count, data = view.get_list(
+            0, "title", True, None, [(0, "User Last Name", "Brown")]
+        )
+        titles = []
+        for row in data:
+            assert isinstance(row, UnionAppointment)
+            titles.append(row.title)
+    assert count == 4
+    assert titles == ["Gamma", "Epsilon", "Beta", "Alpha"]
+
+    client = app.test_client()
+    rv = client.get("/admin/unionappointment/?flt0_0=Brown")
+    assert rv.status_code == 200
+    assert b"Alpha" in rv.data
+    assert b"Beta" in rv.data
+    assert b"Gamma" in rv.data
+    assert b"Epsilon" in rv.data
+    assert b"Delta" not in rv.data
