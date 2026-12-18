@@ -869,7 +869,7 @@ def test_column_editable_list_relation_choices_per_row_query_factory(
 
         class RowChoicesView(CustomModelView):
             def list_form(self, obj: t.Any = None) -> t.Any:
-                form = super().list_form(obj)
+                form: t.Any = super().list_form(obj)
                 # Each row may only pick its own owner.
                 owner_id = obj.model1_id
                 form.model1.query_factory = lambda: (
