@@ -8,7 +8,6 @@ from wtforms.validators import DataRequired
 
 from flask_admin import babel
 from flask_admin import helpers as h
-
 from flask_admin import translations
 from flask_admin._types import T_TRANSLATABLE
 from flask_admin.form import BaseForm
