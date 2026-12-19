@@ -17,7 +17,7 @@ def sqla_db_ext(
     # need postgres for spatial types
     uri = os.getenv(
         "SQLALCHEMY_DATABASE_URI",
-        "postgresql+psycopg2://postgres:postgres@localhost/flask_admin_test",
+        "postgresql://postgres:postgres@localhost/flask_admin_test",
     )
 
     configure_sqla(app, uri, request)
@@ -26,3 +26,6 @@ def sqla_db_ext(
     p.db.init_app(app)
 
     yield p
+
+    with app.app_context():
+        p.db.engine.dispose()
