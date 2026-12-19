@@ -8,3 +8,10 @@
 
     .. autoclass:: BootstrapTheme
         :members:
+
+    Bootstrap4Theme
+    ---------------
+
+    .. autoclass:: Bootstrap4Theme
+        :members:
+        :show-inheritance:

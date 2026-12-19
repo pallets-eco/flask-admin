@@ -240,7 +240,7 @@ def test_boolean_filters(
 
 def test_multiple_delete_integer_pk(
     app: Flask,
-    sqla_postgres_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_postgres_db_ext: SQLAProviderProtocol,
     postgres_admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -279,7 +279,7 @@ def test_multiple_delete_integer_pk(
 
 def test_multiple_delete_boolean_pk(
     app: Flask,
-    sqla_postgres_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_postgres_db_ext: SQLAProviderProtocol,
     postgres_admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -314,13 +314,13 @@ def test_multiple_delete_boolean_pk(
         assert sqla_postgres_db_ext.db.session.query(BoolModel).count() == 1
         model = sqla_postgres_db_ext.db.session.query(BoolModel).first()
         assert model is not None
-        assert model.id == True  # noqa: E712
+        assert model.id is True
         assert model.name == "t_row"
 
 
 def test_multiple_delete_type_decorator_pk(
     app: Flask,
-    sqla_postgres_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_postgres_db_ext: SQLAProviderProtocol,
     postgres_admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
