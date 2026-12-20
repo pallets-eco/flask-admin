@@ -25,10 +25,7 @@ except ImportError:
         def ngettext(self, singular: str, plural: str, n: int) -> str:
             return singular if n == 1 else plural
 
-    class LazyString(str):  # type: ignore[no-redef]
-        """dummy LazyString class for compatibility"""
-
-        pass
+    LazyString = str
 
 else:
     from flask_admin import translations
