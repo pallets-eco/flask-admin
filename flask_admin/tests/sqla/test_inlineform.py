@@ -18,6 +18,7 @@ from flask_admin import form
 from flask_admin.contrib.sqla import ModelView
 from flask_admin.contrib.sqla.fields import InlineModelFormList
 from flask_admin.contrib.sqla.validators import ItemsRequired
+from flask_admin.form import BaseForm
 from flask_admin.model.form import InlineFormAdmin
 from flask_admin.tests.conftest import skip_or_return_session_or_db
 from flask_admin.tests.conftest import SQLAProviderProtocol
@@ -60,9 +61,9 @@ def test_inline_form(
         # Set up Admin
 
         class UserInfoInlineForm(InlineFormAdmin):
-            def postprocess_form(self, form_class):
+            def postprocess_form(self, form_class: BaseForm) -> BaseForm:
                 # Contribute an extra field that does not exist on the model
-                form_class.extra = fields.StringField("FooBarExtraField")
+                form_class.extra = fields.StringField("FooBarExtraField")  # type: ignore[attr-defined]
                 return form_class
 
         class UserModelView(ModelView):

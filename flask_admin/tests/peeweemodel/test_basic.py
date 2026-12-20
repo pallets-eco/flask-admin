@@ -16,6 +16,7 @@ from flask_admin._compat import as_unicode
 from flask_admin._compat import iteritems
 from flask_admin._types import T_PEEWEE_MODEL
 from flask_admin.contrib.peewee import ModelView
+from flask_admin.form import BaseForm
 from flask_admin.form.widgets import Select2Widget
 from flask_admin.model.form import InlineFormAdmin
 
@@ -1539,8 +1540,8 @@ def test_inline_form_postprocess_form_hook(
     Model1, Model2 = create_models(db)
 
     class Model2InlineForm(InlineFormAdmin):
-        def postprocess_form(self, form_class):
-            form_class.extra = fields.StringField("FooBarExtraField")
+        def postprocess_form(self, form_class: BaseForm) -> BaseForm:
+            form_class.extra = fields.StringField("FooBarExtraField")  # type: ignore[attr-defined]
             return form_class
 
     view = CustomModelView(Model1, inline_models=(Model2InlineForm(Model2),))
