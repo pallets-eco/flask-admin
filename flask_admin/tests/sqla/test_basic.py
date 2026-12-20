@@ -16,6 +16,7 @@ from sqlalchemy import cast
 from sqlalchemy import Column
 from sqlalchemy import Date
 from sqlalchemy import DateTime
+from sqlalchemy import Engine
 from sqlalchemy import Enum
 from sqlalchemy import event
 from sqlalchemy import Float
@@ -816,15 +817,16 @@ def test_column_editable_list_relation_choices_queried_once(
 ) -> None:
     with app.app_context():
         Model1, Model2 = create_models(sqla_db_ext)
-        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
-        admin.add_view(CustomModelView(Model2, param, column_editable_list=["model1"]))
 
+    param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+    admin.add_view(CustomModelView(Model2, param, column_editable_list=["model1"]))
+
+    with app.app_context():
         owners = [Model1(test1=f"owner-{i}", test2="") for i in range(3)]
         sqla_db_ext.db.session.add_all(owners)
         sqla_db_ext.db.session.add(Model2(string_field="row-0", model1=owners[0]))
         sqla_db_ext.db.session.commit()
         owner_ids = [owner.id for owner in owners]
-        engine = sqla_db_ext.db.engine
 
     client = app.test_client()
 
@@ -834,11 +836,11 @@ def test_column_editable_list_relation_choices_queried_once(
         def count(*args: t.Any) -> None:
             statements.append(args[2])
 
-        event.listen(engine, "before_cursor_execute", count)
+        event.listen(Engine, "before_cursor_execute", count)
         try:
             rv = client.get("/admin/model2/")
         finally:
-            event.remove(engine, "before_cursor_execute", count)
+            event.remove(Engine, "before_cursor_execute", count)
         assert rv.status_code == 200
         return len(statements), rv.data.decode("utf-8")
 
@@ -870,20 +872,21 @@ def test_column_editable_list_relation_choices_per_row_query_factory(
 ) -> None:
     with app.app_context():
         Model1, Model2 = create_models(sqla_db_ext)
-        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
 
-        class RowChoicesView(CustomModelView):
-            def list_form(self, obj: t.Any = None) -> t.Any:
-                form: t.Any = super().list_form(obj)
-                # Each row may only pick its own owner.
-                owner_id = obj.model1_id
-                form.model1.query_factory = lambda: (
-                    sqla_db_ext.db.session.query(Model1).filter_by(id=owner_id)
-                )
-                return form
+    class RowChoicesView(CustomModelView):
+        def list_form(self, obj: t.Any = None) -> t.Any:
+            form: t.Any = super().list_form(obj)
+            # Each row may only pick its own owner.
+            owner_id = obj.model1_id
+            form.model1.query_factory = lambda: (
+                sqla_db_ext.db.session.query(Model1).filter_by(id=owner_id)
+            )
+            return form
 
-        admin.add_view(RowChoicesView(Model2, param, column_editable_list=["model1"]))
+    param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+    admin.add_view(RowChoicesView(Model2, param, column_editable_list=["model1"]))
 
+    with app.app_context():
         first, second = (
             Model1(test1="first", test2=""),
             Model1(test1="second", test2=""),
