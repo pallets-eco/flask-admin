@@ -69,9 +69,7 @@ def _is_compound_query(query: T_SQLALCHEMY_QUERY) -> bool:
         return True
     get_final_froms = getattr(stmt, "get_final_froms", None)
     # SQLAlchemy 1.4.23 introduced get_final_froms() and deprecated .froms.
-    froms = (
-        get_final_froms() if callable(get_final_froms) else getattr(stmt, "froms", ())
-    )
+    froms = get_final_froms() if get_final_froms else getattr(stmt, "froms", ())
     return any(
         isinstance(getattr(from_obj, "element", from_obj), CompoundSelect)
         for from_obj in froms

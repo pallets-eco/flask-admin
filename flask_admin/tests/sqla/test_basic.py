@@ -4182,6 +4182,10 @@ def test_union_custom_filter(
             UserLastNameUnionFilter(column=UnionAppointment.id, name="User Last Name")
         ]
 
+    param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+    view = AppointmentView(UnionAppointment, param)
+    admin.add_view(view)
+
     with app.app_context():
         sqla_db_ext.create_all()
         u_brown = UnionUser(last_name="Brown")
@@ -4190,30 +4194,23 @@ def test_union_custom_filter(
         p_smith = UnionProduct(user=u_smith)
         s_brown = UnionSchedule(user=u_brown)
         s_smith = UnionSchedule(user=u_smith)
-        with sqla_db_ext.db.session.begin():
-            sqla_db_ext.db.session.add_all(
-                [
-                    u_brown,
-                    u_smith,
-                    p_brown,
-                    p_smith,
-                    s_brown,
-                    s_smith,
-                    UnionAppointment(title="Alpha", product=p_brown, schedule=s_smith),
-                    UnionAppointment(title="Beta", product=p_brown, schedule=s_brown),
-                    UnionAppointment(title="Gamma", product=p_smith, schedule=s_brown),
-                    UnionAppointment(title="Delta", product=p_smith, schedule=s_smith),
-                    UnionAppointment(
-                        title="Epsilon", product=p_brown, schedule=s_smith
-                    ),
-                ]
-            )
+        sqla_db_ext.db.session.add_all(
+            [
+                u_brown,
+                u_smith,
+                p_brown,
+                p_smith,
+                s_brown,
+                s_smith,
+                UnionAppointment(title="Alpha", product=p_brown, schedule=s_smith),
+                UnionAppointment(title="Beta", product=p_brown, schedule=s_brown),
+                UnionAppointment(title="Gamma", product=p_smith, schedule=s_brown),
+                UnionAppointment(title="Delta", product=p_smith, schedule=s_smith),
+                UnionAppointment(title="Epsilon", product=p_brown, schedule=s_smith),
+            ]
+        )
+        sqla_db_ext.db.session.commit()
 
-    param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
-    view = AppointmentView(UnionAppointment, param)
-    admin.add_view(view)
-
-    with app.app_context():
         count, data = view.get_list(
             0, "title", True, None, [(0, "User Last Name", "Brown")]
         )
