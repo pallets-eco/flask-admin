@@ -16,7 +16,7 @@ from sqlalchemy import cast
 from sqlalchemy import Column
 from sqlalchemy import Date
 from sqlalchemy import DateTime
-from sqlalchemy import Engine
+from sqlalchemy.engine import Engine
 from sqlalchemy import Enum
 from sqlalchemy import event
 from sqlalchemy import Float
