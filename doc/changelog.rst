@@ -11,6 +11,7 @@ Dependencies:
 
 New functionality:
 
+* adds a function to generate a URL with filter arguements including all types of filters (Like, NotLike, Greater....etc) (closes #2703)
 * MongoEngine backend: support ``form_choices`` in ``ModelView``, rendering a ``Select2Field`` like the SQLAlchemy and Peewee backends. ``form_choices`` is now defined on ``BaseModelView``, and all backends build the field through a shared ``flask_admin.model.form.get_form_choices_field()`` helper (closes #2967).
 
 Bugfixes:
