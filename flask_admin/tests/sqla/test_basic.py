@@ -27,6 +27,7 @@ from sqlalchemy import Text
 from sqlalchemy import Time
 from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import backref
+from sqlalchemy.orm import declarative_base
 from sqlalchemy.orm import relationship
 from sqlalchemy.orm import scoped_session
 from sqlalchemy.orm import Session
@@ -4123,3 +4124,54 @@ def test_zero_arg_default_attribute_error_is_not_swallowed(
     with app.test_request_context("/"):
         with pytest.raises(AttributeError):
             view.create_form()
+
+
+CHOICE_TYPE_CHOICES = [
+    pytest.param(
+        [("draft", "Draft"), ("pub", "Published")],
+        id="list_of_tuples",
+    ),
+    pytest.param({"draft": "Draft", "pub": "Published"}, id="dict"),
+]
+
+
+def _choice_type_filter_params(
+    filter_class: type[filters.BaseSQLAFilter],
+    choices: t.Any,
+    user_query: str,
+) -> t.Any:
+    # Build the filtered statement and read the bound parameter back instead of
+    # executing it, because ``ChoiceType`` with dict choices is not hashable
+    # in SQLAlchemy's statement cache.
+    base = declarative_base()
+
+    class Ticket(base):  # type: ignore[misc, valid-type]
+        __tablename__ = "ticket"
+        id = Column(Integer, primary_key=True)
+        status = Column(ChoiceType(choices, impl=String()))
+
+    flt = filter_class(Ticket.status, "status")
+    query = flt.apply(Session().query(Ticket), user_query)
+    return query.statement.compile().params
+
+
+@pytest.mark.parametrize("choices", CHOICE_TYPE_CHOICES)
+def test_choice_type_equal_filters(choices: t.Any) -> None:
+    equal = _choice_type_filter_params(filters.ChoiceTypeEqualFilter, choices, "Draft")
+    assert equal == {"status_1": "draft"}
+
+    not_equal = _choice_type_filter_params(
+        filters.ChoiceTypeNotEqualFilter, choices, "Published"
+    )
+    assert not_equal == {"status_1": "pub"}
+
+
+@pytest.mark.parametrize("choices", CHOICE_TYPE_CHOICES)
+def test_choice_type_like_filters(choices: t.Any) -> None:
+    like = _choice_type_filter_params(filters.ChoiceTypeLikeFilter, choices, "pub")
+    assert like == {"status_1": ["pub"]}
+
+    not_like = _choice_type_filter_params(
+        filters.ChoiceTypeNotLikeFilter, choices, "dra"
+    )
+    assert not_like == {"status_1": ["draft"]}

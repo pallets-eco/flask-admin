@@ -15,6 +15,7 @@ New functionality:
 
 Bugfixes:
 
+* SQLAlchemy backend: the ``ChoiceType`` filters now accept ``sqlalchemy_utils.ChoiceType`` columns whose choices are given as a ``{value: label}`` mapping instead of only a list of ``(value, label)`` tuples; they no longer raise ``ValueError: too many values to unpack`` (closes #3020).
 * ``flash_errors()`` now flashes the nested validation messages of ``FormField`` and ``FieldList`` fields instead of raising ``TypeError`` or showing subfield names (closes #3013).
 * ``BaseView._run_view()`` no longer catches ``TypeError`` and retries with ``cls=self``; instead it checks for Flask pluggable views (``view_class``) directly so ``TypeError`` raised inside view methods propagates with its real traceback and views are not invoked twice (closes #2358).
 * SQLAlchemy backend: fixed a run-time error in ``get_one()`` when a detail view receives a comma-separated id query string (e.g. ?id=1,2).

@@ -1,5 +1,6 @@
 import enum
 import typing as t
+from collections.abc import Mapping
 
 from sqlalchemy.sql import not_
 from sqlalchemy.sql import or_
@@ -597,6 +598,19 @@ class EnumFilterNotInList(FilterNotInList):
         return values
 
 
+def _choice_type_pairs(choices: t.Any) -> t.Any:
+    """
+    Return the ``(value, label)`` pairs of a ``sqlalchemy_utils.ChoiceType``.
+
+    ``ChoiceType`` accepts its choices either as a sequence of
+    ``(value, label)`` tuples or as a mapping of ``{value: label}``. A mapping
+    is kept as given, so it has to be turned into pairs before iterating.
+    """
+    if isinstance(choices, Mapping):
+        return choices.items()
+    return choices
+
+
 class ChoiceTypeEqualFilter(FilterEqual):
     def __init__(
         self,
@@ -619,7 +633,7 @@ class ChoiceTypeEqualFilter(FilterEqual):
                     choice_type = choice.value
                     break
         else:
-            for type, value in column.type.choices:  # type: ignore[union-attr]
+            for type, value in _choice_type_pairs(column.type.choices):  # type: ignore[union-attr]
                 if value == user_query:
                     choice_type = type
                     break
@@ -651,7 +665,7 @@ class ChoiceTypeNotEqualFilter(FilterNotEqual):
                     choice_type = choice.value
                     break
         else:
-            for type, value in column.type.choices:  # type: ignore[union-attr]
+            for type, value in _choice_type_pairs(column.type.choices):  # type: ignore[union-attr]
                 if value == user_query:
                     choice_type = type
                     break
@@ -684,7 +698,7 @@ class ChoiceTypeLikeFilter(FilterLike):
                     if user_query.lower() in choice.name.lower():
                         choice_types.append(choice.value)
             else:
-                for type, value in column.type.choices:  # type: ignore[union-attr]
+                for type, value in _choice_type_pairs(column.type.choices):  # type: ignore[union-attr]
                     if user_query.lower() in value.lower():
                         choice_types.append(type)
         if choice_types:
@@ -715,7 +729,7 @@ class ChoiceTypeNotLikeFilter(FilterNotLike):
                     if user_query.lower() in choice.name.lower():
                         choice_types.append(choice.value)
             else:
-                for type, value in column.type.choices:  # type: ignore[union-attr]
+                for type, value in _choice_type_pairs(column.type.choices):  # type: ignore[union-attr]
                     if user_query.lower() in value.lower():
                         choice_types.append(type)
         if choice_types:
