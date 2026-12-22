@@ -2713,6 +2713,55 @@ def test_default_sort(
         assert data[2].test1 == "a"  # type: ignore[union-attr]
 
 
+def test_default_sort_nulls(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
+    with app.app_context():
+        M1, _ = create_models(sqla_db_ext)
+
+        sqla_db_ext.db.session.add_all(
+            [
+                M1(test1=None),
+                M1(test1="b"),
+                M1(test1="a"),
+            ]
+        )
+        sqla_db_ext.db.session.commit()
+
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+
+        view = CustomModelView(M1, param, column_default_sort=("test1", False, "last"))
+        admin.add_view(view)
+
+        _, data = view.get_list(0, None, False, None, None)
+        assert [item.test1 for item in data] == ["a", "b", None]  # type: ignore[union-attr]
+
+        view2 = CustomModelView(
+            M1,
+            param,
+            column_default_sort=[("test1", True, "first")],
+            endpoint="m1_nulls_first",
+        )
+        admin.add_view(view2)
+
+        _, data = view2.get_list(0, None, False, None, None)
+        assert [item.test1 for item in data] == [None, "b", "a"]  # type: ignore[union-attr]
+
+        view3 = CustomModelView(
+            M1,
+            param,
+            column_default_sort=("test1", False, "middle"),
+            endpoint="m1_nulls_invalid",
+        )
+        admin.add_view(view3)
+
+        with pytest.raises(ValueError, match="sort_nulls must be"):
+            view3.get_list(0, None, False, None, None)
+
+
 def test_complex_sort(
     app: Flask,
     sqla_db_ext: SQLAProviderProtocol,

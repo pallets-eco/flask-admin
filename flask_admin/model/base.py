@@ -489,7 +489,13 @@ class BaseModelView(BaseView, ActionsMixin):
                 column_sortable_list = ('name', ('user', User.username))
     """
 
-    column_default_sort: None | str | tuple[str, bool] | list[tuple[str, bool]] = None
+    column_default_sort: (
+        None
+        | str
+        | tuple[str, bool]
+        | tuple[str, bool, str | None]
+        | list[tuple[str, bool] | tuple[str, bool, str | None]]
+    ) = None
     """
         Default sort column if no sorting is applied.
 
@@ -509,6 +515,15 @@ class BaseModelView(BaseView, ActionsMixin):
 
             class MyModelView(BaseModelView):
                 column_default_sort = [('name', True), ('last_name', True)]
+
+        With the SQLAlchemy backend, a tuple may have a third item,
+        ``'first'`` or ``'last'``, to control where rows with a NULL
+        value in the sort column are placed::
+
+            class MyModelView(BaseModelView):
+                column_default_sort = ('user', False, 'last')
+
+        Other backends ignore the third item.
     """
 
     column_searchable_list: T_COLUMN_LIST | None = t.cast(
@@ -1701,7 +1716,9 @@ class BaseModelView(BaseView, ActionsMixin):
 
         return self._list_columns[idx]
 
-    def _get_default_order(self) -> list[tuple[str, bool]] | None:
+    def _get_default_order(
+        self,
+    ) -> list[tuple[str, bool] | tuple[str, bool, str | None]] | None:
         """
         Return default sort order
         """

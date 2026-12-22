@@ -11,6 +11,7 @@ Dependencies:
 
 New functionality:
 
+* SQLAlchemy backend: ``column_default_sort`` tuples may have a third item, ``'first'`` or ``'last'``, to place rows with a NULL value in the sort column first or last, e.g. ``column_default_sort = ('name', False, 'last')``. Other backends ignore the third item (closes #1533).
 * MongoEngine backend: support ``form_choices`` in ``ModelView``, rendering a ``Select2Field`` like the SQLAlchemy and Peewee backends. ``form_choices`` is now defined on ``BaseModelView``, and all backends build the field through a shared ``flask_admin.model.form.get_form_choices_field()`` helper (closes #2967).
 
 Bugfixes:

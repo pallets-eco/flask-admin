@@ -593,7 +593,7 @@ class ModelView(BaseModelView):
             order = self._get_default_order()
 
             if order:
-                keys = [f"{'-' if desc else ''}{col}" for col, desc in order]
+                keys = [f"{'-' if desc else ''}{col}" for col, desc, *_ in order]
                 query = query.order_by(*keys)
 
         # Pagination

@@ -409,7 +409,7 @@ class ModelView(BaseModelView):
         self, query: ModelSelect, joins: set[str], order: list[tuple[str, bool]]
     ) -> tuple[ModelSelect, set[str]]:
         clauses: list[Expression] = []
-        for sort_field, sort_desc in order:
+        for sort_field, sort_desc, *_ in order:
             query, joins, clause = self._sort_clause(
                 query, joins, sort_field, sort_desc
             )
