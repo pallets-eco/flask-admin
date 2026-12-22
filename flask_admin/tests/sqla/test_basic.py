@@ -4157,7 +4157,6 @@ def test_choice_type_filters(
             ]
         )
         session.commit()
-    with Session(engine) as session:
         column = getattr(Model1, column_name)
 
         def matches(flt_cls: type[filters.BaseSQLAFilter], query: str) -> list[str]:
@@ -4233,8 +4232,6 @@ def test_choice_type_filters_edge_values(
             ]
         )
         session.commit()
-
-    with Session(engine) as session:
 
         def matches(flt_cls: type[filters.BaseSQLAFilter], query: str) -> list[str]:
             flt = flt_cls(EdgeChoiceModel.status, "Status")
