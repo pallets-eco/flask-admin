@@ -705,6 +705,7 @@
           }
         });
 
+        // for safety, mark the form as submitted to prevent double submission
         $form.data('submitted', true);
 
         return true;
