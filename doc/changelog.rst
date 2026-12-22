@@ -31,6 +31,7 @@ Bugfixes:
 Misc:
 
 * Removed the unused ``static/vendor/fontawesome-free`` directory, shrinking the package by ~13MB (closes #2324).
+* Bootstrap 4 themes: the swatch stylesheets now load their web fonts from Bunny Fonts (``fonts.bunny.net``) instead of Google Fonts (closes #2888).
 
 Docs:
 
