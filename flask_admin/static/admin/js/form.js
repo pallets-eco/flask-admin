@@ -670,17 +670,16 @@
      * If the page reloads with validation errors, re-enable the form and reset the button text.
      */
     window.lockBtnOnFormSubmit = function () {
-      //console.log("lockBtnOnFormSubmit called !!!");
 
       $('form').on('submit', function () {
         const $form = $(this);
 
         // prevent double submit
         if ($form.data('submitted')) {
+          console.error('Form already submitted');
           return false;
         }
 
-        $form.data('submitted', true);
 
         const $btn = $form.find('button[type="submit"], input[type="submit"]');
 
@@ -695,17 +694,23 @@
 
         $btn.each(function () {
           const $b = $(this);
-          if ($b.is('button')) {
+          const tagName = $b.prop('tagName').toLowerCase();
+          $b.containable = $(`<${tagName}>`).html('test').html() === 'test';
+
+           // debugger;
+          if ($b.is('button') || $b.containable) {
             $b.html(`<i class="fa fa-spinner fa-spin"></i> ${  $b.data('original-text')}`);
           } else {
             $b.val(`⌛ ${  $b.data('original-text')}...`);
           }
         });
 
+        $form.data('submitted', true);
+
         return true;
       });
 
-      // ✅ RESET if page reloads with validation errors
+      // Reset if page reloads with validation errors
       const hasErrors = $('.has-error, .invalid-feedback, .alert-danger').length > 0;
 
       if (hasErrors) {
@@ -743,7 +748,6 @@
         // - /model/modal/create.html
         // - /model/modal/edit.html
 
-        //console.log('xxxxxxxxxxx');
         window.lockBtnOnFormSubmit();
     }); 
 
