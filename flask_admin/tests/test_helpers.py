@@ -7,6 +7,7 @@ from wtforms import StringField
 from wtforms.validators import DataRequired
 
 from flask_admin import helpers
+from flask_admin.babel import lazy_gettext
 from flask_admin.form import BaseForm
 
 
@@ -61,4 +62,24 @@ def test_flash_errors_with_nested_errors(
             ("error", f"Failed. Contact: {required}"),
             ("error", f"Failed. Emails: {required}"),
             ("error", f"Failed. Nested: {required}, {required}"),
+        ]
+
+
+def test_flash_errors_with_lazy_label_and_message(
+    app: flask.Flask, babel: object | None
+) -> None:
+    class LazyForm(BaseForm):
+        name = StringField(
+            lazy_gettext("Name"),
+            validators=[DataRequired(message=lazy_gettext("Name is required."))],
+        )
+
+    with app.test_request_context():
+        form = LazyForm(MultiDict())
+        assert not form.validate()
+
+        helpers.flash_errors(form, message="Failed. %(error)s")
+
+        assert flask.get_flashed_messages(with_categories=True) == [
+            ("error", "Failed. Name: Name is required.")
         ]

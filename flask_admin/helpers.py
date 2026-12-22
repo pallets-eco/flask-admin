@@ -135,7 +135,9 @@ def flash_errors(form: BaseForm, message: str) -> None:
 
     for field_name, errors in iteritems(form.errors):
         errors = (
-            form[field_name].label.text + ": " + ", ".join(_iter_error_messages(errors))
+            str(form[field_name].label.text)
+            + ": "
+            + ", ".join(_iter_error_messages(errors))
         )
         flash(gettext(message, error=str(errors)), "error")
 
