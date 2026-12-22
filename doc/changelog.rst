@@ -15,6 +15,8 @@ New functionality:
 
 Bugfixes:
 
+* FileAdmin: broken symlinks no longer cause an HTTP 500 when listing a directory,
+  and remain available for deletion (closes #2388).
 * ``flash_errors()`` now flashes the nested validation messages of ``FormField`` and ``FieldList`` fields instead of raising ``TypeError`` or showing subfield names (closes #3013).
 * ``BaseView._run_view()`` no longer catches ``TypeError`` and retries with ``cls=self``; instead it checks for Flask pluggable views (``view_class``) directly so ``TypeError`` raised inside view methods propagates with its real traceback and views are not invoked twice (closes #2358).
 * SQLAlchemy backend: fixed a run-time error in ``get_one()`` when a detail view receives a comma-separated id query string (e.g. ?id=1,2).
