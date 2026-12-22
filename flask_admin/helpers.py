@@ -102,6 +102,14 @@ def get_form_data() -> ImmutableMultiDict[str, str] | None:
     return None
 
 
+def is_string(value: t.Any) -> bool:
+    """
+    Check if the value is a string or LazyString.
+    """
+
+    return isinstance(value, string_types)
+
+
 def is_field_error(errors: list[t.Any] | tuple[t.Any, ...] | None) -> bool:
     """
     Check if wtforms field has error without checking its children.
@@ -109,10 +117,9 @@ def is_field_error(errors: list[t.Any] | tuple[t.Any, ...] | None) -> bool:
     :param errors:
         Errors list.
     """
+
     if isinstance(errors, list | tuple):
-        for e in errors:
-            if isinstance(e, string_types):
-                return True
+        return any(is_string(e) for e in errors)
 
     return False
 

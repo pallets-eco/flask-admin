@@ -24,9 +24,10 @@ from flask_admin._types import T_CHOICES
 from flask_admin._types import T_CHOICES_ITERABLE
 from flask_admin._types import T_ITER_CHOICES
 from flask_admin._types import T_TRANSLATABLE
+from flask_admin.babel import LazyString
 
 text_type = str
-string_types = (str,)
+string_types = (str, LazyString)
 
 _WTFORMS_VERSION = tuple(int(part) for part in wtforms.__version__.split(".")[:2])
 _WTFORMS_CHOICE: type[t.Any] | None = getattr(wtforms.fields, "Choice", None)
