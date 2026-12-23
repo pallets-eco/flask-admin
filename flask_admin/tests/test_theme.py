@@ -1,5 +1,9 @@
 import inspect
+from pathlib import Path
 
+import pytest
+
+import flask_admin
 from flask_admin.theme import Bootstrap4Theme
 from flask_admin.theme import BootstrapTheme
 
@@ -39,3 +43,24 @@ def test_bootstrap4_folder_is_keyword_only() -> None:
 
     assert params["folder"].kind is inspect.Parameter.KEYWORD_ONLY
     assert list(params)[:3] == ["base_template", "swatch", "fluid"]
+
+
+@pytest.mark.parametrize(
+    "css_file",
+    sorted(
+        Path(flask_admin.__file__).parent.glob(
+            "static/bootstrap/bootstrap4/swatch/*/bootstrap.min.css"
+        )
+    ),
+    ids=lambda path: path.parent.name,
+)
+def test_bootstrap4_swatch_does_not_load_google_fonts(css_file: Path) -> None:
+    content = css_file.read_text(encoding="utf-8")
+
+    found = [
+        host
+        for host in ("fonts.googleapis.com", "fonts.gstatic.com")
+        if host in content
+    ]
+
+    assert found == []
