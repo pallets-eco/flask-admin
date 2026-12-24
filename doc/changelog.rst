@@ -32,6 +32,7 @@ Bugfixes:
 Misc:
 
 * Removed the unused ``static/vendor/fontawesome-free`` directory, shrinking the package by ~13MB (closes #2324).
+* Add a `py.typed` file and `Typing :: Typed` classifer, indicating to type checkers that this project supports checking (#3034).
 
 Docs:
 
