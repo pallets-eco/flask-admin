@@ -24,15 +24,15 @@ msgstr "CLI: Lệnh không hợp lệ."
 
 #: ../flask_admin/contrib/fileadmin/__init__.py:441
 msgid "File to upload"
-msgstr "Các tập tin để tải lên"
+msgstr "Tập tin cần tải lên"
 
 #: ../flask_admin/contrib/fileadmin/__init__.py:449
 msgid "File required."
-msgstr "Tập tin cần thiết."
+msgstr "Cần chọn một tập tin."
 
 #: ../flask_admin/contrib/fileadmin/__init__.py:454
 msgid "Invalid file type."
-msgstr "Loại tệp không hợp lệ."
+msgstr "Loại tập tin không hợp lệ."
 
 #: ../flask_admin/contrib/fileadmin/__init__.py:467
 msgid "Content"
@@ -61,16 +61,16 @@ msgstr "Tập tin \"%(name)s\" đã tồn tại."
 #: ../flask_admin/contrib/fileadmin/__init__.py:1351
 #: ../flask_admin/model/base.py:2594
 msgid "Permission denied."
-msgstr "Từ chối cho phép."
+msgstr "Không có quyền truy cập."
 
 #: ../flask_admin/contrib/fileadmin/__init__.py:1048
 msgid "File uploading is disabled."
-msgstr "Tập tin tải lên bị vô hiệu hóa."
+msgstr "Tính năng tải tập tin lên đã bị tắt."
 
 #: ../flask_admin/contrib/fileadmin/__init__.py:1061
 #, python-format
 msgid "Successfully saved file: %(name)s"
-msgstr "Tệp đã lưu thành công: %(name)s"
+msgstr "Đã lưu tập tin: %(name)s"
 
 #: ../flask_admin/contrib/fileadmin/__init__.py:1070
 #, python-format
@@ -81,7 +81,7 @@ msgstr "Không thể lưu tập tin: %(error)s"
 #: ../flask_admin/templates/bootstrap4/admin/file/list.html:154
 #: ../flask_admin/templates/bootstrap4/admin/file/list.html:156
 msgid "Upload File"
-msgstr "Tải lên tập tin"
+msgstr "Tải tập tin lên"
 
 #: ../flask_admin/contrib/fileadmin/__init__.py:1099
 msgid "File downloading is disabled."
@@ -89,12 +89,12 @@ msgstr "Tính năng tải tệp xuống đã bị vô hiệu hóa."
 
 #: ../flask_admin/contrib/fileadmin/__init__.py:1131
 msgid "Directory creation is disabled."
-msgstr "Tạo ra thư mục bị vô hiệu hóa."
+msgstr "Tính năng tạo thư mục đã bị tắt."
 
 #: ../flask_admin/contrib/fileadmin/__init__.py:1152
 #, python-format
 msgid "Successfully created directory: %(directory)s"
-msgstr "Thành công tạo ra thư mục: %(directory)s"
+msgstr "Đã tạo thư mục: %(directory)s"
 
 #: ../flask_admin/contrib/fileadmin/__init__.py:1161
 #, python-format
@@ -109,11 +109,11 @@ msgstr "Tạo thư mục"
 
 #: ../flask_admin/contrib/fileadmin/__init__.py:1205
 msgid "Deletion is disabled."
-msgstr "Xóa bị vô hiệu hóa."
+msgstr "Tính năng xóa đã bị tắt."
 
 #: ../flask_admin/contrib/fileadmin/__init__.py:1214
 msgid "Directory deletion is disabled."
-msgstr "Xóa thư mục bị vô hiệu hóa."
+msgstr "Tính năng xóa thư mục đã bị tắt."
 
 #: ../flask_admin/contrib/fileadmin/__init__.py:1222
 #, python-format
@@ -123,7 +123,7 @@ msgstr "Thư mục \"%(path)s\" đã được xóa thành công."
 #: ../flask_admin/contrib/fileadmin/__init__.py:1229
 #, python-format
 msgid "Failed to delete directory: %(error)s"
-msgstr "Không thể xoá thư mục: %(error)s"
+msgstr "Không thể xóa thư mục: %(error)s"
 
 #: ../flask_admin/contrib/fileadmin/__init__.py:1240
 #: ../flask_admin/contrib/fileadmin/__init__.py:1449
@@ -135,11 +135,11 @@ msgstr "Tập tin \"%(name)s\" đã được xóa thành công."
 #: ../flask_admin/contrib/fileadmin/__init__.py:1455
 #, python-format
 msgid "Failed to delete file: %(name)s"
-msgstr "Không xóa tập tin: %(name)s"
+msgstr "Không thể xóa tập tin: %(name)s"
 
 #: ../flask_admin/contrib/fileadmin/__init__.py:1276
 msgid "Renaming is disabled."
-msgstr "Đổi tên bị vô hiệu hóa."
+msgstr "Tính năng đổi tên đã bị tắt."
 
 #: ../flask_admin/contrib/fileadmin/__init__.py:1284
 msgid "Path does not exist."
@@ -148,7 +148,7 @@ msgstr "Đường dẫn không tồn tại."
 #: ../flask_admin/contrib/fileadmin/__init__.py:1297
 #, python-format
 msgid "Successfully renamed \"%(src)s\" to \"%(dst)s\""
-msgstr "Thành công được đổi tên thành \"%(src)s\" để \"%(dst)s\""
+msgstr "Đã đổi tên \"%(src)s\" thành \"%(dst)s\""
 
 #: ../flask_admin/contrib/fileadmin/__init__.py:1306
 #, python-format
@@ -163,23 +163,23 @@ msgstr "Đổi tên %(name)s"
 #: ../flask_admin/contrib/fileadmin/__init__.py:1369
 #, python-format
 msgid "Error saving changes to %(name)s."
-msgstr "Lỗi khi lưu thay đổi để %(name)s."
+msgstr "Lỗi khi lưu thay đổi vào %(name)s."
 
 #: ../flask_admin/contrib/fileadmin/__init__.py:1375
 #, python-format
 msgid "Changes to %(name)s saved successfully."
-msgstr "Thay đổi cho %(name)s đã được lưu thành công."
+msgstr "Đã lưu thay đổi vào %(name)s."
 
 #: ../flask_admin/contrib/fileadmin/__init__.py:1385
 #, python-format
 msgid "Error reading %(name)s."
-msgstr "Lỗi đọc %(name)s."
+msgstr "Lỗi khi đọc %(name)s."
 
 #: ../flask_admin/contrib/fileadmin/__init__.py:1389
 #: ../flask_admin/contrib/fileadmin/__init__.py:1402
 #, python-format
 msgid "Unexpected error while reading from %(name)s"
-msgstr "Lỗi bất ngờ trong khi đọc từ %(name)s"
+msgstr "Lỗi không mong muốn khi đọc từ %(name)s"
 
 #: ../flask_admin/contrib/fileadmin/__init__.py:1397
 #, python-format
@@ -201,11 +201,11 @@ msgstr "Xóa"
 
 #: ../flask_admin/contrib/fileadmin/__init__.py:1435
 msgid "Are you sure you want to delete these files?"
-msgstr "Bạn có chắc bạn muốn xóa các tệp này không?"
+msgstr "Bạn có chắc bạn muốn xóa các tập tin này không?"
 
 #: ../flask_admin/contrib/fileadmin/__init__.py:1439
 msgid "File deletion is disabled."
-msgstr "Xóa tập tin bị vô hiệu hóa."
+msgstr "Tính năng xóa tập tin đã bị tắt."
 
 #: ../flask_admin/contrib/fileadmin/__init__.py:1461
 #: ../flask_admin/templates/bootstrap4/admin/model/details.html:17
@@ -215,7 +215,7 @@ msgstr "Chỉnh sửa"
 
 #: ../flask_admin/contrib/fileadmin/s3.py:238
 msgid "Cannot operate on non empty directories"
-msgstr "Không thể hoạt động trên thư mục không trống"
+msgstr "Không thể thực hiện thao tác trên thư mục không trống"
 
 #: ../flask_admin/contrib/mongoengine/filters.py:53
 #: ../flask_admin/contrib/peewee/filters.py:47
@@ -243,7 +243,7 @@ msgstr "chứa"
 #: ../flask_admin/contrib/pymongo/filters.py:78
 #: ../flask_admin/contrib/sqla/filters.py:198
 msgid "not contains"
-msgstr "không có"
+msgstr "không chứa"
 
 #: ../flask_admin/contrib/mongoengine/filters.py:91
 #: ../flask_admin/contrib/peewee/filters.py:81
@@ -263,7 +263,7 @@ msgstr "nhỏ hơn"
 #: ../flask_admin/contrib/peewee/filters.py:100
 #: ../flask_admin/contrib/sqla/filters.py:231
 msgid "empty"
-msgstr "sản phẩm nào"
+msgstr "trống"
 
 #: ../flask_admin/contrib/mongoengine/filters.py:133
 #: ../flask_admin/contrib/peewee/filters.py:120
@@ -285,7 +285,7 @@ msgstr "không có trong danh sách"
 #: ../flask_admin/contrib/sqla/filters.py:420
 #: ../flask_admin/contrib/sqla/filters.py:464
 msgid "not between"
-msgstr "không giữa"
+msgstr "không nằm trong khoảng"
 
 #: ../flask_admin/contrib/mongoengine/filters.py:272
 msgid "ObjectId equals"
@@ -310,7 +310,7 @@ msgstr "Không thể lấy mô hình. %(error)s"
 #: ../flask_admin/contrib/sqla/view.py:1395
 #, python-format
 msgid "Failed to create record. %(error)s"
-msgstr "Hỏng khi tạo hồ sơ. %(error)s"
+msgstr "Không thể tạo bản ghi. %(error)s"
 
 #: ../flask_admin/contrib/mongoengine/view.py:675
 #: ../flask_admin/contrib/peewee/view.py:581
@@ -319,7 +319,7 @@ msgstr "Hỏng khi tạo hồ sơ. %(error)s"
 #: ../flask_admin/model/base.py:2778 ../flask_admin/model/base.py:2782
 #, python-format
 msgid "Failed to update record. %(error)s"
-msgstr "Hỏng khi tạo hồ sơ. %(error)s"
+msgstr "Không thể cập nhật bản ghi. %(error)s"
 
 #: ../flask_admin/contrib/mongoengine/view.py:701
 #: ../flask_admin/contrib/peewee/view.py:599
@@ -327,14 +327,14 @@ msgstr "Hỏng khi tạo hồ sơ. %(error)s"
 #: ../flask_admin/contrib/sqla/view.py:1454
 #, python-format
 msgid "Failed to delete record. %(error)s"
-msgstr "Không xóa hồ sơ. %(error)s"
+msgstr "Không thể xóa bản ghi. %(error)s"
 
 #: ../flask_admin/contrib/mongoengine/view.py:747
 #: ../flask_admin/contrib/peewee/view.py:621
 #: ../flask_admin/contrib/pymongo/view.py:424
 #: ../flask_admin/contrib/sqla/view.py:1478
 msgid "Are you sure you want to delete selected records?"
-msgstr "Bạn có chắc bạn muốn xóa hồ sơ đã chọn không?"
+msgstr "Bạn có chắc bạn muốn xóa các bản ghi đã chọn không?"
 
 #: ../flask_admin/contrib/mongoengine/view.py:759
 #: ../flask_admin/contrib/peewee/view.py:641
@@ -343,7 +343,7 @@ msgstr "Bạn có chắc bạn muốn xóa hồ sơ đã chọn không?"
 #, python-format
 msgid "Record was successfully deleted."
 msgid_plural "%(count)s records were successfully deleted."
-msgstr[0] "%(count)s hồ sơ đã được xóa thành công."
+msgstr[0] "%(count)s bản ghi đã được xóa thành công."
 
 #: ../flask_admin/contrib/mongoengine/view.py:769
 #: ../flask_admin/contrib/peewee/view.py:651
@@ -351,11 +351,11 @@ msgstr[0] "%(count)s hồ sơ đã được xóa thành công."
 #: ../flask_admin/contrib/sqla/view.py:1514
 #, python-format
 msgid "Failed to delete records. %(error)s"
-msgstr "Không xóa hồ sơ. %(error)s"
+msgstr "Không thể xóa các bản ghi. %(error)s"
 
 #: ../flask_admin/contrib/sqla/fields.py:247
 msgid "Key"
-msgstr "Chìa khóa"
+msgstr "Khóa"
 
 #: ../flask_admin/contrib/sqla/fields.py:248
 msgid "Value"
@@ -382,7 +382,7 @@ msgstr "Không phải là màu hợp lệ (ví dụ: \"red\", \"#f00\", \"#ff000
 #: ../flask_admin/contrib/sqla/view.py:1355
 #, python-format
 msgid "Integrity error. %(message)s"
-msgstr "Tính toàn vẹn lỗi. %(message)s"
+msgstr "Lỗi toàn vẹn dữ liệu. %(message)s"
 
 #: ../flask_admin/form/fields.py:136
 msgid "Invalid time format"
@@ -390,7 +390,7 @@ msgstr "Định dạng thời gian không hợp lệ"
 
 #: ../flask_admin/form/fields.py:206
 msgid "Invalid Choice: could not coerce"
-msgstr "Lựa chọn không hợp lệ: không có thể ép buộc"
+msgstr "Lựa chọn không hợp lệ: không thể chuyển đổi kiểu dữ liệu"
 
 #: ../flask_admin/form/fields.py:295
 msgid "Invalid JSON"
@@ -398,7 +398,7 @@ msgstr "JSON không hợp lệ"
 
 #: ../flask_admin/form/upload.py:243
 msgid "Invalid file extension"
-msgstr "Phần mở rộng tệp không hợp lệ"
+msgstr "Phần mở rộng tập tin không hợp lệ"
 
 #: ../flask_admin/form/validators.py:18
 msgid "This field requires at least one item."
@@ -411,11 +411,11 @@ msgstr "Không có mục nào trong bảng."
 #: ../flask_admin/model/base.py:1958
 #, python-format
 msgid "Invalid Filter Value: %(value)s"
-msgstr "Giá trị không hợp lệ bộ lọc: %(value)s"
+msgstr "Giá trị bộ lọc không hợp lệ: %(value)s"
 
 #: ../flask_admin/model/base.py:2382
 msgid "Record was successfully created."
-msgstr "Kỷ lục được tạo thành công."
+msgstr "Bản ghi đã được tạo thành công."
 
 #: ../flask_admin/model/base.py:2399
 msgid "Failed to create record."
@@ -424,11 +424,11 @@ msgstr "Không thể tạo bản ghi."
 #: ../flask_admin/model/base.py:2431 ../flask_admin/model/base.py:2488
 #: ../flask_admin/model/base.py:2522 ../flask_admin/model/base.py:2762
 msgid "Record does not exist."
-msgstr "Hồ sơ không tồn tại."
+msgstr "Bản ghi không tồn tại."
 
 #: ../flask_admin/model/base.py:2439 ../flask_admin/model/base.py:2767
 msgid "Record was successfully saved."
-msgstr "Hồ sơ đã được lưu thành công."
+msgstr "Bản ghi đã được lưu thành công."
 
 #: ../flask_admin/model/base.py:2453
 msgid "Failed to save record."
@@ -437,7 +437,7 @@ msgstr "Không thể lưu bản ghi."
 #: ../flask_admin/model/base.py:2685
 #, python-format
 msgid "Export type \"%(type)s\" is not supported."
-msgstr "Loại xuất \"%(type)s\" không được hỗ trợ."
+msgstr "Không hỗ trợ kiểu kết xuất \"%(type)s\"."
 
 #: ../flask_admin/model/filters.py:121 ../flask_admin/model/widgets.py:129
 msgid "Yes"
@@ -450,12 +450,12 @@ msgstr "Không"
 #: ../flask_admin/model/filters.py:197 ../flask_admin/model/filters.py:244
 #: ../flask_admin/model/filters.py:291
 msgid "between"
-msgstr "giữa"
+msgstr "trong khoảng"
 
 #: ../flask_admin/model/template.py:97 ../flask_admin/model/template.py:102
 #: ../flask_admin/templates/bootstrap4/admin/model/modals/details.html:7
 msgid "View Record"
-msgstr "Xem hồ sơ"
+msgstr "Xem bản ghi"
 
 #: ../flask_admin/model/template.py:107 ../flask_admin/model/template.py:112
 #: ../flask_admin/templates/bootstrap4/admin/model/modals/edit.html:10
@@ -469,11 +469,11 @@ msgstr "Xóa bản ghi"
 
 #: ../flask_admin/model/widgets.py:72
 msgid "Please select model"
-msgstr "Vui lòng chọn mẫu"
+msgstr "Vui lòng chọn mô hình"
 
 #: ../flask_admin/templates/bootstrap4/admin/actions.html:5
 msgid "With selected"
-msgstr "Với lựa chọn"
+msgstr "Với mục đã chọn"
 
 #: ../flask_admin/templates/bootstrap4/admin/lib.html:216
 #: ../flask_admin/templates/bootstrap4/admin/lib.html:227
@@ -513,16 +513,18 @@ msgstr "Đổi tên tập tin"
 #: ../flask_admin/templates/bootstrap4/admin/file/list.html:92
 #, python-format
 msgid "Are you sure you want to delete \\'%(name)s\\' recursively?"
-msgstr "Bạn có chắc bạn muốn xóa \\'%(name)s\\' đệ quy?"
+msgstr ""
+"Bạn có chắc bạn muốn xóa \\'%(name)s\\' và toàn bộ nội dung bên trong "
+"không?"
 
 #: ../flask_admin/templates/bootstrap4/admin/file/list.html:103
 #, python-format
 msgid "Are you sure you want to delete \\'%(name)s\\'?"
-msgstr "Bạn có chắc bạn muốn xóa \\'%(name)s\\'?"
+msgstr "Bạn có chắc bạn muốn xóa \\'%(name)s\\' không?"
 
 #: ../flask_admin/templates/bootstrap4/admin/file/list.html:191
 msgid "Please select at least one file."
-msgstr "Vui lòng chọn ít nhất một tệp."
+msgstr "Vui lòng chọn ít nhất một tập tin."
 
 #: ../flask_admin/templates/bootstrap4/admin/model/create.html:14
 #: ../flask_admin/templates/bootstrap4/admin/model/details.html:8
@@ -557,7 +559,7 @@ msgstr "Xóa?"
 #: ../flask_admin/templates/bootstrap4/admin/model/inline_list_base.html:35
 #: ../flask_admin/templates/bootstrap4/admin/model/row_actions.html:34
 msgid "Are you sure you want to delete this record?"
-msgstr "Bạn có chắc bạn muốn xóa hồ sơ này không?"
+msgstr "Bạn có chắc bạn muốn xóa bản ghi này không?"
 
 #: ../flask_admin/templates/bootstrap4/admin/model/inline_list_base.html:33
 msgid "New"
@@ -594,29 +596,29 @@ msgstr "%(placeholder)s"
 #: ../flask_admin/templates/bootstrap4/admin/model/layout.html:88
 #: ../flask_admin/templates/bootstrap4/admin/model/layout.html:94
 msgid "Search"
-msgstr "Tìm"
+msgstr "Tìm kiếm"
 
 #: ../flask_admin/templates/bootstrap4/admin/model/layout.html:102
 msgid "items"
-msgstr "mặt hàng"
+msgstr "mục"
 
 #: ../flask_admin/templates/bootstrap4/admin/model/list.html:23
 #: ../flask_admin/templates/bootstrap4/admin/model/list.html:25
 #: ../flask_admin/templates/bootstrap4/admin/model/modals/create.html:10
 msgid "Create New Record"
-msgstr "Tạo Hồ Sơ Mới"
+msgstr "Tạo bản ghi mới"
 
 #: ../flask_admin/templates/bootstrap4/admin/model/list.html:76
 msgid "Select all records"
-msgstr "Chọn tất cả hồ sơ"
+msgstr "Chọn tất cả bản ghi"
 
 #: ../flask_admin/templates/bootstrap4/admin/model/list.html:119
 msgid "Select record"
-msgstr "Chọn hồ sơ"
+msgstr "Chọn bản ghi"
 
 #: ../flask_admin/templates/bootstrap4/admin/model/list.html:195
 msgid "Please select at least one record."
-msgstr "Vui lòng chọn ít nhất một kỷ lục."
+msgstr "Vui lòng chọn ít nhất một bản ghi."
 
 #: ../flask_admin/tests/test_compat.py:123
 msgid "Alpha"

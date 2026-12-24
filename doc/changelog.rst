@@ -1,6 +1,11 @@
 Changelog
 =========
 
+Unreleased
+----------
+
+* Corrected the Vietnamese translations.
+
 2.2.2
 ------------------
 
