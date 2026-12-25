@@ -13,7 +13,7 @@
 
 {% macro form(actions, url) %}
     {% if actions %}
-        <form id="action_form" action="{{ url }}" method="POST" class="d-none">
+        <form id="action_form fa-form" action="{{ url }}" method="POST" class="d-none">
             {% if action_form.csrf_token is defined and action_form.csrf_token %}
                 {{ action_form.csrf_token }}
             {% elif csrf_token is defined and csrf_token %}

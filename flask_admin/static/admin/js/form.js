@@ -669,19 +669,24 @@
      * Prevent double submit and show a loader when submitting forms. 
      * If the page reloads with validation errors, re-enable the form and reset the button text.
      */
-    window.lockBtnOnFormSubmit = function () {
+    window.lockBtnOnFormSubmit = function (scope='form.fa-form') 
+    {
+      $(document).off('submit', 'form.fa-form');
 
-      $('form').on('submit', function () {
+      $(document).on('submit', scope, function (e) 
+      {
         const $form = $(this);
 
         // prevent double submit
         if ($form.data('submitted')) {
           console.error('Form already submitted');
+          e.preventDefault();
           return false;
         }
 
 
-        const $btn = $form.find('button[type="submit"], input[type="submit"]');
+        // Assuming 'submittable' is a custom selector for other submit elements
+        const $btn = $form.find('button[type="submit"], input[type="submit"], .submittable'); 
 
         // store original text
         $btn.each(function () {
@@ -689,20 +694,23 @@
           $b.data('original-text', $b.html() || $b.val());
         });
 
-        // disable + loader
-        $btn.prop('disabled', true);
+        // Don't lock if native HTML5 validation fails
+        if (this.checkValidity && !this.checkValidity()) {
+          return;
+        }
 
+        // Lock the submit buttons
         $btn.each(function () {
           const $b = $(this);
           const tagName = $b.prop('tagName').toLowerCase();
           $b.containable = $(`<${tagName}>`).html('test').html() === 'test';
 
-           // debugger;
           if ($b.is('button') || $b.containable) {
-            $b.html(`<i class="fa fa-spinner fa-spin"></i> ${  $b.data('original-text')}`);
+            $b.html(`<small><i class="fa fa-spinner fa-spin"></i></small> ${  $b.data('original-text')}`);
           } else {
-            $b.val(`⌛ ${  $b.data('original-text')}...`);
+            $b.val(`${  $b.data('original-text')}...`);
           }
+          $b.addClass('submittable-locked');
         });
 
         // for safety, mark the form as submitted to prevent double submission
@@ -711,29 +719,50 @@
         return true;
       });
 
-      // Reset if page reloads with validation errors
-      const hasErrors = $('.has-error, .invalid-feedback, .alert-danger').length > 0;
 
-      if (hasErrors) {
-        const $form = $('form');
+      function unlock_if_error() 
+      {
+        const hasErrors = $('.has-error, .invalid-feedback, .alert-danger').length > 0;
+
+        if (!hasErrors)
+          return;
+
+        const $form = $(scope);
 
         $form.data('submitted', false);
 
-        const $btn = $form.find('button[type="submit"], input[type="submit"]');
+        const $btn = $form.find('button[type="submit"], input[type="submit"], .submittable');
 
-        $btn.prop('disabled', false);
-
-        $btn.each(function () {
+        // Unlock the submit buttons
+        $btn.each(function() 
+        {
           const $b = $(this);
-          if ($b.data('original-text')) {
-            if ($b.is('button')) {
-              $b.html($b.data('original-text'));
-            } else {
-              $b.val($b.data('original-text'));
-            }
+          if(!$b.data('original-text')) 
+            $b.data('original-text', $b.html() || $b.val() || '');
+
+          const tagName = $b.prop('tagName').toLowerCase();
+          $b.is_containable = $(`<${tagName}>`).html('test').html() === 'test';
+          if ($b.is('button') || $b.is_containable) {
+            $b.html($b.data('original-text'));
+          } else {
+            $b.val($b.data('original-text'));
           }
+          $b.removeClass('submittable-locked');
         });
+        return;
       }
+
+      window.addEventListener("pageshow", (event) => {
+        if (event.persisted) {
+          // Page was restored from bfcache (Back/Forward button)
+          return;
+        }
+
+        // Reset if page reloads with validation errors
+        unlock_if_error();
+      });
+
+
     };
 
     // Affected forms:
@@ -749,7 +778,7 @@
         // - /model/modal/create.html
         // - /model/modal/edit.html
 
-        window.lockBtnOnFormSubmit();
+        window.lockBtnOnFormSubmit(scope='.modal form.fa-form');
     }); 
 
 })();

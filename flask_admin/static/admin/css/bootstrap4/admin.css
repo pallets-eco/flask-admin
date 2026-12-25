@@ -108,3 +108,8 @@ body.modal-open {
 {
     overflow-x: auto;
 }
+
+.submittable-locked {
+    cursor: not-allowed;
+    opacity: 0.6;
+}

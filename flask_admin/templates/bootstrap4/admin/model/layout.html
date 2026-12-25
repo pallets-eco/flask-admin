@@ -29,7 +29,7 @@
 {% endmacro %}
 
 {% macro filter_form() %}
-    <form id="filter_form" method="GET" action="{{ return_url }}">
+    <form id="filter_form" method="GET" action="{{ return_url }}" class="fa-form">
         {% for arg_name, arg_value in extra_args.items() %}
             <input type="hidden" name="{{ arg_name }}" value="{{ arg_value }}">
         {% endfor %}
@@ -58,7 +58,7 @@
 {% endmacro %}
 
 {% macro search_form(input_class="col-auto") %}
-    <form method="GET" action="{{ return_url }}" class="form-inline my-2 my-lg-0" role="search">
+    <form method="GET" action="{{ return_url }}" class="form-inline my-2 my-lg-0 fa-form" role="search">
         {% for flt_name, flt_value in filter_args.items() %}
             <input type="hidden" name="{{ flt_name }}" value="{{ flt_value }}">
         {% endfor %}
