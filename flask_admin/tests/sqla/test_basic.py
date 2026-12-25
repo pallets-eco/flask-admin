@@ -4247,9 +4247,12 @@ def test_custom_count_over_union_is_kept(
 
     class CountedView(CustomModelView):
         def get_count_query(self) -> T_SQLALCHEMY_QUERY:
-            first = select(CountedItem.id).where(CountedItem.id == 1)
-            second = select(CountedItem.id).where(CountedItem.id == 2)
-            ids = first.union(second).subquery()
+            ids = (
+                select(CountedItem.id)
+                .where(CountedItem.id == 1)
+                .union(select(CountedItem.id).where(CountedItem.id == 2))
+                .subquery()
+            )
             total = func.count().label("total") if named else func.count()
             return sqla_db_ext.db.session.query(total).select_from(ids)
 
@@ -4261,5 +4264,5 @@ def test_custom_count_over_union_is_kept(
         sqla_db_ext.create_all()
         sqla_db_ext.db.session.add_all([CountedItem() for _ in range(5)])
         sqla_db_ext.db.session.commit()
-        count, _ = view.get_list(0, None, None, None, None)
+        count, _ = view.get_list(0, None, False, None, None)
     assert count == 2
