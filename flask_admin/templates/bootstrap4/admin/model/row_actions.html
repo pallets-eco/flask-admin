@@ -23,7 +23,7 @@
 {% endmacro %}
 
 {% macro delete_row(action, row_id, row) %}
-<form class="icon" method="POST" action="{{ get_url('.delete_view') }}">
+<form class="icon fa-form" method="POST" action="{{ get_url('.delete_view') }}">
   {{ delete_form.id(value=get_pk_value(row)) }}
   {{ delete_form.url(value=return_url) }}
   {% if delete_form.csrf_token is defined and delete_form.csrf_token %}
@@ -31,7 +31,9 @@
   {% elif csrf_token is defined and csrf_token %}
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
   {% endif %}
-  <button onclick="return faHelpers.safeConfirm('{{ _gettext('Are you sure you want to delete this record?') }}');" title="{{ _gettext('Delete Record') }}">
+  <button class="submittable"
+    onclick="return faHelpers.safeConfirm('{{ _gettext('Are you sure you want to delete this record?') }}');"
+    title="{{ _gettext('Delete Record') }}">
     <span class="fa fa-trash glyphicon glyphicon-trash"></span>
   </button>
 </form>

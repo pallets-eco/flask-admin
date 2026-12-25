@@ -204,7 +204,7 @@
 {% endmacro %}
 
 {% macro form_tag(form=None, action=None) %}
-    <form action="{{ action or '' }}" method="POST" role="form" class="admin-form" enctype="multipart/form-data">
+    <form action="{{ action or '' }}" method="POST" role="form" class="admin-form fa-form" enctype="multipart/form-data">
     <fieldset>
       {{ caller() }}
     </fieldset>
@@ -234,6 +234,8 @@
       </div>
     </div>
   {% endif %}
+
+
 {% endmacro %}
 
 {% macro render_form(form, cancel_url, extra=None, form_opts=None, action=None, is_modal=False) -%}
@@ -282,7 +284,7 @@
   {% if editable_columns is defined and editable_columns %}
   <script {{ admin_csp_nonce_attribute }} src="{{ admin_static.url(filename='vendor/x-editable/js/bootstrap4-editable.min.js', v='1.5.1.1') }}"></script>
   {% endif %}
-  <script {{ admin_csp_nonce_attribute }} src="{{ admin_static.url(filename='admin/js/form.js', v='1.0.1') }}"></script>
+  <script {{ admin_csp_nonce_attribute }} src="{{ admin_static.url(filename='admin/js/form.js', v='1.0.2') }}"></script>
 {% endmacro %}
 
 {% macro extra() %}

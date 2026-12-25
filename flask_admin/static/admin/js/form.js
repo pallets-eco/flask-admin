@@ -664,4 +664,121 @@
     $(function() {
         faForm.applyGlobalStyles(document);
     });
+
+    /**
+     * Prevent double submit and show a loader when submitting forms. 
+     * If the page reloads with validation errors, re-enable the form and reset the button text.
+     */
+    window.lockBtnOnFormSubmit = function (scope='form.fa-form') 
+    {
+      $(document).off('submit', 'form.fa-form');
+
+      $(document).on('submit', scope, function (e) 
+      {
+        const $form = $(this);
+
+        // prevent double submit
+        if ($form.data('submitted')) {
+          console.error('Form already submitted');
+          e.preventDefault();
+          return false;
+        }
+
+
+        // Assuming 'submittable' is a custom selector for other submit elements
+        const $btn = $form.find('button[type="submit"], input[type="submit"], .submittable'); 
+
+        // store original text
+        $btn.each(function () {
+          const $b = $(this);
+          $b.data('original-text', $b.html() || $b.val());
+        });
+
+        // Don't lock if native HTML5 validation fails
+        if (this.checkValidity && !this.checkValidity()) {
+          return;
+        }
+
+        // Lock the submit buttons
+        $btn.each(function () {
+          const $b = $(this);
+          const tagName = $b.prop('tagName').toLowerCase();
+          $b.containable = $(`<${tagName}>`).html('test').html() === 'test';
+
+          if ($b.is('button') || $b.containable) {
+            $b.html(`<small><i class="fa fa-spinner fa-spin"></i></small> ${  $b.data('original-text')}`);
+          } else {
+            $b.val(`${  $b.data('original-text')}...`);
+          }
+          $b.addClass('submittable-locked');
+        });
+
+        // for safety, mark the form as submitted to prevent double submission
+        $form.data('submitted', true);
+
+        return true;
+      });
+
+
+      function unlock_if_error() 
+      {
+        const hasErrors = $('.has-error, .invalid-feedback, .alert-danger').length > 0;
+
+        if (!hasErrors)
+          return;
+
+        const $form = $(scope);
+
+        $form.data('submitted', false);
+
+        const $btn = $form.find('button[type="submit"], input[type="submit"], .submittable');
+
+        // Unlock the submit buttons
+        $btn.each(function() 
+        {
+          const $b = $(this);
+          if(!$b.data('original-text')) 
+            $b.data('original-text', $b.html() || $b.val() || '');
+
+          const tagName = $b.prop('tagName').toLowerCase();
+          $b.is_containable = $(`<${tagName}>`).html('test').html() === 'test';
+          if ($b.is('button') || $b.is_containable) {
+            $b.html($b.data('original-text'));
+          } else {
+            $b.val($b.data('original-text'));
+          }
+          $b.removeClass('submittable-locked');
+        });
+        return;
+      }
+
+      window.addEventListener("pageshow", (event) => {
+        if (event.persisted) {
+          // Page was restored from bfcache (Back/Forward button)
+          return;
+        }
+
+        // Reset if page reloads with validation errors
+        unlock_if_error();
+      });
+
+
+    };
+
+    // Affected forms:
+    // - /model/create.html
+    // - /model/edit.html
+    // - /file/form.html
+    // - search & filter forms 
+    window.lockBtnOnFormSubmit();
+    
+    $('#fa_modal_window').on('shown.bs.modal', function () {
+        // Affected forms:
+        // - /file/modal/form.html
+        // - /model/modal/create.html
+        // - /model/modal/edit.html
+
+        window.lockBtnOnFormSubmit(scope='.modal form.fa-form');
+    }); 
+
 })();

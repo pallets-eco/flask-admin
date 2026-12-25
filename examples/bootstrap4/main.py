@@ -21,6 +21,7 @@ from sqlalchemy import String
 from sqlalchemy import Text
 from sqlalchemy.orm import Mapped
 from sqlalchemy.orm import mapped_column
+from wtforms.validators import email
 
 from examples.bootstrap4.data import all_themes
 from examples.bootstrap4.data import build_sample_db
@@ -100,6 +101,10 @@ class UserAdmin(ModelView):
     can_set_page_size = True
     page_size_options = (3, 5, 7, 10, 20, 50, 100)
     page_size = 7
+
+    form_args = {
+        "email": {"validators": [email()]},
+    }
 
 
 class SimplePageView(ModelView):
