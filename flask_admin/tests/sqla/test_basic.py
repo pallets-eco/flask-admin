@@ -20,7 +20,9 @@ from sqlalchemy import Enum
 from sqlalchemy import event
 from sqlalchemy import Float
 from sqlalchemy import ForeignKey
+from sqlalchemy import func
 from sqlalchemy import Integer
+from sqlalchemy import select
 from sqlalchemy import String
 from sqlalchemy import Table
 from sqlalchemy import Text
@@ -4229,3 +4231,35 @@ def test_union_custom_filter(
     assert b"Gamma" in rv.data
     assert b"Epsilon" in rv.data
     assert b"Delta" not in rv.data
+
+
+@pytest.mark.parametrize("named", [False, True])
+def test_custom_count_over_union_is_kept(
+    named: bool,
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
+    class CountedItem(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+        __tablename__ = "counted_item"
+        id = Column(Integer, primary_key=True)
+
+    class CountedView(CustomModelView):
+        def get_count_query(self) -> T_SQLALCHEMY_QUERY:
+            first = select(CountedItem.id).where(CountedItem.id == 1)
+            second = select(CountedItem.id).where(CountedItem.id == 2)
+            ids = first.union(second).subquery()
+            total = func.count().label("total") if named else func.count()
+            return sqla_db_ext.db.session.query(total).select_from(ids)
+
+    param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+    view = CountedView(CountedItem, param)
+    admin.add_view(view)
+
+    with app.app_context():
+        sqla_db_ext.create_all()
+        sqla_db_ext.db.session.add_all([CountedItem() for _ in range(5)])
+        sqla_db_ext.db.session.commit()
+        count, _ = view.get_list(0, None, None, None, None)
+    assert count == 2

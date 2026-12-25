@@ -19,8 +19,10 @@ from sqlalchemy.orm.base import instance_state
 from sqlalchemy.orm.base import manager_of_class
 from sqlalchemy.sql.elements import BinaryExpression
 from sqlalchemy.sql.elements import ColumnElement
+from sqlalchemy.sql.elements import Label
 from sqlalchemy.sql.expression import cast as sql_cast
 from sqlalchemy.sql.expression import desc
+from sqlalchemy.sql.functions import count as sql_count
 from sqlalchemy.sql.selectable import CompoundSelect
 from wtforms import Form
 
@@ -67,6 +69,11 @@ def _is_compound_query(query: T_SQLALCHEMY_QUERY) -> bool:
         return False
     if isinstance(stmt, CompoundSelect):
         return True
+    # A custom count over a UNION already returns a scalar.
+    for column in stmt.inner_columns:
+        expr = column.element if isinstance(column, Label) else column
+        if isinstance(expr, sql_count):
+            return False
     get_final_froms = getattr(stmt, "get_final_froms", None)
     # SQLAlchemy 1.4.23 introduced get_final_froms() and deprecated .froms.
     froms = get_final_froms() if get_final_froms else getattr(stmt, "froms", ())
