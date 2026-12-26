@@ -106,7 +106,8 @@ tests = [
     "pytest-cov",
     "moto",
     "botocore>=1.35",
-    "psycopg2-binary",
+    "psycopg[binary]",
+    "psycopg2-binary", # required by sqlalchemy-citext and SQLAlchemy 1.4
     "beautifulsoup4",
     "azure-storage-blob",
 ]
