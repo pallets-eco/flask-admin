@@ -1,5 +1,7 @@
 import os
 import os.path as op
+import shutil
+import tempfile
 import typing as t
 from io import BytesIO
 
@@ -238,6 +240,32 @@ class Base:
             data = rv.data.decode("utf-8")
             assert "fa_modal_window" not in data
 
+        @pytest.mark.parametrize(
+            "path, expected",
+            [
+                ("dummy.txt", True),
+                ("folder/dummy.txt", True),
+                ("folder/../secret.txt", True),
+                ("../secret.txt", False),
+                ("folder/../../secret.txt", False),
+                ("../../secret.txt", False),
+                ("/etc/passwd", False),
+            ],
+        )
+        def test_is_in_folder(self, path: str, expected: bool) -> None:
+            fileadmin_class = self.fileadmin_class()
+            fileadmin_args, fileadmin_kwargs = self.fileadmin_args()
+
+            class MyFileAdmin(fileadmin_class):  # type: ignore[valid-type, misc]
+                editable_extensions = ("txt",)
+
+            view_kwargs = dict(fileadmin_kwargs)
+            view_kwargs.setdefault("name", "Files")
+            view = MyFileAdmin(*fileadmin_args, **view_kwargs)
+
+            base_path = view.storage.get_base_path()
+            assert view.is_in_folder(base_path, path) is expected
+
 
 class TestLocalFileAdmin(Base.FileAdminTests):
     def fileadmin_class(self) -> type[FileAdmin]:  # type: ignore[override]
@@ -280,3 +308,77 @@ class TestLocalFileAdmin(Base.FileAdminTests):
             os.remove(op.join(self._test_files_root, "dummy2.txt"))
         except OSError:
             pass
+
+    def test_directory_traversal(self, app: Flask, admin: Admin) -> None:
+        fileadmin_class = self.fileadmin_class()
+        fileadmin_args, fileadmin_kwargs = self.fileadmin_args()
+
+        class MyFileAdmin(fileadmin_class):  # type: ignore[valid-type, misc]
+            editable_extensions = ("txt",)
+
+        view_kwargs = dict(fileadmin_kwargs)
+        view_kwargs.setdefault("name", "Files")
+        view = MyFileAdmin(*fileadmin_args, **view_kwargs)
+
+        admin.add_view(view)
+        client = app.test_client()
+
+        root_parent = op.dirname(self._test_files_root)
+        sibling_dir = tempfile.mkdtemp(
+            prefix=f"{op.basename(self._test_files_root)}_evil_",
+            dir=root_parent,
+        )
+
+        secret_file = op.join(sibling_dir, "secret.txt")
+        secret = "outside_directory_secret"
+
+        try:
+            with open(secret_file, "w") as fp:
+                fp.write(secret)
+
+            rv = client.get(
+                "/admin/myfileadmin/edit/",
+                query_string={"path": f"../{op.basename(sibling_dir)}/secret.txt"},
+            )
+
+            assert secret not in rv.get_data(as_text=True)
+
+        finally:
+            shutil.rmtree(sibling_dir, ignore_errors=True)
+
+    def test_symlink_traversal(self, app: Flask, admin: Admin) -> None:
+        fileadmin_class = self.fileadmin_class()
+        fileadmin_args, fileadmin_kwargs = self.fileadmin_args()
+
+        class MyFileAdmin(fileadmin_class):  # type: ignore[valid-type, misc]
+            editable_extensions = ("txt",)
+
+        view_kwargs = dict(fileadmin_kwargs)
+        view_kwargs.setdefault("name", "Files")
+        view = MyFileAdmin(*fileadmin_args, **view_kwargs)
+
+        admin.add_view(view)
+
+        root_parent = op.dirname(self._test_files_root)
+        outside_dir = tempfile.mkdtemp(prefix="fileadmin_outside_", dir=root_parent)
+        link_name = f"outside_link_{next(tempfile._get_candidate_names())}"  # type: ignore[attr-defined]
+        link_path = op.join(self._test_files_root, link_name)
+
+        try:
+            secret_file = op.join(outside_dir, "secret.txt")
+
+            with open(secret_file, "w") as fp:
+                fp.write("outside_directory_secret")
+
+            os.symlink(outside_dir, link_path)
+
+            assert not view.is_in_folder(
+                self._test_files_root,
+                f"{link_name}/secret.txt",
+            )
+
+        finally:
+            if os.path.islink(link_path):
+                os.unlink(link_path)
+
+            shutil.rmtree(outside_dir, ignore_errors=True)
