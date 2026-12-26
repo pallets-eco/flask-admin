@@ -25,6 +25,7 @@ from sqlalchemy import String
 from sqlalchemy import Table
 from sqlalchemy import Text
 from sqlalchemy import Time
+from sqlalchemy.engine import Engine
 from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import backref
 from sqlalchemy.orm import relationship
@@ -806,6 +807,102 @@ def test_column_editable_list(
         rv = client.get("/admin/model2/")
         data = rv.data.decode("utf-8")
         assert "test1_val_3" in data
+
+
+def test_column_editable_list_relation_choices_queried_once(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
+    with app.app_context():
+        Model1, Model2 = create_models(sqla_db_ext)
+
+    param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+    admin.add_view(CustomModelView(Model2, param, column_editable_list=["model1"]))
+
+    with app.app_context():
+        owners = [Model1(test1=f"owner-{i}", test2="") for i in range(3)]
+        sqla_db_ext.db.session.add_all(owners)
+        sqla_db_ext.db.session.add(Model2(string_field="row-0", model1=owners[0]))
+        sqla_db_ext.db.session.commit()
+        owner_ids = [owner.id for owner in owners]
+
+    client = app.test_client()
+
+    def list_page() -> tuple[int, str]:
+        statements: list[str] = []
+
+        def count(*args: t.Any) -> None:
+            statements.append(args[2])
+
+        event.listen(Engine, "before_cursor_execute", count)
+        try:
+            rv = client.get("/admin/model2/")
+        finally:
+            event.remove(Engine, "before_cursor_execute", count)
+        assert rv.status_code == 200
+        return len(statements), rv.data.decode("utf-8")
+
+    one_row, _ = list_page()
+
+    with app.app_context():
+        sqla_db_ext.db.session.add_all(
+            Model2(string_field=f"row-{i}", model1_id=owner_ids[i % 3])
+            for i in range(1, 10)
+        )
+        sqla_db_ext.db.session.commit()
+
+    ten_rows, data = list_page()
+
+    # The choices of the relation column are queried once for the page,
+    # not once per row.
+    assert ten_rows == one_row
+    # Each row still selects its own owner: rows 0, 3, 6 and 9 belong to
+    # the first one, the others alternate between the second and third.
+    for owner_id, rows in zip(owner_ids, (4, 3, 3), strict=True):
+        assert data.count(f'data-value="{owner_id}"') == rows
+
+
+def test_column_editable_list_relation_choices_per_row_query_factory(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
+    with app.app_context():
+        Model1, Model2 = create_models(sqla_db_ext)
+
+    class RowChoicesView(CustomModelView):
+        def list_form(self, obj: t.Any = None) -> t.Any:
+            form: t.Any = super().list_form(obj)
+            # Each row may only pick its own owner.
+            owner_id = obj.model1_id
+            form.model1.query_factory = lambda: (
+                sqla_db_ext.db.session.query(Model1).filter_by(id=owner_id)
+            )
+            return form
+
+    param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+    admin.add_view(RowChoicesView(Model2, param, column_editable_list=["model1"]))
+
+    with app.app_context():
+        first, second = (
+            Model1(test1="first", test2=""),
+            Model1(test1="second", test2=""),
+        )
+        sqla_db_ext.db.session.add_all(
+            [
+                Model2(string_field="a", model1=first),
+                Model2(string_field="b", model1=second),
+            ]
+        )
+        sqla_db_ext.db.session.commit()
+        first_id, second_id = first.id, second.id
+
+    data = app.test_client().get("/admin/model2/").data.decode("utf-8")
+    assert data.count(f'data-value="{first_id}"') == 1
+    assert data.count(f'data-value="{second_id}"') == 1
 
 
 def test_details_view(

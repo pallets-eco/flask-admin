@@ -100,7 +100,7 @@ class QuerySelectField(SelectFieldBase):
 
         self.allow_blank = allow_blank
         self.blank_text = blank_text
-        self.query = None
+        self.query: t.Any = None
         self._object_list: list[tuple[str, t.Any]] | None = None
 
     def _get_data(self) -> t.Any:

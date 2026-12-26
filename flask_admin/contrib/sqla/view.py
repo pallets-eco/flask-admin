@@ -33,6 +33,7 @@ from flask_admin.babel import ngettext
 from flask_admin.contrib.sqla import filters as sqla_filters
 from flask_admin.contrib.sqla import form
 from flask_admin.contrib.sqla import tools
+from flask_admin.contrib.sqla.fields import QuerySelectField
 from flask_admin.contrib.sqla.tools import is_relationship
 from flask_admin.model import BaseModelView
 from flask_admin.model.form import create_editable_list_form
@@ -43,6 +44,7 @@ from ..._types import T_COLUMN_TYPE_FORMATTERS
 from ..._types import T_FIELD_ARGS_VALIDATORS_FILES
 from ..._types import T_FILTER
 from ..._types import T_INSTRUMENTED_ATTRIBUTE
+from ..._types import T_ORM_MODEL
 from ..._types import T_SQLALCHEMY_COLUMN
 from ..._types import T_SQLALCHEMY_INLINE_MODELS
 from ..._types import T_SQLALCHEMY_MODEL
@@ -891,6 +893,26 @@ class ModelView(BaseModelView):
             form_class = self.scaffold_inline_form_models(form_class)
 
         return form_class
+
+    def _list_forms(self, data: list[T_ORM_MODEL]) -> dict[t.Any, Form]:
+        list_forms = super()._list_forms(data)
+        # A relation field queries its choices when it renders. When the rows
+        # share a query factory, run it once for the page instead of once per
+        # row. A factory that list_form() sets for one row keeps its own query.
+        choices: dict[tuple[str, t.Any], list[t.Any]] = {}
+        for row_form in list_forms.values():
+            for field in row_form:
+                if (
+                    not isinstance(field, QuerySelectField)
+                    or field.query is not None
+                    or field.query_factory is None
+                ):
+                    continue
+                key = (field.name, field.query_factory)
+                if key not in choices:
+                    choices[key] = list(field.query_factory())
+                field.query = choices[key]
+        return list_forms
 
     def scaffold_list_form(
         self,
