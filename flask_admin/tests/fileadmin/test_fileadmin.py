@@ -361,7 +361,7 @@ class TestLocalFileAdmin(Base.FileAdminTests):
 
         root_parent = op.dirname(self._test_files_root)
         outside_dir = tempfile.mkdtemp(prefix="fileadmin_outside_", dir=root_parent)
-        link_name = f"outside_link_{next(tempfile._get_candidate_names())}"
+        link_name = f"outside_link_{next(tempfile._get_candidate_names())}"  # type: ignore[attr-defined]
         link_path = op.join(self._test_files_root, link_name)
 
         try:
