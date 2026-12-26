@@ -1,3 +1,4 @@
+import ntpath
 import os
 import os.path as op
 import platform
@@ -631,7 +632,7 @@ class BaseFileAdmin(BaseView, ActionsMixin):
 
         return True
 
-    def is_in_folder(self, base_path: str, directory: T_PATH_LIKE) -> bool:
+    def is_in_folder(self, base_path: str, directory: str) -> bool:
         """
         Verify that `directory` is in `base_path` folder
 
@@ -640,7 +641,29 @@ class BaseFileAdmin(BaseView, ActionsMixin):
         :param directory:
             Directory path to check
         """
-        return self.normpath(directory).startswith(base_path)  # type: ignore[arg-type]
+        directory = os.fspath(directory)
+
+        if not isinstance(directory, str) or "\x00" in directory:
+            return False
+
+        directory = self.normpath(directory)
+
+        if not base_path:
+            # S3/Azure: the bucket/container is the root.
+            return (
+                not directory.startswith(("/", "\\"))
+                and not ntpath.splitdrive(directory)[0]
+                and ".." not in directory.replace("\\", "/").split("/")
+            )
+
+        # Local filesystem: resolve symlinks before checking containment.
+        root = os.path.realpath(base_path)
+        path = os.path.realpath(os.path.join(root, directory))
+
+        try:
+            return os.path.commonpath((root, path)) == root
+        except ValueError:
+            return False
 
     def save_file(self, path: str, file_data: FileStorage) -> None:
         """
