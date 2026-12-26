@@ -18,6 +18,7 @@ Bugfixes:
 * The navigation bar brand link now points to the admin index under the application's URL prefix (closes #1524).
 * ``flash_errors()`` now flashes the nested validation messages of ``FormField`` and ``FieldList`` fields instead of raising ``TypeError`` or showing subfield names (closes #3013).
 * ``BaseView._run_view()`` no longer catches ``TypeError`` and retries with ``cls=self``; instead it checks for Flask pluggable views (``view_class``) directly so ``TypeError`` raised inside view methods propagates with its real traceback and views are not invoked twice (closes #2358).
+* ``form_columns`` now also controls the rendering order of a field that a view replaces on the generated form class, e.g. in a ``scaffold_form()`` override (closes #2545).
 * SQLAlchemy backend: fixed a run-time error in ``get_one()`` when a detail view receives a comma-separated id query string (e.g. ?id=1,2).
 * ``Bootstrap4Theme`` is now a class, so IDEs and type checkers see its constructor signature (closes #2907).
 * SQLAlchemy backend: ``ItemsRequired`` once again validates multi-select relation fields without raising ``AttributeError``. Inline entries marked for deletion remain excluded from the count (closes #2385).
