@@ -42,7 +42,8 @@
             <!-- navbar content -->
             <div class="collapse navbar-collapse" id="admin-navbar-collapse">
             {% block brand %}
-                <a class="navbar-brand" href="{{ admin_view.admin.url }}">{{ admin_view.admin.name }}</a>
+                {% set index = admin_view.admin.index_view %}
+                <a class="navbar-brand" href="{{ index.get_url(index.endpoint ~ '.' ~ index._default_view) }}">{{ admin_view.admin.name }}</a>
             {% endblock %}
             {% block main_menu %}
                 <ul class="nav navbar-nav mr-auto">
