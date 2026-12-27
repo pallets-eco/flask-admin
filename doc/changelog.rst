@@ -27,7 +27,6 @@ Bugfixes:
 * SQLAlchemy backend: context-sensitive column ``default`` callables no longer crash form rendering with ``AttributeError`` when called with ``None`` at form-scaffolding time; instead the field default falls back to ``None`` so SQLAlchemy evaluates the default on insert (closes #2010).
 * Peewee backend: return None from ajax get_one() when no record matches rather than raising DoesNotExist
 * Peewee backend: support ``form_choices`` in ``ModelView``, rendering a ``Select2Field`` like the SQLAlchemy backend (closes #2235)
-* Fix redirect on malformed urls
 * Fileadmin: Ensure downloaded files are served as binary content.
 * Peewee backend: invoke ``InlineFormAdmin.postprocess_form`` from the inline-model converter so it can contribute extra fields onto inline forms, matching the long-standing SQLAlchemy behavior (part of #1738).
   Note: Custom ``InlineFormAdmin`` subclasses that override this hook will now have their implementation invoked when generating Peewee inline forms.
