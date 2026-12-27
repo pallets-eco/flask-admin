@@ -125,6 +125,12 @@ pre-commit install
 
 Tests are run with *pytest*. If you are not familiar with this package, you can find out more on [their website](https://pytest.org/).
 
+Run the Leaflet widget tests separately with Node.js 25 using the bundled JavaScript libraries.
+
+```shell
+node --permission --allow-fs-read=. --test --test-isolation=none flask_admin/tests/geoa/leaflet.test.js
+```
+
 ### Running tests inside the devcontainer (eg when using VS Code)
 
 If you are developing with the devcontainer configuration, then you can run tests directly using either of the following commands.

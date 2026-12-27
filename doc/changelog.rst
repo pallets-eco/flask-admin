@@ -1,6 +1,14 @@
 Changelog
 =========
 
+Unreleased
+------------------
+
+Bugfixes:
+
+* The map widget now lets you edit or delete individual polygons in an existing
+  ``MULTIPOLYGON`` field (closes #1610).
+
 2.2.2
 ------------------
 
