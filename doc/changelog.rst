@@ -18,6 +18,7 @@ Bugfixes:
 * The navigation bar brand link now points to the admin index under the application's URL prefix (closes #1524).
 * ``flash_errors()`` now flashes the nested validation messages of ``FormField`` and ``FieldList`` fields instead of raising ``TypeError`` or showing subfield names (closes #3013).
 * ``BaseView._run_view()`` no longer catches ``TypeError`` and retries with ``cls=self``; instead it checks for Flask pluggable views (``view_class``) directly so ``TypeError`` raised inside view methods propagates with its real traceback and views are not invoked twice (closes #2358).
+* Fileadmin backend: ensure downloaded files are served as binary content.
 * FileAdmin backend: fix file admin path containment checks.
 * SQLAlchemy backend: fixed a run-time error in ``get_one()`` when a detail view receives a comma-separated id query string (e.g. ?id=1,2).
 * ``Bootstrap4Theme`` is now a class, so IDEs and type checkers see its constructor signature (closes #2907).
@@ -27,7 +28,6 @@ Bugfixes:
 * SQLAlchemy backend: context-sensitive column ``default`` callables no longer crash form rendering with ``AttributeError`` when called with ``None`` at form-scaffolding time; instead the field default falls back to ``None`` so SQLAlchemy evaluates the default on insert (closes #2010).
 * Peewee backend: return None from ajax get_one() when no record matches rather than raising DoesNotExist
 * Peewee backend: support ``form_choices`` in ``ModelView``, rendering a ``Select2Field`` like the SQLAlchemy backend (closes #2235)
-* Fileadmin: Ensure downloaded files are served as binary content.
 * Peewee backend: invoke ``InlineFormAdmin.postprocess_form`` from the inline-model converter so it can contribute extra fields onto inline forms, matching the long-standing SQLAlchemy behavior (part of #1738).
   Note: Custom ``InlineFormAdmin`` subclasses that override this hook will now have their implementation invoked when generating Peewee inline forms.
 
