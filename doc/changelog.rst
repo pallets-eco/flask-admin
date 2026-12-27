@@ -44,6 +44,9 @@ Dev:
 
 * Support building with ``flit_core`` v4: use the PEP 621 ``authors`` key instead of the invalid singular ``author`` in ``pyproject.toml``, and widen the build-system pin from ``flit_core<4`` to ``flit_core<5`` (closes #2956).
 
+Type hints:
+* Add `py.typed` file and `Typing :: Typed` classifier to indicate full type-checking support to both type checkers and PyPI (#3034).
+
 2.2.1
 ------------------
 
