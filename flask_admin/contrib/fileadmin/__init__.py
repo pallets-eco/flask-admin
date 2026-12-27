@@ -162,7 +162,11 @@ class LocalFileStorage(BaseFileStorage):
         """
         Sends the file located at `file_path` to the user
         """
-        return send_file(file_path)  # type: ignore[arg-type, type-var]
+        return send_file(
+            file_path,  # type: ignore[arg-type, type-var]
+            as_attachment=True,
+            mimetype="application/octet-stream",
+        )
 
     def read_file(self, path: T_PATH_LIKE) -> bytes:
         """
