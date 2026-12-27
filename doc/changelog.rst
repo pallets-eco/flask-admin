@@ -32,7 +32,6 @@ Bugfixes:
 Misc:
 
 * Removed the unused ``static/vendor/fontawesome-free`` directory, shrinking the package by ~13MB (closes #2324).
-* Add a `py.typed` file and `Typing :: Typed` classifer, indicating to type checkers that this project supports checking (#3034).
 
 Docs:
 
@@ -44,6 +43,9 @@ Dev:
 * SQLAlchemy backend: add regression coverage for ``form_columns`` ordering when ``form_extra_fields`` replaces a model field, while retaining coverage for model-attribute column specifications (#2965).
 
 * Support building with ``flit_core`` v4: use the PEP 621 ``authors`` key instead of the invalid singular ``author`` in ``pyproject.toml``, and widen the build-system pin from ``flit_core<4`` to ``flit_core<5`` (closes #2956).
+
+Type hints:
+* Add `py.typed` file and `Typing :: Typed` classifier to indicate full type-checking support to both type checkers and PyPI (#3034).
 
 2.2.1
 ------------------
