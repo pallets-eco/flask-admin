@@ -30,6 +30,8 @@ def test_is_safe_url() -> None:
         assert not helpers.is_safe_url("http:///www.google.com")
         assert not helpers.is_safe_url("https:////www.google.com")
 
+        assert not helpers.is_safe_url("/admin/article/edit/?id=1&url=http:google.com")
+
 
 class _EmailForm(Form):
     email = StringField("Email", validators=[DataRequired()])
