@@ -1,13 +1,14 @@
 Changelog
 =========
 
-[unreleased]
+2.2.2
 ------------------
 
 Dependencies:
 
 * Dropped support for Python 3.10 and added official support for Python 3.15.
-* Added compatibility for WTForms 3.3 (``SelectChoice`` / ``Choice`` in ``Select2Field``, ``XEditableWidget``, and model converters; ``flask_admin.form.DateTimeField`` in Peewee and MongoEngine converters) and SQLAlchemy 2.1 (``desc()`` ordering compatibility) (relates to #2993).
+* Added compatibility with WTForms 3.3, including support for the updated ``SelectChoice`` / ``Choice`` APIs in ``Select2Field``, ``XEditableWidget``, and model converters, as well as ``flask_admin.form.DateTimeField`` in Peewee and MongoEngine converters.
+* Added compatibility with SQLAlchemy 2.1, fixing ``desc()`` ordering compatibility.
 
 New functionality:
 
@@ -18,17 +19,17 @@ Bugfixes:
 * The navigation bar brand link now points to the admin index under the application's URL prefix (closes #1524).
 * ``flash_errors()`` now flashes the nested validation messages of ``FormField`` and ``FieldList`` fields instead of raising ``TypeError`` or showing subfield names (closes #3013).
 * ``BaseView._run_view()`` no longer catches ``TypeError`` and retries with ``cls=self``; instead it checks for Flask pluggable views (``view_class``) directly so ``TypeError`` raised inside view methods propagates with its real traceback and views are not invoked twice (closes #2358).
-* Fix redirect on malformed urls
-* Fileadmin backend: ensure downloaded files are served as binary content.
+* Fix redirect on malformed URLs.
+* FileAdmin backend: fixed downloaded files being served with an incorrect content type instead of binary content..
 * FileAdmin backend: fix file admin path containment checks.
-* SQLAlchemy backend: fixed a run-time error in ``get_one()`` when a detail view receives a comma-separated id query string (e.g. ?id=1,2).
+* SQLAlchemy backend: fixed a runtime error in ``get_one()`` when a detail view receives a comma-separated id query string (e.g. ?id=1,2).
 * ``Bootstrap4Theme`` is now a class, so IDEs and type checkers see its constructor signature (closes #2907).
 * SQLAlchemy backend: ``ItemsRequired`` once again validates multi-select relation fields without raising ``AttributeError``. Inline entries marked for deletion remain excluded from the count (closes #2385).
 * SQLAlchemy backend: ``Flask-SQLAlchemy-Lite`` models can now be used without installing ``flask-sqlalchemy`` package but only ``flask-sqlalchemy-lite`` (closes #2958).
 * SQLAlchemy backend: solved a bug raising ``RuntimeError: Working outside of application context`` when using ``ModelView(Model, db)`` with Flask-SQLAlchemy-Lite e.g. when views are added at import time (closes #2995).
 * SQLAlchemy backend: context-sensitive column ``default`` callables no longer crash form rendering with ``AttributeError`` when called with ``None`` at form-scaffolding time; instead the field default falls back to ``None`` so SQLAlchemy evaluates the default on insert (closes #2010).
-* Peewee backend: return None from ajax get_one() when no record matches rather than raising DoesNotExist
-* Peewee backend: support ``form_choices`` in ``ModelView``, rendering a ``Select2Field`` like the SQLAlchemy backend (closes #2235)
+* Peewee backend: AJAX ``get_one()`` now returns ``None`` when no matching record is found rather than raising ``DoesNotExist``.
+* Peewee backend: support ``form_choices`` in ``ModelView``, rendering a ``Select2Field`` like the SQLAlchemy backend (closes #2235).
 * Peewee backend: invoke ``InlineFormAdmin.postprocess_form`` from the inline-model converter so it can contribute extra fields onto inline forms, matching the long-standing SQLAlchemy behavior (part of #1738).
   Note: Custom ``InlineFormAdmin`` subclasses that override this hook will now have their implementation invoked when generating Peewee inline forms.
 
