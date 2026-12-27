@@ -183,13 +183,12 @@ class AzureStorage(BaseFileStorage):
         blob = self._container_client.get_blob_client(path).download_blob()
         if not blob.properties or not blob.properties.has_key("content_settings"):  # type: ignore[no-untyped-call]
             raise ValueError("Blob has no properties")
-        mime_type = blob.properties["content_settings"]["content_type"]
         blob_file = io.BytesIO()
         blob.readinto(blob_file)
         blob_file.seek(0)
         return flask.send_file(
             blob_file,
-            mimetype=mime_type,
+            mimetype="application/octet-stream",
             as_attachment=True,
             download_name=path,
         )

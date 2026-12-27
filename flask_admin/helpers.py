@@ -1,6 +1,7 @@
 import typing as t
 from re import compile
 from re import sub
+from urllib.parse import parse_qs
 from urllib.parse import urljoin
 from urllib.parse import urlparse
 
@@ -117,11 +118,26 @@ def is_field_error(errors: list[t.Any] | tuple[t.Any, ...] | None) -> bool:
     return False
 
 
+def _iter_error_messages(errors: object) -> t.Iterator[str]:
+    # FormField errors are a dict and FieldList errors a list of the entries'
+    # errors, so nested fields can hold dicts and lists at any depth.
+    if isinstance(errors, dict):
+        for value in errors.values():
+            yield from _iter_error_messages(value)
+    elif isinstance(errors, list | tuple):
+        for value in errors:
+            yield from _iter_error_messages(value)
+    else:
+        yield str(errors)
+
+
 def flash_errors(form: BaseForm, message: str) -> None:
     from flask_admin.babel import gettext
 
     for field_name, errors in iteritems(form.errors):
-        errors = form[field_name].label.text + ": " + ", ".join(errors)
+        errors = (
+            form[field_name].label.text + ": " + ", ".join(_iter_error_messages(errors))
+        )
         flash(gettext(message, error=str(errors)), "error")
 
 
@@ -170,7 +186,30 @@ def is_safe_url(target: str) -> bool:
 
     ref_url = urlparse(request.host_url)
     test_url = urlparse(urljoin(request.host_url, target))
-    return ref_url.netloc == test_url.netloc
+
+    # Outer URL must be on the same host.
+    if ref_url.netloc != test_url.netloc:
+        return False
+
+    # If target contains ?url=..., that URL must also be on our host.
+    query_url = parse_qs(test_url.query).get("url")
+    if query_url:
+        nested_url = urlparse(query_url[0])
+
+        # If it has a scheme, it must be a valid HTTP(S) URL.
+        if nested_url.scheme and nested_url.scheme not in VALID_SCHEMES:
+            return False
+
+        # If it has a hostname, it must be our host.
+        if nested_url.netloc and nested_url.netloc != ref_url.netloc:
+            return False
+
+        # "http:google.com" / "https:google.com" are malformed
+        # absolute URLs: they have a scheme but no hostname.
+        if nested_url.scheme and not nested_url.netloc:
+            return False
+
+    return True
 
 
 def get_redirect_target(param_name: str = "url") -> str | None:
