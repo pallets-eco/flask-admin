@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version:  flask-admin\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2025-12-30 13:22+0300\n"
+"POT-Creation-Date: 2026-12-27 11:31+0100\n"
 "PO-Revision-Date: 2025-07-07 20:12-0500\n"
 "Last-Translator: ElLorans <lorenzo.cerreta@gmail.com>\n"
 "Language: nl_NL\n"
@@ -12,9 +12,9 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Generated-By: Babel 2.17.0\n"
+"Generated-By: Babel 2.18.0\n"
 
-#: ../flask_admin/base.py:519
+#: ../flask_admin/base.py:526
 msgid "Home"
 msgstr "Thuis"
 
@@ -22,187 +22,192 @@ msgstr "Thuis"
 msgid "Cli: Invalid command."
 msgstr "Cli: Ongeldige opdracht."
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:445
+#: ../flask_admin/contrib/fileadmin/__init__.py:441
 msgid "File to upload"
 msgstr "Bestand om te uploaden"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:453
+#: ../flask_admin/contrib/fileadmin/__init__.py:449
 msgid "File required."
 msgstr "Bestand nodig."
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:458
+#: ../flask_admin/contrib/fileadmin/__init__.py:454
 msgid "Invalid file type."
 msgstr "Ongeldig bestandstype."
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:471
+#: ../flask_admin/contrib/fileadmin/__init__.py:467
 msgid "Content"
 msgstr "Inhoud"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:488
+#: ../flask_admin/contrib/fileadmin/__init__.py:484
 msgid "Invalid name"
 msgstr "Ongeldige naam"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:498
-#: ../flask_admin/tests/sqla/test_translation.py:22
+#: ../flask_admin/contrib/fileadmin/__init__.py:494
+#: ../flask_admin/tests/sqla/test_translation.py:36
 msgid "Name"
 msgstr "Naam"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:871
+#: ../flask_admin/contrib/fileadmin/__init__.py:894
 #, python-format
 msgid "File \"%(name)s\" already exists."
 msgstr "Er bestaat al een bestand \"%(name)s\"."
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:922
-#: ../flask_admin/contrib/fileadmin/__init__.py:1029
-#: ../flask_admin/contrib/fileadmin/__init__.py:1107
-#: ../flask_admin/contrib/fileadmin/__init__.py:1181
-#: ../flask_admin/contrib/fileadmin/__init__.py:1252
-#: ../flask_admin/contrib/fileadmin/__init__.py:1323
-#: ../flask_admin/model/base.py:2565
+#: ../flask_admin/contrib/fileadmin/__init__.py:945
+#: ../flask_admin/contrib/fileadmin/__init__.py:1052
+#: ../flask_admin/contrib/fileadmin/__init__.py:1103
+#: ../flask_admin/contrib/fileadmin/__init__.py:1135
+#: ../flask_admin/contrib/fileadmin/__init__.py:1209
+#: ../flask_admin/contrib/fileadmin/__init__.py:1280
+#: ../flask_admin/contrib/fileadmin/__init__.py:1351
+#: ../flask_admin/model/base.py:2594
 msgid "Permission denied."
 msgstr "Toegang geweigerd."
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1025
+#: ../flask_admin/contrib/fileadmin/__init__.py:1048
 msgid "File uploading is disabled."
 msgstr "Bestanden uploaden is uitgeschakeld."
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1038
+#: ../flask_admin/contrib/fileadmin/__init__.py:1061
 #, python-format
 msgid "Successfully saved file: %(name)s"
 msgstr "Bestand succesvol opgeslagen: %(name)s"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1047
+#: ../flask_admin/contrib/fileadmin/__init__.py:1070
 #, python-format
 msgid "Failed to save file: %(error)s"
 msgstr "Opslaan van bestand mislukt: %(error)s"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1063
+#: ../flask_admin/contrib/fileadmin/__init__.py:1086
 #: ../flask_admin/templates/bootstrap4/admin/file/list.html:154
 #: ../flask_admin/templates/bootstrap4/admin/file/list.html:156
 msgid "Upload File"
 msgstr "Bestand uploaden"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1103
+#: ../flask_admin/contrib/fileadmin/__init__.py:1099
+msgid "File downloading is disabled."
+msgstr "Het downloaden van bestanden is uitgeschakeld."
+
+#: ../flask_admin/contrib/fileadmin/__init__.py:1131
 msgid "Directory creation is disabled."
 msgstr "Mappen maken is uitgeschakeld."
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1124
+#: ../flask_admin/contrib/fileadmin/__init__.py:1152
 #, python-format
 msgid "Successfully created directory: %(directory)s"
 msgstr "Map succesvol aangemaakt: %(directory)s"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1133
+#: ../flask_admin/contrib/fileadmin/__init__.py:1161
 #, python-format
 msgid "Failed to create directory: %(error)s"
 msgstr "Map maken is mislukt: %(error)s"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1150
+#: ../flask_admin/contrib/fileadmin/__init__.py:1178
 #: ../flask_admin/templates/bootstrap4/admin/file/list.html:165
 #: ../flask_admin/templates/bootstrap4/admin/file/list.html:167
 msgid "Create Directory"
 msgstr "Map maken"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1177
+#: ../flask_admin/contrib/fileadmin/__init__.py:1205
 msgid "Deletion is disabled."
 msgstr "Verwijderen is uitgeschakeld."
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1186
+#: ../flask_admin/contrib/fileadmin/__init__.py:1214
 msgid "Directory deletion is disabled."
 msgstr "Mappen verwijderen is uitgeschakeld."
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1194
+#: ../flask_admin/contrib/fileadmin/__init__.py:1222
 #, python-format
 msgid "Directory \"%(path)s\" was successfully deleted."
 msgstr "Map \"%(path)s\" is succesvol verwijderd."
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1201
+#: ../flask_admin/contrib/fileadmin/__init__.py:1229
 #, python-format
 msgid "Failed to delete directory: %(error)s"
 msgstr "Fout bij het verwijderen van de map: %(error)s"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1212
-#: ../flask_admin/contrib/fileadmin/__init__.py:1421
+#: ../flask_admin/contrib/fileadmin/__init__.py:1240
+#: ../flask_admin/contrib/fileadmin/__init__.py:1449
 #, python-format
 msgid "File \"%(name)s\" was successfully deleted."
 msgstr "Bestand \"%(name)s\" is succesvol verwijderd."
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1218
-#: ../flask_admin/contrib/fileadmin/__init__.py:1427
+#: ../flask_admin/contrib/fileadmin/__init__.py:1246
+#: ../flask_admin/contrib/fileadmin/__init__.py:1455
 #, python-format
 msgid "Failed to delete file: %(name)s"
 msgstr "Fout bij het verwijderen van bestand: %(name)s"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1248
+#: ../flask_admin/contrib/fileadmin/__init__.py:1276
 msgid "Renaming is disabled."
 msgstr "Namen wijzigen is uitgeschakeld."
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1256
+#: ../flask_admin/contrib/fileadmin/__init__.py:1284
 msgid "Path does not exist."
 msgstr "Pad bestaat niet."
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1269
+#: ../flask_admin/contrib/fileadmin/__init__.py:1297
 #, python-format
 msgid "Successfully renamed \"%(src)s\" to \"%(dst)s\""
 msgstr "Naam succesvol gewijzigd van \"%(src)s\" naar \"%(dst)s\""
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1278
+#: ../flask_admin/contrib/fileadmin/__init__.py:1306
 #, python-format
 msgid "Failed to rename: %(error)s"
 msgstr "Naam wijzigen mislukt: %(error)s"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1301
+#: ../flask_admin/contrib/fileadmin/__init__.py:1329
 #, python-format
 msgid "Rename %(name)s"
 msgstr "%(name)s van naam veranderen"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1341
+#: ../flask_admin/contrib/fileadmin/__init__.py:1369
 #, python-format
 msgid "Error saving changes to %(name)s."
 msgstr "Fout bij het opslaan van wijzigingen in %(name)s."
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1347
+#: ../flask_admin/contrib/fileadmin/__init__.py:1375
 #, python-format
 msgid "Changes to %(name)s saved successfully."
 msgstr "Wijzigingen in %(name)s zijn opgeslagen."
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1357
+#: ../flask_admin/contrib/fileadmin/__init__.py:1385
 #, python-format
 msgid "Error reading %(name)s."
 msgstr "Fout bij het lezen van %(name)s."
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1361
-#: ../flask_admin/contrib/fileadmin/__init__.py:1374
+#: ../flask_admin/contrib/fileadmin/__init__.py:1389
+#: ../flask_admin/contrib/fileadmin/__init__.py:1402
 #, python-format
 msgid "Unexpected error while reading from %(name)s"
 msgstr "Onverwachte fout bij het lezen van %(name)s"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1369
+#: ../flask_admin/contrib/fileadmin/__init__.py:1397
 #, python-format
 msgid "Cannot edit %(name)s."
 msgstr "%(name)s kan niet bewerkt worden."
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1396
+#: ../flask_admin/contrib/fileadmin/__init__.py:1424
 #, python-format
 msgid "Editing %(path)s"
 msgstr "%(path)s bewerken"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1406
-#: ../flask_admin/contrib/mongoengine/view.py:727
-#: ../flask_admin/contrib/peewee/view.py:606
-#: ../flask_admin/contrib/pymongo/view.py:418
-#: ../flask_admin/contrib/sqla/view.py:1453
+#: ../flask_admin/contrib/fileadmin/__init__.py:1434
+#: ../flask_admin/contrib/mongoengine/view.py:746
+#: ../flask_admin/contrib/peewee/view.py:620
+#: ../flask_admin/contrib/pymongo/view.py:423
+#: ../flask_admin/contrib/sqla/view.py:1477
 msgid "Delete"
 msgstr "Verwijderen"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1407
+#: ../flask_admin/contrib/fileadmin/__init__.py:1435
 msgid "Are you sure you want to delete these files?"
 msgstr "Weet u zeker dat u deze bestanden wilt verwijderen?"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1411
+#: ../flask_admin/contrib/fileadmin/__init__.py:1439
 msgid "File deletion is disabled."
 msgstr "Het verwijderen van bestanden is uitgeschakeld."
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1433
+#: ../flask_admin/contrib/fileadmin/__init__.py:1461
 #: ../flask_admin/templates/bootstrap4/admin/model/details.html:17
 #: ../flask_admin/templates/bootstrap4/admin/model/edit.html:22
 msgid "Edit"
@@ -212,188 +217,188 @@ msgstr "Bewerken"
 msgid "Cannot operate on non empty directories"
 msgstr "Operatie kan alleen worden uitgevoerd op lege mappen"
 
-#: ../flask_admin/contrib/mongoengine/filters.py:41
+#: ../flask_admin/contrib/mongoengine/filters.py:53
 #: ../flask_admin/contrib/peewee/filters.py:47
 #: ../flask_admin/contrib/pymongo/filters.py:49
-#: ../flask_admin/contrib/sqla/filters.py:62
+#: ../flask_admin/contrib/sqla/filters.py:166
 msgid "equals"
 msgstr "gelijk"
 
-#: ../flask_admin/contrib/mongoengine/filters.py:50
+#: ../flask_admin/contrib/mongoengine/filters.py:62
 #: ../flask_admin/contrib/peewee/filters.py:55
 #: ../flask_admin/contrib/pymongo/filters.py:58
-#: ../flask_admin/contrib/sqla/filters.py:72
+#: ../flask_admin/contrib/sqla/filters.py:176
 msgid "not equal"
 msgstr "niet gelijk"
 
-#: ../flask_admin/contrib/mongoengine/filters.py:60
+#: ../flask_admin/contrib/mongoengine/filters.py:72
 #: ../flask_admin/contrib/peewee/filters.py:64
 #: ../flask_admin/contrib/pymongo/filters.py:68
-#: ../flask_admin/contrib/sqla/filters.py:83
+#: ../flask_admin/contrib/sqla/filters.py:187
 msgid "contains"
 msgstr "bevat"
 
-#: ../flask_admin/contrib/mongoengine/filters.py:70
+#: ../flask_admin/contrib/mongoengine/filters.py:82
 #: ../flask_admin/contrib/peewee/filters.py:73
 #: ../flask_admin/contrib/pymongo/filters.py:78
-#: ../flask_admin/contrib/sqla/filters.py:94
+#: ../flask_admin/contrib/sqla/filters.py:198
 msgid "not contains"
 msgstr "bevat niet"
 
-#: ../flask_admin/contrib/mongoengine/filters.py:79
+#: ../flask_admin/contrib/mongoengine/filters.py:91
 #: ../flask_admin/contrib/peewee/filters.py:81
 #: ../flask_admin/contrib/pymongo/filters.py:91
-#: ../flask_admin/contrib/sqla/filters.py:104
+#: ../flask_admin/contrib/sqla/filters.py:208
 msgid "greater than"
 msgstr "groter dan"
 
-#: ../flask_admin/contrib/mongoengine/filters.py:88
+#: ../flask_admin/contrib/mongoengine/filters.py:100
 #: ../flask_admin/contrib/peewee/filters.py:89
 #: ../flask_admin/contrib/pymongo/filters.py:104
-#: ../flask_admin/contrib/sqla/filters.py:114
+#: ../flask_admin/contrib/sqla/filters.py:218
 msgid "smaller than"
 msgstr "kleiner dan"
 
-#: ../flask_admin/contrib/mongoengine/filters.py:100
+#: ../flask_admin/contrib/mongoengine/filters.py:112
 #: ../flask_admin/contrib/peewee/filters.py:100
-#: ../flask_admin/contrib/sqla/filters.py:127
+#: ../flask_admin/contrib/sqla/filters.py:231
 msgid "empty"
 msgstr "leeg"
 
-#: ../flask_admin/contrib/mongoengine/filters.py:115
+#: ../flask_admin/contrib/mongoengine/filters.py:133
 #: ../flask_admin/contrib/peewee/filters.py:120
-#: ../flask_admin/contrib/sqla/filters.py:149
+#: ../flask_admin/contrib/sqla/filters.py:253
 msgid "in list"
 msgstr "in lijst"
 
-#: ../flask_admin/contrib/mongoengine/filters.py:124
+#: ../flask_admin/contrib/mongoengine/filters.py:142
 #: ../flask_admin/contrib/peewee/filters.py:129
-#: ../flask_admin/contrib/sqla/filters.py:161
+#: ../flask_admin/contrib/sqla/filters.py:265
 msgid "not in list"
 msgstr "niet in lijst"
 
-#: ../flask_admin/contrib/mongoengine/filters.py:223
+#: ../flask_admin/contrib/mongoengine/filters.py:247
 #: ../flask_admin/contrib/peewee/filters.py:228
 #: ../flask_admin/contrib/peewee/filters.py:268
 #: ../flask_admin/contrib/peewee/filters.py:308
-#: ../flask_admin/contrib/sqla/filters.py:272
-#: ../flask_admin/contrib/sqla/filters.py:316
-#: ../flask_admin/contrib/sqla/filters.py:360
+#: ../flask_admin/contrib/sqla/filters.py:376
+#: ../flask_admin/contrib/sqla/filters.py:420
+#: ../flask_admin/contrib/sqla/filters.py:464
 msgid "not between"
 msgstr "niet tussen"
 
-#: ../flask_admin/contrib/mongoengine/filters.py:248
+#: ../flask_admin/contrib/mongoengine/filters.py:272
 msgid "ObjectId equals"
 msgstr "ObjectId is gelijk aan"
 
-#: ../flask_admin/contrib/mongoengine/form.py:121
-#: ../flask_admin/contrib/sqla/fields.py:151
-#: ../flask_admin/contrib/sqla/fields.py:210
-#: ../flask_admin/contrib/sqla/fields.py:215 ../flask_admin/model/fields.py:222
+#: ../flask_admin/contrib/mongoengine/form.py:146
+#: ../flask_admin/contrib/sqla/fields.py:152
+#: ../flask_admin/contrib/sqla/fields.py:211
+#: ../flask_admin/contrib/sqla/fields.py:216 ../flask_admin/model/fields.py:222
 #: ../flask_admin/model/fields.py:282
 msgid "Not a valid choice"
 msgstr "Niet een geldige keuze"
 
-#: ../flask_admin/contrib/mongoengine/view.py:607
+#: ../flask_admin/contrib/mongoengine/view.py:625
 #, python-format
 msgid "Failed to get model. %(error)s"
 msgstr "Het ophalen van het model is mislukt. %(error)s"
 
-#: ../flask_admin/contrib/mongoengine/view.py:628
-#: ../flask_admin/contrib/peewee/view.py:545
-#: ../flask_admin/contrib/pymongo/view.py:352
-#: ../flask_admin/contrib/sqla/view.py:1373
+#: ../flask_admin/contrib/mongoengine/view.py:646
+#: ../flask_admin/contrib/peewee/view.py:559
+#: ../flask_admin/contrib/pymongo/view.py:357
+#: ../flask_admin/contrib/sqla/view.py:1395
 #, python-format
 msgid "Failed to create record. %(error)s"
 msgstr "Is mislukt om record te maken. %(error)s"
 
-#: ../flask_admin/contrib/mongoengine/view.py:657
-#: ../flask_admin/contrib/peewee/view.py:567
-#: ../flask_admin/contrib/pymongo/view.py:376
-#: ../flask_admin/contrib/sqla/view.py:1402 ../flask_admin/model/base.py:2720
-#: ../flask_admin/model/base.py:2727 ../flask_admin/model/base.py:2731
+#: ../flask_admin/contrib/mongoengine/view.py:675
+#: ../flask_admin/contrib/peewee/view.py:581
+#: ../flask_admin/contrib/pymongo/view.py:381
+#: ../flask_admin/contrib/sqla/view.py:1425 ../flask_admin/model/base.py:2771
+#: ../flask_admin/model/base.py:2778 ../flask_admin/model/base.py:2782
 #, python-format
 msgid "Failed to update record. %(error)s"
 msgstr "Is mislukt om record te maken. %(error)s"
 
-#: ../flask_admin/contrib/mongoengine/view.py:683
-#: ../flask_admin/contrib/peewee/view.py:585
-#: ../flask_admin/contrib/pymongo/view.py:400
-#: ../flask_admin/contrib/sqla/view.py:1430
+#: ../flask_admin/contrib/mongoengine/view.py:701
+#: ../flask_admin/contrib/peewee/view.py:599
+#: ../flask_admin/contrib/pymongo/view.py:405
+#: ../flask_admin/contrib/sqla/view.py:1454
 #, python-format
 msgid "Failed to delete record. %(error)s"
 msgstr "Fout bij het verwijderen van de record. %(error)s"
 
-#: ../flask_admin/contrib/mongoengine/view.py:728
-#: ../flask_admin/contrib/peewee/view.py:607
-#: ../flask_admin/contrib/pymongo/view.py:419
-#: ../flask_admin/contrib/sqla/view.py:1454
+#: ../flask_admin/contrib/mongoengine/view.py:747
+#: ../flask_admin/contrib/peewee/view.py:621
+#: ../flask_admin/contrib/pymongo/view.py:424
+#: ../flask_admin/contrib/sqla/view.py:1478
 msgid "Are you sure you want to delete selected records?"
 msgstr "Weet u zeker dat u wilt verwijderen van geselecteerde records?"
 
-#: ../flask_admin/contrib/mongoengine/view.py:740
-#: ../flask_admin/contrib/peewee/view.py:627
-#: ../flask_admin/contrib/pymongo/view.py:432
-#: ../flask_admin/contrib/sqla/view.py:1477 ../flask_admin/model/base.py:2500
+#: ../flask_admin/contrib/mongoengine/view.py:759
+#: ../flask_admin/contrib/peewee/view.py:641
+#: ../flask_admin/contrib/pymongo/view.py:437
+#: ../flask_admin/contrib/sqla/view.py:1502 ../flask_admin/model/base.py:2529
 #, python-format
 msgid "Record was successfully deleted."
 msgid_plural "%(count)s records were successfully deleted."
 msgstr[0] "Record is met succes verwijderd."
 msgstr[1] "%(count)s records zijn met succes verwijderd."
 
-#: ../flask_admin/contrib/mongoengine/view.py:750
-#: ../flask_admin/contrib/peewee/view.py:637
-#: ../flask_admin/contrib/pymongo/view.py:441
-#: ../flask_admin/contrib/sqla/view.py:1489
+#: ../flask_admin/contrib/mongoengine/view.py:769
+#: ../flask_admin/contrib/peewee/view.py:651
+#: ../flask_admin/contrib/pymongo/view.py:446
+#: ../flask_admin/contrib/sqla/view.py:1514
 #, python-format
 msgid "Failed to delete records. %(error)s"
 msgstr "Fout bij het verwijderen van de record. %(error)s"
 
-#: ../flask_admin/contrib/sqla/fields.py:246
+#: ../flask_admin/contrib/sqla/fields.py:247
 msgid "Key"
 msgstr "Sleutel"
 
-#: ../flask_admin/contrib/sqla/fields.py:247
+#: ../flask_admin/contrib/sqla/fields.py:248
 msgid "Value"
 msgstr "Waarde"
 
-#: ../flask_admin/contrib/sqla/validators.py:43
+#: ../flask_admin/contrib/sqla/validators.py:50
 msgid "Already exists."
 msgstr "Er bestaat al."
 
-#: ../flask_admin/contrib/sqla/validators.py:81
+#: ../flask_admin/contrib/sqla/validators.py:114
 #, python-format
 msgid "At least %(num)d item is required"
 msgid_plural "At least %(num)d items are required"
 msgstr[0] "Ten minste %(num)d item is vereist"
 msgstr[1] "Ten minste %(num)d item is vereist"
 
-#: ../flask_admin/contrib/sqla/validators.py:98
+#: ../flask_admin/contrib/sqla/validators.py:131
 msgid "Not a valid ISO currency code (e.g. USD, EUR, CNY)."
 msgstr "Geen geldige ISO-valutacode (bijv. USD, EUR, CNY)."
 
-#: ../flask_admin/contrib/sqla/validators.py:109
+#: ../flask_admin/contrib/sqla/validators.py:142
 msgid "Not a valid color (e.g. \"red\", \"#f00\", \"#ff0000\")."
 msgstr "Geen geldige kleur (bijv. \"red\", \"#f00\", \"#ff0000\")."
 
-#: ../flask_admin/contrib/sqla/view.py:1334
+#: ../flask_admin/contrib/sqla/view.py:1355
 #, python-format
 msgid "Integrity error. %(message)s"
 msgstr "Integriteit fout. %(message)s"
 
-#: ../flask_admin/form/fields.py:131
+#: ../flask_admin/form/fields.py:136
 msgid "Invalid time format"
 msgstr "Ongeldige tijdnotatie"
 
-#: ../flask_admin/form/fields.py:202
+#: ../flask_admin/form/fields.py:206
 msgid "Invalid Choice: could not coerce"
 msgstr "Ongeldige keuze: kon niet dwingen"
 
-#: ../flask_admin/form/fields.py:291
+#: ../flask_admin/form/fields.py:295
 msgid "Invalid JSON"
 msgstr "Ongeldige JSON"
 
-#: ../flask_admin/form/upload.py:241
+#: ../flask_admin/form/upload.py:243
 msgid "Invalid file extension"
 msgstr "Ongeldige bestanden met de extensie"
 
@@ -401,46 +406,46 @@ msgstr "Ongeldige bestanden met de extensie"
 msgid "This field requires at least one item."
 msgstr "Voor dit veld moet minimaal één item worden ingevuld."
 
-#: ../flask_admin/model/base.py:1922
+#: ../flask_admin/model/base.py:1949
 msgid "There are no items in the table."
 msgstr "Er zijn geen objecten in de tabel."
 
-#: ../flask_admin/model/base.py:1931
+#: ../flask_admin/model/base.py:1958
 #, python-format
 msgid "Invalid Filter Value: %(value)s"
 msgstr "Ongeldige filterwaarde: %(value)s"
 
-#: ../flask_admin/model/base.py:2354
+#: ../flask_admin/model/base.py:2382
 msgid "Record was successfully created."
 msgstr "Record is met succes gemaakt."
 
-#: ../flask_admin/model/base.py:2371
+#: ../flask_admin/model/base.py:2399
 msgid "Failed to create record."
 msgstr "Het aanmaken van een record is mislukt."
 
-#: ../flask_admin/model/base.py:2403 ../flask_admin/model/base.py:2459
-#: ../flask_admin/model/base.py:2493 ../flask_admin/model/base.py:2711
+#: ../flask_admin/model/base.py:2431 ../flask_admin/model/base.py:2488
+#: ../flask_admin/model/base.py:2522 ../flask_admin/model/base.py:2762
 msgid "Record does not exist."
 msgstr "Record bestaat niet."
 
-#: ../flask_admin/model/base.py:2411 ../flask_admin/model/base.py:2716
+#: ../flask_admin/model/base.py:2439 ../flask_admin/model/base.py:2767
 msgid "Record was successfully saved."
 msgstr "Record is met succes opgeslagen."
 
-#: ../flask_admin/model/base.py:2424
+#: ../flask_admin/model/base.py:2453
 msgid "Failed to save record."
 msgstr "Het opslaan van een record is mislukt."
 
-#: ../flask_admin/model/base.py:2655
+#: ../flask_admin/model/base.py:2685
 #, python-format
 msgid "Export type \"%(type)s\" is not supported."
 msgstr "Bestandsextensie \"%(type)s\" wordt niet ondersteund voor export."
 
-#: ../flask_admin/model/filters.py:121 ../flask_admin/model/widgets.py:128
+#: ../flask_admin/model/filters.py:121 ../flask_admin/model/widgets.py:129
 msgid "Yes"
 msgstr "Ja"
 
-#: ../flask_admin/model/filters.py:121 ../flask_admin/model/widgets.py:127
+#: ../flask_admin/model/filters.py:121 ../flask_admin/model/widgets.py:128
 msgid "No"
 msgstr "No"
 
@@ -464,7 +469,7 @@ msgstr "Een Record Bewerken"
 msgid "Delete Record"
 msgstr "Record verwijderen"
 
-#: ../flask_admin/model/widgets.py:71
+#: ../flask_admin/model/widgets.py:72
 msgid "Please select model"
 msgstr "Selecteer model"
 
@@ -614,3 +619,11 @@ msgstr "Record selecteren"
 #: ../flask_admin/templates/bootstrap4/admin/model/list.html:195
 msgid "Please select at least one record."
 msgstr "Selecteer ten minste één record."
+
+#: ../flask_admin/tests/test_compat.py:123
+msgid "Alpha"
+msgstr ""
+
+#: ../flask_admin/tests/test_compat.py:123
+msgid "Beta"
+msgstr ""
