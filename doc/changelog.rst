@@ -1,6 +1,13 @@
 Changelog
 =========
 
+[unreleased]
+------------------
+
+Bugfixes:
+
+* SQLAlchemy backend: the ``ChoiceType`` "equals" and "not equal" filters now work for choices stored as ``0`` or an empty string. Previously "equals" returned no rows and "not equal" returned every row (closes #3043).
+
 2.2.2
 ------------------
 
