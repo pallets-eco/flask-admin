@@ -48,11 +48,14 @@
                                     aria-label="{{ _gettext("Toggle navigation") }}">
                                     <span class="navbar-toggler-icon"></span>
                                 </button>
-                                <h1 class="navbar-brand navbar-brand-autodark">
-                                    <a class="brand-link" href="{{ admin_view.admin.url }}">
-                                        <h3>{{ admin_view.admin.name }}</h3>
-                                    </a>
-                                </h1>
+                                {% block brand %}
+                                    {% set index = admin_view.admin.index_view %}
+                                    <h1 class="navbar-brand navbar-brand-autodark">
+                                        <a class="brand-link" href="{{ index.get_url(index.endpoint ~ '.' ~ index._default_view) }}">
+                                            <h3>{{ admin_view.admin.name }}</h3>
+                                        </a>
+                                    </h1>
+                                {% endblock brand %}
                             {% endblock sidebar_header %}
                             <div class="navbar-collapse collapse show" id="sidebar-menu">
                                 {% block sidebar_body %}
@@ -117,6 +120,16 @@
                     <div class="container-fluid">
                         <div class="page-header d-print-none">
                             {% block header %}
+                                <div class="row align-items-center">
+                                    <div class="col">
+                                        {% block page_title %}
+                                            <div class="page-pretitle">{{ admin_view.category if admin_view.category else _gettext("Admin") }}</div>
+                                            <h2 class="page-title">{{ layout.menu_icon(admin_view.menu) }} {{ admin_view.name }}</h2>
+                                        {% endblock page_title %}
+                                    </div>
+                                    {% block page_actions %}
+                                    {% endblock page_actions %}
+                                </div>
                             {% endblock header %}
                         </div>
                     </div>

@@ -1,13 +1,5 @@
 {% extends "admin/master.html" %}
 {% import "admin/lib.html" as lib with context %}
-{% block header %}
-    <div class="row align-items-center">
-        <div class="col">
-            <div class="page-pretitle">{{ admin_view.category if admin_view.category else _gettext("Admin") }}</div>
-            <h2 class="page-title">{{ admin_view.name }} - {{ header_text }}</h2>
-        </div>
-    </div>
-{% endblock header %}
 {% block body %}
     <div class="card">
         <div class="card-header">

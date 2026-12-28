@@ -183,3 +183,22 @@ def test_model_list_filter_narrows_results(
         page.get_by_role("button", name="Apply", exact=True).click()
     expect(page.get_by_text("Charles Dickens")).to_be_visible()
     expect(page.get_by_text("Jane Austen")).not_to_be_visible()
+
+
+def test_model_list_inline_edit_saves(
+    page: Page, live_server: dict[str, t.Any]
+) -> None:
+    # Regression test: the Bootstrap 5 x-editable build reads the global
+    # ``bootstrap``, which Tabler's bundle only exposes as ``tabler``.
+    errors: list[str] = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(f"{_base_url(live_server)}/admin/author/")
+    page.locator('a[data-role="x-editable"]', has_text="Jane Austen").click()
+    editor = page.locator(".editable-input input")
+    expect(editor).to_be_visible()
+    editor.fill("Jane Austen-Leigh")
+    with page.expect_response("**/admin/author/ajax/update/"):
+        editor.press("Enter")
+    assert errors == []
+    with live_server["app"].app_context():
+        assert Author.query.filter_by(name="Jane Austen-Leigh").count() == 1

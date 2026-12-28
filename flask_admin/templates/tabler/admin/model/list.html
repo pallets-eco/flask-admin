@@ -8,30 +8,24 @@
     {{ super() }}
     {{ lib.form_css() }}
 {% endblock head %}
-{% block header %}
-    <div class="row align-items-center">
-        <div class="col">
-            <div class="page-pretitle">{{ admin_view.category if admin_view.category else _gettext("Admin") }}</div>
-            <h2 class="page-title">{{ admin_view.name }}</h2>
-        </div>
-        <!-- Page title actions -->
-        <div class="col-auto ms-auto d-print-none">
-            <div class="btn-list">
-                <span class="d-none d-sm-inline">
-                    {% if admin_view.can_create %}
-                        {%- if admin_view.create_modal -%}
-                            {{ lib.add_modal_button(url=get_url('.create_view', url=return_url, modal=True) , btn_class="nav-link", title=_gettext('Create New Record'), content=_gettext('Create')) }}
-                        {% else %}
-                            <a href="{{ get_url('.create_view', url=return_url) }}"
-                               title="{{ _gettext("Create New Record") }}"
-                               class="btn">{{ _gettext("Create") }}</a>
-                        {%- endif -%}
-                    {% endif %}
-                </span>
-            </div>
+{% block page_actions %}
+    <!-- Page title actions -->
+    <div class="col-auto ms-auto d-print-none">
+        <div class="btn-list">
+            <span class="d-none d-sm-inline">
+                {% if admin_view.can_create %}
+                    {%- if admin_view.create_modal -%}
+                        {{ lib.add_modal_button(url=get_url('.create_view', url=return_url, modal=True) , btn_class="nav-link", title=_gettext('Create New Record'), content=_gettext('Create')) }}
+                    {% else %}
+                        <a href="{{ get_url('.create_view', url=return_url) }}"
+                           title="{{ _gettext("Create New Record") }}"
+                           class="btn">{{ _gettext("Create") }}</a>
+                    {%- endif -%}
+                {% endif %}
+            </span>
         </div>
     </div>
-{% endblock header %}
+{% endblock page_actions %}
 {% block body %}
     <div class="card">
         <div class="card-header">
@@ -169,9 +163,9 @@
                                         <td class="col-{{ c }}">
                                             {% if admin_view.is_editable(c) %}
                                                 {% set form = list_forms[get_pk_value(row)] %}
-                                                {% if form.csrf_token %}
+                                                {% if form.csrf_token is defined and form.csrf_token %}
                                                     {{ form[c](pk=get_pk_value(row) , display_value=get_value(row, c), csrf=form.csrf_token._value()) }}
-                                                {% elif csrf_token %}
+                                                {% elif csrf_token is defined and csrf_token %}
                                                     {{ form[c](pk=get_pk_value(row) , display_value=get_value(row, c), csrf=csrf_token()) }}
                                                 {% else %}
                                                     {{ form[c](pk=get_pk_value(row) , display_value=get_value(row, c)) }}

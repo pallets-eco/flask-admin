@@ -20,9 +20,9 @@
               action="{{ url }}"
               method="post"
               style="display: none">
-            {% if action_form.csrf_token %}
+            {% if action_form.csrf_token is defined and action_form.csrf_token %}
                 {{ action_form.csrf_token }}
-            {% elif csrf_token %}
+            {% elif csrf_token is defined and csrf_token %}
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
             {% endif %}
             {{ action_form.url(value=return_url) }}

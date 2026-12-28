@@ -41,6 +41,7 @@ class AuthorView(ModelView):
     can_view_details = True
     column_filters = ["name"]
     column_searchable_list = ["name"]
+    column_editable_list = ["name"]
     form_args = {
         "name": {"validators": [InputRequired()]},
     }

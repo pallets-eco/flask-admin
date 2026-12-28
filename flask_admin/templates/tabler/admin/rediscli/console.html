@@ -6,14 +6,6 @@
     <link {{ admin_csp_nonce_attribute }} href="{{ admin_static.url(filename='admin/css/bootstrap4/rediscli.css', v='1.0.0') }}"
           rel="stylesheet">
 {% endblock head %}
-{% block header %}
-    <div class="row align-items-center">
-        <div class="col">
-            <div class="page-pretitle">{{ admin_view.category if admin_view.category else _gettext("Admin") }}</div>
-            <h2 class="page-title">{{ admin_view.name }}</h2>
-        </div>
-    </div>
-{% endblock header %}
 {% block body %}
     <div class="card">
         <div class="card-header">
