@@ -113,7 +113,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version-file: pyproject.toml
-      - name: Install Playwright system dependencies
+      - name: Install Playwright Chromium and system dependencies
         if: matrix.tox == 'e2e'
         run: uv run --locked --group e2e playwright install --with-deps chromium
       - name: cache mypy

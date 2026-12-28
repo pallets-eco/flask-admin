@@ -1,12 +1,17 @@
 """Shared fixtures for the end-to-end browser tests."""
 
+import datetime
+import shutil
 import threading
 import typing as t
+from pathlib import Path
 
 import pytest
 
-# NOTE: keep this guard before the imports below so unit-test environments
-# without Playwright skip this directory instead of failing collection.
+# NOTE: this guard only matters when the e2e directory is targeted explicitly
+# in an environment without Playwright installed (``norecursedirs`` already
+# keeps it out of plain ``pytest`` runs). It must stay before the Playwright
+# imports below so such a run skips this directory instead of failing collection.
 pytest.importorskip("playwright")
 
 from playwright.sync_api import Browser  # noqa: E402
@@ -19,15 +24,24 @@ from flask_admin.tests.e2e.app_factory import Book  # noqa: E402
 from flask_admin.tests.e2e.app_factory import create_app  # noqa: E402
 from flask_admin.tests.e2e.app_factory import db  # noqa: E402
 
-pytestmark = pytest.mark.e2e
+E2E_DIR = Path(__file__).parent
 
 
-@pytest.fixture(scope="session")
-def live_server(
-    tmp_path_factory: pytest.TempPathFactory,
+def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    """Mark every test below this directory with ``e2e``.
+
+    A ``pytestmark`` in a conftest has no effect, so the marker is applied here.
+    """
+    for item in items:
+        if E2E_DIR in Path(str(item.path)).parents:
+            item.add_marker(pytest.mark.e2e)
+
+
+def _start_server(
+    tmp_path_factory: pytest.TempPathFactory, name: str, csrf: bool
 ) -> t.Generator[dict[str, t.Any], None, None]:
-    workdir = tmp_path_factory.mktemp("e2e")
-    app = create_app(workdir)
+    workdir = tmp_path_factory.mktemp(name)
+    app = create_app(workdir, csrf=csrf)
     server = make_server("127.0.0.1", 0, app)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
@@ -40,25 +54,59 @@ def live_server(
     thread.join(timeout=10)
 
 
-@pytest.fixture(autouse=True)
-def seeded_database(
-    live_server: dict[str, t.Any],
-) -> t.Generator[dict[str, t.Any], None, None]:
-    app = live_server["app"]
+def _seed_database(app: t.Any) -> None:
     with app.app_context():
         db.drop_all()
         db.create_all()
         author = Author(name="Jane Austen")
         db.session.add(author)
-        db.session.add(Book(title="Pride and Prejudice", author=author))
+        db.session.add(
+            Book(
+                title="Pride and Prejudice",
+                author=author,
+                pages=279,
+                published=datetime.date(1813, 1, 28),
+            )
+        )
         db.session.add(Author(name="Charles Dickens"))
         db.session.commit()
 
+
+@pytest.fixture(scope="session")
+def live_server(
+    tmp_path_factory: pytest.TempPathFactory,
+) -> t.Generator[dict[str, t.Any], None, None]:
+    yield from _start_server(tmp_path_factory, "e2e", csrf=False)
+
+
+@pytest.fixture(scope="session")
+def csrf_live_server(
+    tmp_path_factory: pytest.TempPathFactory,
+) -> t.Generator[dict[str, t.Any], None, None]:
+    yield from _start_server(tmp_path_factory, "e2e-csrf", csrf=True)
+
+
+@pytest.fixture()
+def csrf_server(csrf_live_server: dict[str, t.Any]) -> dict[str, t.Any]:
+    """The CSRF-enabled server with a freshly seeded database."""
+    _seed_database(csrf_live_server["app"])
+    return csrf_live_server
+
+
+@pytest.fixture(autouse=True)
+def seeded_database(
+    live_server: dict[str, t.Any],
+) -> t.Generator[dict[str, t.Any], None, None]:
+    _seed_database(live_server["app"])
+
     files_dir = live_server["files_dir"]
     for child in files_dir.iterdir():
-        if child.is_file():
+        if child.is_dir():
+            shutil.rmtree(child)
+        else:
             child.unlink()
     (files_dir / "hello.txt").write_text("hello e2e")
+    (files_dir / "data.csv").write_text("a,b\n1,2\n")
 
     yield live_server
 

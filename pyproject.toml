@@ -151,10 +151,21 @@ flask-admin = { workspace = true }
 testpaths = ["flask_admin/tests"]
 # Playwright's sync API keeps an event loop running in the main thread, which
 # breaks Flask's async views in the same session. Run e2e on its own: `tox -e e2e`.
-norecursedirs = ["*.egg", ".*", "build", "dist", "node_modules", "venv", "e2e"]
+norecursedirs = [
+    "*.egg",
+    ".*",
+    "_darcs",
+    "build",
+    "CVS",
+    "dist",
+    "node_modules",
+    "venv",
+    "{arch}",
+    "e2e",
+]
 markers = [
     "flask_babel: requires Flask-Babel to be installed",
-    "e2e: end-to-end browser tests (require Playwright and Flask-Babel)",
+    "e2e: end-to-end browser tests (require Playwright; run with `tox -e e2e`)",
 ]
 filterwarnings = [
     "error",
