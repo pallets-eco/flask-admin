@@ -30,11 +30,18 @@ E2E_DIR = Path(__file__).parent
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
     """Mark every test below this directory with ``e2e``.
 
-    A ``pytestmark`` in a conftest has no effect, so the marker is applied here.
+    A ``pytestmark`` in a conftest has no effect, so the markers are applied here.
+    The warning filter covers the live server thread: when a test navigates away
+    mid-request, the browser drops the connection and Werkzeug leaves the static
+    file it was sending unclosed, which ``filterwarnings = error`` would turn into
+    an error in whichever test is running.
     """
     for item in items:
         if E2E_DIR in Path(str(item.path)).parents:
             item.add_marker(pytest.mark.e2e)
+            item.add_marker(
+                pytest.mark.filterwarnings("ignore:unclosed file:ResourceWarning")
+            )
 
 
 def _start_server(
