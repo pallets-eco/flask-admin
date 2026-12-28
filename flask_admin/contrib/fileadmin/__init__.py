@@ -41,8 +41,9 @@ from flask_admin.base import expose
 
 utc_fromtimestamp = partial(datetime.fromtimestamp, tz=UTC)
 
-# errno values raised when following a broken symlink: a missing target,
-# a symlink loop, or a target path that passes through a regular file.
+# errno values raised when a path cannot be followed: a missing target, a
+# symlink loop, or a path that passes through a regular file (for example a
+# broken symlink, or a file opened as a directory).
 _BROKEN_LINK_ERRNOS = frozenset((errno.ENOENT, errno.ELOOP, errno.ENOTDIR))
 
 
@@ -164,7 +165,7 @@ class LocalFileStorage(BaseFileStorage):
     def path_exists(self, path: T_PATH_LIKE) -> bool:
         """
         Check if `path` exists. A symlink counts as existing even when its
-        target does not, so broken symlinks can be listed and deleted.
+        target does not, so a broken symlink can be deleted or renamed.
 
         .. versionchanged:: 2.2.3
             Returns ``True`` for broken symlinks.
@@ -202,12 +203,23 @@ class LocalFileStorage(BaseFileStorage):
 
     def write_file(self, path: T_PATH_LIKE, content: str) -> int:
         """
-        Writes `content` to the file located at `file_path`.
+        Writes `content` to the file located at `path`.
+
+        Raises ``FileNotFoundError`` if `path` is a broken symlink, instead
+        of creating its missing target.
         """
-        if op.islink(path) and not op.exists(path):
-            # Do not create the missing target of a dangling symlink.
-            raise FileNotFoundError(f"Broken symbolic link: {os.fsdecode(path)}")
-        with open(path, "w", encoding="utf-8") as f:
+        flags = os.O_WRONLY | os.O_TRUNC | getattr(os, "O_BINARY", 0)
+        try:
+            # Open without O_CREAT first, so the missing target of a broken
+            # symlink is never created, even if it disappears after a check.
+            fd = os.open(path, flags)
+        except FileNotFoundError:
+            if op.lexists(path):
+                raise FileNotFoundError(
+                    f"Broken symbolic link: {os.fsdecode(path)}"
+                ) from None
+            fd = os.open(path, flags | os.O_CREAT, 0o666)
+        with open(fd, "w", encoding="utf-8") as f:
             return f.write(content)
 
     def save_file(self, path: str, file_data: FileStorage) -> None:
