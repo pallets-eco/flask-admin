@@ -6,7 +6,7 @@ Changelog
 
 Bugfixes:
 
-* FileAdmin: broken symlinks (missing target, symlink loop, or a target that passes through a regular file) no longer cause an HTTP 500. They are listed with a size of 0 and an empty date, and can be deleted or renamed when the link's target is inside the FileAdmin base path. Browsing into or downloading one returns 404, and editing or uploading over one no longer creates its missing target. ``LocalFileStorage.path_exists()`` now returns ``True`` for broken symlinks (closes #2388).
+* FileAdmin: broken symlinks (missing target, symlink loop, or a target that passes through a regular file) no longer cause an HTTP 500. They are listed with a size of 0 and an empty date, and can be deleted or renamed, also when the link points outside the FileAdmin base path. Browsing into or downloading one returns 404, and editing or uploading over one no longer creates its missing target. ``LocalFileStorage.path_exists()`` now returns ``True`` for broken symlinks (closes #2388).
 
 2.2.2
 ------------------

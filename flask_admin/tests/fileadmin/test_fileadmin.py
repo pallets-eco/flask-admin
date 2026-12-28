@@ -624,6 +624,100 @@ class TestLocalFileAdmin(Base.FileAdminTests):
         rv = app.test_client().get("/admin/fileadmin/")
         assert rv.status_code == 500
 
+    def test_broken_symlink_outside_base(
+        self, app: Flask, admin: Admin, tmp_path: Path
+    ) -> None:
+        root = op.join(str(tmp_path), "base")
+        os.mkdir(root)
+        outside_file = op.join(str(tmp_path), "outside.txt")
+        with open(outside_file, "w") as f:
+            f.write("secret")
+        os.symlink(op.join(str(tmp_path), "gone", "abs.txt"), op.join(root, "abs.txt"))
+        os.symlink("../gone.txt", op.join(root, "rel.txt"))
+        os.symlink("../gone-bulk.txt", op.join(root, "bulk.txt"))
+        os.symlink(outside_file, op.join(root, "valid.txt"))
+        os.symlink("missing.txt", op.join(str(tmp_path), "beside.txt"))
+
+        class MyFileAdmin(FileAdmin):
+            editable_extensions = ("txt",)
+
+        admin.add_view(MyFileAdmin(root, name="Files"))
+        client = app.test_client()
+
+        rv = client.get("/admin/myfileadmin/")
+        assert rv.status_code == 200
+        data = rv.data.decode("utf-8")
+        for name in ("abs.txt", "rel.txt", "bulk.txt", "valid.txt"):
+            assert f"path={name}" in data
+
+        # Following a link whose target is outside the base path is refused.
+        for url in (
+            "/admin/myfileadmin/download/abs.txt",
+            "/admin/myfileadmin/download/valid.txt",
+            "/admin/myfileadmin/b/rel.txt",
+            "/admin/myfileadmin/edit/?path=valid.txt",
+        ):
+            assert client.get(url).status_code == 404
+
+        # A broken link can still be deleted or renamed, because that acts on
+        # the link itself.
+        rv = client.post("/admin/myfileadmin/delete/", data=dict(path="abs.txt"))
+        assert rv.status_code == 302
+        assert not op.lexists(op.join(root, "abs.txt"))
+
+        rv = client.post(
+            "/admin/myfileadmin/rename/?path=rel.txt",
+            data=dict(name="renamed.txt", path="rel.txt"),
+        )
+        assert rv.status_code == 302
+        assert os.readlink(op.join(root, "renamed.txt")) == "../gone.txt"
+
+        rv = client.post(
+            "/admin/myfileadmin/action/",
+            data=dict(action="delete", rowid=["bulk.txt"]),
+        )
+        assert rv.status_code == 302
+        assert not op.lexists(op.join(root, "bulk.txt"))
+
+        # A working link to a file outside the base path is still refused,
+        # and so is a broken link outside the base path.
+        rv = client.post("/admin/myfileadmin/delete/", data=dict(path="valid.txt"))
+        assert rv.status_code == 404
+        assert op.lexists(op.join(root, "valid.txt"))
+        rv = client.post("/admin/myfileadmin/delete/", data=dict(path="../beside.txt"))
+        assert rv.status_code == 404
+        assert op.lexists(op.join(str(tmp_path), "beside.txt"))
+        with open(outside_file) as f:
+            assert f.read() == "secret"
+
+    def test_get_files_windows_symlink_loop(
+        self, app: Flask, admin: Admin, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        root = str(tmp_path)
+        with open(op.join(root, "loop-link"), "w"):
+            pass
+        storage = fileadmin.LocalFileStorage(root)
+
+        def getsize(path: str) -> int:
+            # How Python reports a symlink loop on Windows.
+            ex = OSError(errno.EINVAL, "The name of the file cannot be resolved")
+            ex.winerror = 1921  # type: ignore[attr-defined]
+            raise ex
+
+        monkeypatch.setattr(fileadmin.op, "getsize", getsize)
+
+        assert storage.get_files("", root) == [
+            ("loop-link", "loop-link", False, 0, 0.0)
+        ]
+
+        def getsize_einval(path: str) -> int:
+            raise OSError(errno.EINVAL, "Invalid argument")
+
+        monkeypatch.setattr(fileadmin.op, "getsize", getsize_einval)
+
+        with pytest.raises(OSError):
+            storage.get_files("", root)
+
     def test_write_file(self, tmp_path: Path) -> None:
         root = str(tmp_path)
         storage = fileadmin.LocalFileStorage(root)
