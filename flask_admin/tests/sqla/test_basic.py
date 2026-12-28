@@ -3810,8 +3810,7 @@ def test_form_overrides(
     # Test that the create form uses <input type="password">
     rv = client.get("/admin/usermodel/new/")
     data = rv.data.decode("utf-8")
-    with open("f.html", "w") as f:
-        f.write(data)
+
     # Check that the password input is of type password
     assert (
         '<input class="form-control" id="text" name="text" type="password" value="">'

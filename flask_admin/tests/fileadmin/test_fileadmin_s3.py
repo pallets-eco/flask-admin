@@ -118,8 +118,9 @@ class TestS3FileAdmin(Base.FileAdminTests):
         rv = client.get("/admin/myfileadmin/download/dummy.txt")
         assert rv.status_code == 302
         assert rv.headers["Location"].startswith(
-            "https://my-bucket.s3.amazonaws.com/dummy.txt?AWSAccessKeyId=FOOBARKEY"
+            "https://my-bucket.s3.amazonaws.com/dummy.txt?"
         )
+        assert "AWSAccessKeyId=FOOBARKEY" in rv.headers["Location"]
 
     def test_file_rename(self, app: Flask, admin: Admin, mock_s3_client: t.Any) -> None:
         fileadmin_class = self.fileadmin_class()
