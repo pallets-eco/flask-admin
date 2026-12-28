@@ -15,7 +15,7 @@ class BootstrapTheme(Theme):
     Bootstrap theme for Flask-Admin.
     """
 
-    folder: typing.Literal["bootstrap4", "tabler"]
+    folder: typing.Literal["bootstrap4"]
     base_template: str = "admin/base.html"
     swatch: str = "default"
     fluid: bool = False
@@ -40,19 +40,47 @@ class Bootstrap4Theme(BootstrapTheme):
     folder: typing.Literal["bootstrap4"] = field(default="bootstrap4", kw_only=True)
 
 
+TablerPrimary = typing.Literal[
+    "azure",
+    "blue",
+    "cyan",
+    "green",
+    "indigo",
+    "inverted",
+    "lime",
+    "orange",
+    "pink",
+    "purple",
+    "red",
+    "teal",
+    "yellow",
+]
+TablerBase = typing.Literal["gray", "neutral", "pink", "slate", "stone", "zinc"]
+
+
 @dataclass
-class TablerTheme(BootstrapTheme):
+class TablerTheme(Theme):
     """
-    Tabler theme for Flask-Admin: a ``BootstrapTheme`` with ``folder``
-    set to ``"tabler"``.
+    Tabler theme for Flask-Admin.
+
+    :param base_template: Base template, relative to your templates folder.
+    :param fluid: Use the full page width instead of ``container-xl``.
+    :param primary: Tabler primary colour. ``None`` keeps Tabler's default.
+    :param base: Tabler base (gray scale) palette. ``None`` keeps Tabler's default.
 
     Usage::
 
         t = TablerTheme(
-            base_template='my_base.html', # relative your templates folder
-            fluid=True
+            base_template='my_base.html',
+            fluid=True,
+            primary='teal',
+            base='slate',
         )
         admin = Admin(app, name='microblog', theme=t)
     """
 
     folder: typing.Literal["tabler"] = field(default="tabler", kw_only=True)
+    base_template: str = "admin/base.html"
+    fluid: bool = False
+    primary: TablerPrimary | None = None
+    base: TablerBase | None = None

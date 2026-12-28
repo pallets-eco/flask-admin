@@ -1,7 +1,7 @@
 {% import "admin/layout.html" as layout with context -%}
 {% import "admin/static.html" as admin_static with context %}
 <!DOCTYPE html>
-<html>
+<html{% if theme.primary %} data-bs-theme-primary="{{ theme.primary }}"{% endif %}{% if theme.base %} data-bs-theme-base="{{ theme.base }}"{% endif %}>
     <head>
         <title>{% block title %}{% if admin_view.category %}{{ admin_view.category }} - {% endif %}{{ admin_view.name }} - {{ admin_view.admin.name }}{% endblock %}</title>
         {% block head_meta %}
@@ -14,6 +14,10 @@
         {% block head_css %}
             <link href="{{ admin_static.url(filename='vendor/tabler/css/tabler.min.css') }}"
                   rel="stylesheet" {{ admin_csp_nonce_attribute }}>
+            {% if theme.primary or theme.base %}
+                <link href="{{ admin_static.url(filename='vendor/tabler/css/tabler-themes.min.css') }}"
+                      rel="stylesheet" {{ admin_csp_nonce_attribute }}>
+            {% endif %}
             <link href="{{ admin_static.url(filename='vendor/fontawesome/css/fontawesome.min.css') }}"
                   rel="stylesheet" {{ admin_csp_nonce_attribute }}>
             <link href="{{ admin_static.url(filename='vendor/fontawesome/css/solid.min.css') }}"
@@ -21,12 +25,10 @@
             {% if admin_view.extra_css %}
                 {% for css_url in admin_view.extra_css %}<link href="{{ css_url }}" rel="stylesheet" {{ admin_csp_nonce_attribute }}>{% endfor %}
             {% endif %}
-            <style>
-                .hide {
-                    display: none;
-                }
-            </style>
         {% endblock head_css %}
+        {# Runs before the body renders, so a saved dark theme applies without a flash of the light one. #}
+        <script {{ admin_csp_nonce_attribute }} src="{{ admin_static.url(filename='admin/js/tabler_theme.js', v='1.0.0') }}"
+                type="text/javascript"></script>
         {% block head %}
         {% endblock head %}
         {% block head_tail %}
@@ -76,7 +78,7 @@
                 {% endblock sidebar %}
                 {% block navbar %}
                     <header class="navbar navbar-expand-md d-none d-lg-flex d-print-none">
-                        <div class="container-fluid">
+                        <div class="container{% if theme.fluid %}-fluid{% else %}-xl{% endif %}">
                             <button class="navbar-toggler"
                                     type="button"
                                     data-bs-toggle="collapse"
@@ -117,7 +119,7 @@
                     </header>
                 {% endblock navbar %}
                 <div class="page-wrapper">
-                    <div class="container-fluid">
+                    <div class="container{% if theme.fluid %}-fluid{% else %}-xl{% endif %}">
                         <div class="page-header d-print-none">
                             {% block header %}
                                 <div class="row align-items-center">
@@ -134,7 +136,7 @@
                         </div>
                     </div>
                     <div class="page-body flex-grow-1">
-                        <div class="container-fluid">
+                        <div class="container{% if theme.fluid %}-fluid{% else %}-xl{% endif %}">
                             <div class="row row-deck row-cards" id="body">
                                 {% block messages %}
                                     {{ layout.messages() }}
@@ -151,8 +153,6 @@
         {% endblock page_body %}
         {% block tail_js %}
             <script {{ admin_csp_nonce_attribute }} src="{{ admin_static.url(filename='vendor/tabler/js/tabler.min.js') }}"
-                    type="text/javascript"></script>
-            <script {{ admin_csp_nonce_attribute }} src="{{ admin_static.url(filename='admin/js/tabler_theme.js', v='1.0.0') }}"
                     type="text/javascript"></script>
             <script {{ admin_csp_nonce_attribute }} src="{{ admin_static.url(filename='vendor/jquery.min.js', v='3.5.1') }}"
                     type="text/javascript"></script>

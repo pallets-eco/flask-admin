@@ -46,9 +46,9 @@
                                                        title="{{ _gettext('Sort by %(name)s', name=column) }}">
                                                         {{ admin_view.column_label(column) }}
                                                         {% if sort_desc %}
-                                                            <span class="fa fa-chevron-up glyphicon glyphicon-chevron-up" aria-hidden="true"></span>
+                                                            <span class="fa fa-chevron-up" aria-hidden="true"></span>
                                                         {% else %}
-                                                            <span class="fa fa-chevron-down glyphicon glyphicon-chevron-down" aria-hidden="true"></span>
+                                                            <span class="fa fa-chevron-down" aria-hidden="true"></span>
                                                         {% endif %}
                                                     </a>
                                                 {% else %}
@@ -144,7 +144,7 @@
                                     {% if is_dir %}
                                         <td colspan="2">
                                             <a href="{{ get_dir_url('.index_view', path) |safe }}">
-                                                 <i class="fa fa-folder-o glyphicon glyphicon-folder-close" aria-hidden="true"></i> <span>{{ name }}</span>
+                                                 <i class="fa fa-folder" aria-hidden="true"></i> <span>{{ name }}</span>
                                             </a>
                                         </td>
                                     {% else %}

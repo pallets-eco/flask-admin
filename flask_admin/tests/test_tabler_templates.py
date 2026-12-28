@@ -3,12 +3,14 @@ from pathlib import Path
 import pytest
 from flask import Flask
 from jinja2 import StrictUndefined
+from wtforms import fields
 
 from flask_admin import Admin
 from flask_admin import form
 from flask_admin.model.form import create_editable_list_form
 from flask_admin.tests.test_model import MockModelView
 from flask_admin.tests.test_model import Model
+from flask_admin.theme import BootstrapTheme
 from flask_admin.theme import TablerTheme
 
 
@@ -30,9 +32,15 @@ def _make_app(template_folder: Path | None = None) -> Flask:
     return app
 
 
+class EditableForm(form.BaseForm):
+    col1 = fields.StringField()
+
+
 class EditableMockModelView(MockModelView):
     def scaffold_list_form(self, widget=None, validators=None):  # type: ignore[no-untyped-def]
-        return create_editable_list_form(form.BaseForm, self.scaffold_form(), widget)
+        # create_editable_list_form swaps the widget on the form's unbound fields,
+        # so it gets its own form instead of test_model's shared one.
+        return create_editable_list_form(form.BaseForm, EditableForm, widget)
 
 
 @pytest.mark.filterwarnings("ignore:unclosed file:ResourceWarning")
@@ -124,3 +132,110 @@ def test_tabler_editable_columns_expose_bootstrap_global() -> None:
     editable = "bootstrap5-editable/js/bootstrap-editable.min.js"
     assert alias in data
     assert data.index(alias) < data.index(editable)
+
+
+@pytest.mark.filterwarnings("ignore:unclosed file:ResourceWarning")
+@pytest.mark.parametrize(
+    ("theme", "html"),
+    [
+        (TablerTheme(primary="teal"), '<html data-bs-theme-primary="teal">'),
+        (TablerTheme(base="slate"), '<html data-bs-theme-base="slate">'),
+        (
+            TablerTheme(primary="red", base="zinc"),
+            '<html data-bs-theme-primary="red" data-bs-theme-base="zinc">',
+        ),
+    ],
+)
+def test_tabler_primary_and_base_set_theme_attributes(
+    theme: TablerTheme, html: str
+) -> None:
+    app = _make_app()
+    Admin(app, theme=theme)
+
+    data = app.test_client().get("/admin/").get_data(as_text=True)
+
+    assert html in data
+    assert data.count("vendor/tabler/css/tabler-themes.min.css") == 1
+
+
+@pytest.mark.filterwarnings("ignore:unclosed file:ResourceWarning")
+def test_tabler_default_theme_loads_no_colour_theme() -> None:
+    app = _make_app()
+    Admin(app, theme=TablerTheme())
+
+    data = app.test_client().get("/admin/").get_data(as_text=True)
+
+    assert "<html>" in data
+    assert "tabler-themes.min.css" not in data
+
+
+def test_tabler_theme_is_not_a_bootstrap_theme() -> None:
+    theme = TablerTheme()
+
+    assert not isinstance(theme, BootstrapTheme)
+    assert not hasattr(theme, "swatch")
+    assert theme.folder == "tabler"
+
+
+@pytest.mark.filterwarnings("ignore:unclosed file:ResourceWarning")
+@pytest.mark.parametrize(
+    ("fluid", "container"), [(False, "container-xl"), (True, "container-fluid")]
+)
+def test_tabler_fluid_controls_page_container(fluid: bool, container: str) -> None:
+    app = _make_app()
+    Admin(app, theme=TablerTheme(fluid=fluid))
+
+    data = app.test_client().get("/admin/").get_data(as_text=True)
+    page = data[data.index('class="page-wrapper"') :]
+
+    assert f'<div class="{container}">' in page
+    assert "container-xl" not in page if fluid else "container-fluid" not in page
+
+
+@pytest.mark.filterwarnings("ignore:unclosed file:ResourceWarning")
+def test_tabler_theme_script_runs_before_body() -> None:
+    app = _make_app()
+    Admin(app, theme=TablerTheme())
+
+    data = app.test_client().get("/admin/").get_data(as_text=True)
+
+    assert data.index("admin/js/tabler_theme.js") < data.index("<body>")
+    assert data.count("admin/js/tabler_theme.js") == 1
+
+
+@pytest.mark.filterwarnings("ignore:unclosed file:ResourceWarning")
+def test_tabler_has_no_inline_style_block() -> None:
+    app = _make_app()
+    admin = Admin(app, theme=TablerTheme(), csp_nonce_generator=lambda: "n0nce")
+    admin.add_view(MockModelView(Model))
+
+    data = app.test_client().get("/admin/model/new/").get_data(as_text=True)
+
+    assert "<style" not in data
+    assert "<script>" not in data
+
+
+@pytest.mark.filterwarnings("ignore:unclosed file:ResourceWarning")
+def test_tabler_prepend_and_append_use_input_group_text() -> None:
+    from flask_admin.form import rules
+
+    app = _make_app()
+    admin = Admin(app, theme=TablerTheme())
+    admin.add_view(
+        MockModelView(
+            Model,
+            form_create_rules=(
+                rules.Group("col1", prepend="BEFORE", append="AFTER"),
+                "col2",
+                "col3",
+                "age",
+            ),
+        )
+    )
+
+    data = app.test_client().get("/admin/model/new/").get_data(as_text=True)
+
+    assert '<span class="input-group-text">BEFORE</span>' in data
+    assert '<span class="input-group-text">AFTER</span>' in data
+    assert "input-group-prepend" not in data
+    assert "input-group-append" not in data

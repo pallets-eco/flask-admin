@@ -114,9 +114,9 @@
     {% set direct_error = h.is_field_error(field.errors) %}
     {% set prepend = kwargs.pop('prepend', None) %}
     {% set append = kwargs.pop('append', None) %}
-    <div class="form-group {{ kwargs.get('column_class', '') }}">
+    <div class="mb-3 {{ kwargs.get('column_class', '') }}">
         <label for="{{ field.id }}"
-               class="control-label"
+               class="form-label"
                {% if field.widget.input_type is defined and field.widget.input_type == 'checkbox' %}style="display: block; margin-bottom: 0"{% endif %}>
             {{ field.label.text }}
             {% if h.is_required_form_field(field) %}
@@ -126,15 +126,15 @@
             {%- endif %}
         </label>
         {% if prepend or append %}
-            <div class="input-group">
+            <div class="input-group{% if direct_error %} has-validation{% endif %}">
                 {%- if prepend -%}
-                    <div class="input-group-prepend">{{ prepend }}</div>
+                    <span class="input-group-text">{{ prepend }}</span>
                 {%- endif -%}
             {% endif %}
             {% if field.widget.input_type is defined and field.widget.input_type == 'checkbox' %}
                 {% set _class = kwargs.setdefault('class', "") %}
             {% elif field.widget.input_type is defined and field.widget.input_type == 'file' %}
-                {% set _class = kwargs.setdefault('class', 'form-control-file') %}
+                {% set _class = kwargs.setdefault('class', 'form-control') %}
             {% else %}
                 {% set _class = kwargs.setdefault('class', 'form-control') %}
             {% endif %}
@@ -142,7 +142,7 @@
             {% endif -%}
             {{ field(**kwargs) | safe }}
             {%- if append -%}
-                <div class="input-group-append">{{ append }}</div>
+                <span class="input-group-text">{{ append }}</span>
             {%- endif -%}
             {% if direct_error %}
                 <div class="invalid-feedback">
@@ -207,8 +207,8 @@
         {% endif %}
     {% else %}
         <hr>
-        <div class="form-group">
-            <div class="col-md-offset-2 col-md-10 submit-row">
+        <div class="mb-3">
+            <div class="submit-row">
                 <input type="submit" class="btn btn-primary" value="{{ _gettext("Save") }}" />
                 {% if extra %}{{ extra }}{% endif %}
                 {% if cancel_url is defined and cancel_url %}
