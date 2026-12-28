@@ -16,7 +16,9 @@ from flask_admin._compat import as_unicode
 from flask_admin._compat import iteritems
 from flask_admin._types import T_PEEWEE_MODEL
 from flask_admin.contrib.peewee import ModelView
+from flask_admin.form import BaseForm
 from flask_admin.form.widgets import Select2Widget
+from flask_admin.model.form import InlineFormAdmin
 
 
 class CustomModelView(ModelView):
@@ -1356,7 +1358,7 @@ def test_customising_page_size(
     with app.app_context():
         M1, _ = create_models(db)
 
-        instances = [M1(f"instance-{x+1:03d}") for x in range(101)]
+        instances = [M1(f"instance-{x + 1:03d}") for x in range(101)]
         for instance in instances:
             instance.save()
 
@@ -1526,3 +1528,29 @@ def test_datetime_field_uses_flask_admin_field(
     form_obj = view.create_form()
     assert isinstance(form_obj.created_at, form.DateTimeField)  # type: ignore[attr-defined]
     assert isinstance(form_obj.created_at.widget, form.DateTimePickerWidget)  # type: ignore[attr-defined]
+
+
+def test_inline_form_postprocess_form_hook(
+    app: Flask, db: peewee.SqliteDatabase, admin: Admin
+) -> None:
+    """``InlineFormAdmin.postprocess_form`` should be invoked by the Peewee
+    inline-model converter, mirroring the behavior already provided by the
+    SQLAlchemy backend.
+    """
+    Model1, Model2 = create_models(db)
+
+    class Model2InlineForm(InlineFormAdmin):
+        def postprocess_form(self, form_class: BaseForm) -> BaseForm:
+            form_class.extra = fields.StringField("FooBarExtraField")  # type: ignore[attr-defined]
+            return form_class
+
+    view = CustomModelView(Model1, inline_models=(Model2InlineForm(Model2),))
+    admin.add_view(view)
+
+    # The inline relationship is exposed on the generated create-form class
+    # as an UnboundField whose first positional arg is the per-row form
+    # class; ``postprocess_form`` is supposed to mutate that class.
+    create_form_cls = view._create_form_class
+    inline_unbound = create_form_cls.model2_set  # type: ignore[attr-defined]
+    inline_form_cls = inline_unbound.args[0]
+    assert inline_form_cls.extra.args == ("FooBarExtraField",)

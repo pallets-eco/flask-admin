@@ -1,10 +1,14 @@
 import os
 import os.path as op
+import shutil
+import tempfile
 import typing as t
+from contextlib import suppress
 from io import BytesIO
 
 import pytest
 from flask import Flask
+from werkzeug.exceptions import NotFound
 
 from flask_admin import Admin
 from flask_admin.contrib import fileadmin
@@ -238,6 +242,101 @@ class Base:
             data = rv.data.decode("utf-8")
             assert "fa_modal_window" not in data
 
+        @pytest.mark.parametrize(
+            "path, expected",
+            [
+                ("dummy.txt", True),
+                ("folder/dummy.txt", True),
+                ("folder/../secret.txt", True),
+                ("../secret.txt", False),
+                ("folder/../../secret.txt", False),
+                ("../../secret.txt", False),
+                ("/etc/passwd", False),
+                ("", True),
+                (".", True),
+            ],
+        )
+        def test_is_in_folder(self, path: str, expected: bool) -> None:
+            fileadmin_class = self.fileadmin_class()
+            fileadmin_args, fileadmin_kwargs = self.fileadmin_args()
+
+            class MyFileAdmin(fileadmin_class):  # type: ignore[valid-type, misc]
+                editable_extensions = ("txt",)
+
+            view_kwargs = dict(fileadmin_kwargs)
+            view_kwargs.setdefault("name", "Files")
+            view = MyFileAdmin(*fileadmin_args, **view_kwargs)
+
+            base_path = view.storage.get_base_path()
+            assert view.is_in_folder(base_path, path) is expected
+
+        @pytest.mark.parametrize(
+            "base_path, target, expected",
+            [
+                (".", "public.txt", True),
+                (".", "folder/../public.txt", True),
+                (".", "../secret.txt", False),
+                (".", "../../secret.txt", False),
+                ("..", "public.txt", True),
+                ("..", "../secret.txt", False),
+                ("..", "../../secret.txt", False),
+                ("/app/uploads", "/app/uploads/file.txt", True),
+                ("/app/uploads", "/app/uploads_secret/secret.txt", False),
+                ("uploads", "../uploads_secret/secret.txt", False),
+                ("", "public.txt", True),
+                ("", "../secret.txt", False),
+                (".", "../__root__/secret.txt", False),
+            ],
+        )
+        def test_is_in_folder_relative_and_prefix_cases(
+            self,
+            base_path: str,
+            target: str,
+            expected: bool,
+        ) -> None:
+            fileadmin_class = self.fileadmin_class()
+            fileadmin_args, fileadmin_kwargs = self.fileadmin_args()
+
+            class MyFileAdmin(fileadmin_class):  # type: ignore[valid-type, misc]
+                pass
+
+            view_kwargs = dict(fileadmin_kwargs)
+            view_kwargs.setdefault("name", "Files")
+            view = MyFileAdmin(*fileadmin_args, **view_kwargs)
+
+            assert view.is_in_folder(base_path, target) is expected
+
+        @pytest.mark.parametrize(
+            "path, expected",
+            [
+                ("dummy.txt", True),
+                ("folder/../dummy.txt", True),
+                ("../secret.txt", False),
+                ("../uploads_secret/secret.txt", False),
+            ],
+        )
+        def test_normalize_path_relative_base(self, path: str, expected: bool) -> None:
+            fileadmin_class = self.fileadmin_class()
+            fileadmin_args, fileadmin_kwargs = self.fileadmin_args()
+
+            class MyFileAdmin(fileadmin_class):  # type: ignore[valid-type, misc]
+                checked: bool | None = None
+
+                def get_base_path(self) -> str:
+                    return "uploads"
+
+                def is_in_folder(self, base_path: str, directory: str) -> bool:
+                    self.checked = super().is_in_folder(base_path, directory)
+                    return self.checked
+
+            view = MyFileAdmin(*fileadmin_args, **fileadmin_kwargs)
+
+            # A missing file also gives 404, so assert on the folder check itself
+            with suppress(NotFound):
+                view._normalize_path(path)
+
+            assert view.checked is expected
+
 
 class TestLocalFileAdmin(Base.FileAdminTests):
     def fileadmin_class(self) -> type[FileAdmin]:  # type: ignore[override]
@@ -280,3 +379,86 @@ class TestLocalFileAdmin(Base.FileAdminTests):
             os.remove(op.join(self._test_files_root, "dummy2.txt"))
         except OSError:
             pass
+
+    def test_directory_traversal(self, app: Flask, admin: Admin) -> None:
+        fileadmin_class = self.fileadmin_class()
+        fileadmin_args, fileadmin_kwargs = self.fileadmin_args()
+
+        class MyFileAdmin(fileadmin_class):  # type: ignore[valid-type, misc]
+            editable_extensions = ("txt",)
+
+        view_kwargs = dict(fileadmin_kwargs)
+        view_kwargs.setdefault("name", "Files")
+        view = MyFileAdmin(*fileadmin_args, **view_kwargs)
+
+        admin.add_view(view)
+        client = app.test_client()
+
+        root_parent = op.dirname(self._test_files_root)
+        sibling_dir = tempfile.mkdtemp(
+            prefix=f"{op.basename(self._test_files_root)}_evil_",
+            dir=root_parent,
+        )
+
+        secret_file = op.join(sibling_dir, "secret.txt")
+        secret = "outside_directory_secret"
+
+        try:
+            with open(secret_file, "w") as fp:
+                fp.write(secret)
+
+            rv = client.get(
+                "/admin/myfileadmin/edit/",
+                query_string={"path": f"../{op.basename(sibling_dir)}/secret.txt"},
+            )
+
+            assert secret not in rv.get_data(as_text=True)
+
+        finally:
+            shutil.rmtree(sibling_dir, ignore_errors=True)
+
+    def test_symlink_traversal(self, app: Flask, admin: Admin) -> None:
+        fileadmin_class = self.fileadmin_class()
+        fileadmin_args, fileadmin_kwargs = self.fileadmin_args()
+
+        class MyFileAdmin(fileadmin_class):  # type: ignore[valid-type, misc]
+            editable_extensions = ("txt",)
+
+        view_kwargs = dict(fileadmin_kwargs)
+        view_kwargs.setdefault("name", "Files")
+        view = MyFileAdmin(*fileadmin_args, **view_kwargs)
+
+        admin.add_view(view)
+
+        root_parent = op.dirname(self._test_files_root)
+        outside_dir = tempfile.mkdtemp(prefix="fileadmin_outside_", dir=root_parent)
+        link_name = f"outside_link_{next(tempfile._get_candidate_names())}"  # type: ignore[attr-defined]
+        link_path = op.join(self._test_files_root, link_name)
+        secret = "outside_directory_secret"
+
+        try:
+            secret_file = op.join(outside_dir, "secret.txt")
+
+            with open(secret_file, "w") as fp:
+                fp.write("outside_directory_secret")
+
+            os.symlink(outside_dir, link_path)
+
+            assert not view.is_in_folder(
+                self._test_files_root,
+                f"{link_name}/secret.txt",
+            )
+
+            rv = app.test_client().get(
+                "/admin/myfileadmin/edit/",
+                query_string={"path": f"{link_name}/secret.txt"},
+            )
+
+            assert rv.status_code == 404
+            assert secret not in rv.get_data(as_text=True)
+
+        finally:
+            if os.path.islink(link_path):
+                os.unlink(link_path)
+
+            shutil.rmtree(outside_dir, ignore_errors=True)

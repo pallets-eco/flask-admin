@@ -126,6 +126,20 @@ def test_base_defaults() -> None:
     assert admin._views[0] == admin.index_view
 
 
+def test_brand_link_uses_application_root(app: Flask, babel: object | None) -> None:
+    app.config["APPLICATION_ROOT"] = "/manage"
+    Admin(app, endpoint="dashboard", url="/staff")
+    client = app.test_client()
+
+    response = client.get("/staff/")
+    assert response.status_code == 200
+    assert b'class="navbar-brand" href="/manage/staff/"' in response.data
+
+    response = client.get("/staff/", environ_overrides={"SCRIPT_NAME": ""})
+    assert response.status_code == 200
+    assert b'class="navbar-brand" href="/staff/"' in response.data
+
+
 def test_custom_index_view() -> None:
     view = base.AdminIndexView(
         name="a", category="b", endpoint="c", url="/d", template="e"
