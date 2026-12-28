@@ -1,6 +1,13 @@
 Changelog
 =========
 
+[unreleased]
+------------------
+
+Bugfixes:
+
+* FileAdmin: broken symlinks (missing target, symlink loop, or a target that passes through a regular file) no longer cause an HTTP 500. They are listed with an empty size and date and can be deleted or renamed. Opening or downloading one returns 404, and editing or uploading over one no longer creates its missing target (closes #2388).
+
 2.2.2
 ------------------
 
@@ -16,8 +23,6 @@ New functionality:
 
 Bugfixes:
 
-* FileAdmin: broken symlinks no longer cause an HTTP 500 when listing a directory,
-  and remain available for deletion (closes #2388).
 * The navigation bar brand link now points to the admin index under the application's URL prefix (closes #1524).
 * ``flash_errors()`` now flashes the nested validation messages of ``FormField`` and ``FieldList`` fields instead of raising ``TypeError`` or showing subfield names (closes #3013).
 * ``BaseView._run_view()`` no longer catches ``TypeError`` and retries with ``cls=self``; instead it checks for Flask pluggable views (``view_class``) directly so ``TypeError`` raised inside view methods propagates with its real traceback and views are not invoked twice (closes #2358).

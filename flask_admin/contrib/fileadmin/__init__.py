@@ -41,6 +41,10 @@ from flask_admin.base import expose
 
 utc_fromtimestamp = partial(datetime.fromtimestamp, tz=UTC)
 
+# errno values raised when following a broken symlink: a missing target,
+# a symlink loop, or a target path that passes through a regular file.
+_BROKEN_LINK_ERRNOS = frozenset((errno.ENOENT, errno.ELOOP, errno.ENOTDIR))
+
 
 class BaseFileStorage:
     def __init__(self, on_windows: bool) -> None:
@@ -120,6 +124,12 @@ class LocalFileStorage(BaseFileStorage):
         Each tuple represents a file and it should contain the file name,
         the relative path, a flag signifying if it is a directory, the file
         size in bytes and the time last modified in seconds since the epoch
+
+        A broken symlink is listed as a file with size ``0`` and a last
+        modified time of ``0.0``.
+
+        .. versionchanged:: 2.2.3
+            Broken symlinks are listed instead of raising an error.
         """
         items: list[tuple[str, str, bool, int, float]] = []
         for f in os.listdir(directory):
@@ -130,9 +140,9 @@ class LocalFileStorage(BaseFileStorage):
                 size = op.getsize(fp)
                 last_modified = op.getmtime(fp)
             except OSError as ex:
-                # Broken symlink (missing target or symlink loop). Other
-                # errors, such as permission problems, are not hidden.
-                if ex.errno not in (errno.ENOENT, errno.ELOOP):
+                # Broken symlink. Other errors, such as permission
+                # problems, are not hidden.
+                if ex.errno not in _BROKEN_LINK_ERRNOS:
                     raise
                 size = 0
                 last_modified = 0.0
@@ -153,7 +163,11 @@ class LocalFileStorage(BaseFileStorage):
 
     def path_exists(self, path: T_PATH_LIKE) -> bool:
         """
-        Check if `path` exists
+        Check if `path` exists. A symlink counts as existing even when its
+        target does not, so broken symlinks can be listed and deleted.
+
+        .. versionchanged:: 2.2.3
+            Returns ``True`` for broken symlinks.
         """
         return op.lexists(path)
 
@@ -976,8 +990,10 @@ class BaseFileAdmin(BaseView, ActionsMixin):
 
         try:
             files = self.storage.get_files(path, directory)  # type: ignore[union-attr]
-        except FileNotFoundError:
-            # e.g. a broken symlink to a directory
+        except OSError as ex:
+            # e.g. a broken symlink, or a file opened as a directory
+            if ex.errno not in _BROKEN_LINK_ERRNOS:
+                raise
             abort(404)
 
         for item in files:
@@ -1137,8 +1153,10 @@ class BaseFileAdmin(BaseView, ActionsMixin):
 
         try:
             return self.storage.send_file(directory)  # type: ignore[union-attr]
-        except FileNotFoundError:
+        except OSError as ex:
             # e.g. a broken symlink
+            if ex.errno not in _BROKEN_LINK_ERRNOS:
+                raise
             abort(404)
 
     @expose("/mkdir/", methods=("GET", "POST"))

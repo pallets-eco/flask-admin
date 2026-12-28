@@ -458,6 +458,7 @@ class TestLocalFileAdmin(Base.FileAdminTests):
                 data=dict(content="new_string\n"),
             )
             assert rv.status_code == 200
+            assert f"Error saving changes to {file_name}." in rv.data.decode("utf-8")
             assert not op.exists(target_path)
             assert op.islink(file_path)
 
@@ -468,6 +469,7 @@ class TestLocalFileAdmin(Base.FileAdminTests):
                 os.remove(file_path)
             if op.lexists(target_path):
                 os.remove(target_path)
+
     def test_directory_traversal(self, app: Flask, admin: Admin) -> None:
         fileadmin_class = self.fileadmin_class()
         fileadmin_args, fileadmin_kwargs = self.fileadmin_args()
@@ -550,3 +552,63 @@ class TestLocalFileAdmin(Base.FileAdminTests):
                 os.unlink(link_path)
 
             shutil.rmtree(outside_dir, ignore_errors=True)
+
+    def test_broken_symlink_views(
+        self, app: Flask, admin: Admin, tmp_path: t.Any
+    ) -> None:
+        root = str(tmp_path)
+        with open(op.join(root, "file.txt"), "w"):
+            pass
+        os.symlink("loop-link", op.join(root, "loop-link"))
+        os.symlink("file.txt/missing", op.join(root, "notdir-link"))
+        os.symlink("missing-directory", op.join(root, "broken-directory"))
+        os.symlink("missing.txt", op.join(root, "dummy.txt"))
+        os.symlink("missing-old.txt", op.join(root, "old.txt"))
+
+        view = FileAdmin(root, name="Files")
+        admin.add_view(view)
+        client = app.test_client()
+
+        # Every kind of broken link is listed.
+        rv = client.get("/admin/fileadmin/")
+        assert rv.status_code == 200
+        data = rv.data.decode("utf-8")
+        for name in ("loop-link", "notdir-link", "broken-directory", "dummy.txt"):
+            assert f"path={name}" in data
+
+        # Opening or downloading one is a 404, as is opening a file as a
+        # directory.
+        for name in ("loop-link", "notdir-link", "broken-directory", "file.txt"):
+            assert client.get(f"/admin/fileadmin/b/{name}").status_code == 404
+        for name in ("loop-link", "notdir-link", "dummy.txt"):
+            rv = client.get(f"/admin/fileadmin/download/{name}")
+            assert rv.status_code == 404
+
+        # Uploading over a broken link does not create its missing target.
+        rv = client.post(
+            "/admin/fileadmin/upload/",
+            data=dict(upload=(BytesIO(b"data"), "dummy.txt")),
+            follow_redirects=True,
+        )
+        assert rv.status_code == 200
+        assert "already exists." in rv.data.decode("utf-8")
+        assert not op.exists(op.join(root, "missing.txt"))
+
+        # Creating a directory inside a broken directory link shows an error.
+        rv = client.post(
+            "/admin/fileadmin/mkdir/broken-directory",
+            data=dict(name="new"),
+            follow_redirects=True,
+        )
+        assert rv.status_code == 200
+        assert "Failed to create directory" in rv.data.decode("utf-8")
+        assert not op.exists(op.join(root, "missing-directory"))
+
+        # A broken link can be renamed; the link itself moves.
+        rv = client.post(
+            "/admin/fileadmin/rename/?path=old.txt",
+            data=dict(name="new.txt", path="old.txt"),
+        )
+        assert rv.status_code == 302
+        assert not op.lexists(op.join(root, "old.txt"))
+        assert os.readlink(op.join(root, "new.txt")) == "missing-old.txt"
