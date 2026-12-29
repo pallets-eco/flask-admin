@@ -2094,6 +2094,66 @@ def test_enum_filter_dotted_path(
         assert flt.column is Model1.enum_type_field  # type: ignore[attr-defined]
 
 
+@pytest.mark.parametrize("column_name", ["listed", "enumerated", "blank"])
+def test_choice_type_filter_falsy_value(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+    column_name: str,
+) -> None:
+    """Choices stored as ``0`` or ``""`` can be filtered like any other choice."""
+
+    class Status(enum.Enum):
+        Inactive = 0
+        Active = 1
+
+    with app.app_context():
+
+        class Account(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+            __tablename__ = "account"
+            id = Column(Integer, primary_key=True)
+            name = Column(String)
+            listed = Column(
+                ChoiceType([(0, "Inactive"), (1, "Active")], impl=Integer())
+            )
+            enumerated = Column(ChoiceType(Status, impl=Integer()))
+            blank = Column(ChoiceType([("", "Inactive"), ("active", "Active")]))
+
+        sqla_db_ext.create_all()
+        sqla_db_ext.db.session.add_all(
+            [
+                Account(name="off", listed=0, enumerated=Status.Inactive, blank=""),
+                Account(name="on", listed=1, enumerated=Status.Active, blank="active"),
+                Account(name="unset"),
+            ]
+        )
+        sqla_db_ext.db.session.commit()
+
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+        view = CustomModelView(
+            Account,
+            param,
+            column_list=["name"],
+            column_filters=[
+                filters.ChoiceTypeEqualFilter(getattr(Account, column_name), "Status"),
+                filters.ChoiceTypeNotEqualFilter(
+                    getattr(Account, column_name), "Status"
+                ),
+            ],
+        )
+        admin.add_view(view)
+
+        def names(flt: int) -> list[str]:
+            _, rows = view.get_list(
+                0, "name", False, None, [(flt, "Status", "Inactive")]
+            )
+            return [row.name for row in t.cast(list[t.Any], rows)]
+
+        assert names(0) == ["off"]
+        assert names(1) == ["on", "unset"]
+
+
 def test_hybrid_property(
     app: Flask,
     sqla_db_ext: SQLAProviderProtocol,

@@ -6,6 +6,8 @@ Changelog
 
 Bugfixes:
 
+* SQLAlchemy backend: the ``ChoiceType`` "equals" and "not equal" filters now work for falsy choices such as ``0`` or an empty string. Previously "equals" returned no rows and "not equal" returned every row (closes #3043).
+* Corrected the Vietnamese translations.
 * SQLAlchemy filters that return a UNION query now count the combined results correctly (closes #1330).
 
 2.2.2
