@@ -6,6 +6,7 @@ Changelog
 
 Bugfixes:
 
+* Form validation errors containing Flask-Babel's LazyString are now correctly detected and displayed (closes #3021).
 * SQLAlchemy backend: the ``ChoiceType`` "equals" and "not equal" filters now work for falsy choices such as ``0`` or an empty string. Previously "equals" returned no rows and "not equal" returned every row (closes #3043).
 * Corrected the Vietnamese translations.
 
@@ -63,7 +64,7 @@ Type hints:
 ------------------
 
 Bugfixes:
-* improves compatibility with Flask-Babel's LazyString in form validation and error handling (closes #3021)
+
 * ``BaseTimeBetweenFilter.validate()`` now returns ``False`` on invalid input instead of raising an exception.
 * Fix encoding for editing file in FileAdmin. Now it uses UTF-8 and accepts non-ASCII characters.
 * SQLAlchemy backend: ``conv_ARRAY`` now infers the array element's ``python_type`` and passes it through as the ``Select2TagsField`` ``coerce`` callable. Saving a Postgres ``ARRAY(Integer)`` / ``ARRAY(Float)`` column no longer fails with ``column "x" is of type integer[] but expression is of type text[]`` (closes #1724).
