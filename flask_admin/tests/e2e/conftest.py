@@ -59,6 +59,7 @@ def _start_server(
     }
     server.shutdown()
     thread.join(timeout=10)
+    server.server_close()
 
 
 def _seed_database(app: t.Any) -> None:
