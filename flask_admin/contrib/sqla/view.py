@@ -892,7 +892,7 @@ class ModelView(BaseModelView):
         # A relation field queries its choices when it renders. When the rows
         # share a query factory, run it once for the page instead of once per
         # row. A factory that list_form() sets for one row keeps its own query.
-        choices: dict[tuple[str, t.Any], list[t.Any]] = {}
+        choices: dict[tuple[str, int], list[t.Any]] = {}
         for row_form in list_forms.values():
             for field in row_form:
                 if (
@@ -901,7 +901,8 @@ class ModelView(BaseModelView):
                     or field.query_factory is None
                 ):
                     continue
-                key = (field.name, field.query_factory)
+                # By id: a factory may be unhashable, and the forms keep it alive.
+                key = (field.name, id(field.query_factory))
                 if key not in choices:
                     choices[key] = list(field.query_factory())
                 field.query = choices[key]
