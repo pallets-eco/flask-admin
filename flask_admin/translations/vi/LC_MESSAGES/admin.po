@@ -85,7 +85,7 @@ msgstr "Tải tập tin lên"
 
 #: ../flask_admin/contrib/fileadmin/__init__.py:1099
 msgid "File downloading is disabled."
-msgstr "Tính năng tải tệp xuống đã bị vô hiệu hóa."
+msgstr "Tính năng tải tập tin xuống đã bị tắt."
 
 #: ../flask_admin/contrib/fileadmin/__init__.py:1131
 msgid "Directory creation is disabled."
