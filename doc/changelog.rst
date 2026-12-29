@@ -8,6 +8,10 @@ Bugfixes:
 
 * SQLAlchemy backend: the ``ChoiceType`` "equals" and "not equal" filters now work for falsy choices such as ``0`` or an empty string. Previously "equals" returned no rows and "not equal" returned every row (closes #3043).
 
+Misc:
+
+* Bootstrap 4 themes: the swatch stylesheets now load their web fonts from Bunny Fonts (``fonts.bunny.net``) instead of Google Fonts. Bunny's Source Sans Pro (Cosmo, Lumen and Solar themes) lacks 39 characters that Google's has, mostly modifier letters such as ``ʰ`` and ``ˈ``, which now render in a fallback font (closes #2888).
+
 2.2.2
 ------------------
 
@@ -43,7 +47,6 @@ Bugfixes:
 Misc:
 
 * Removed the unused ``static/vendor/fontawesome-free`` directory, shrinking the package by ~13MB (closes #2324).
-* Bootstrap 4 themes: the swatch stylesheets now load their web fonts from Bunny Fonts (``fonts.bunny.net``) instead of Google Fonts (closes #2888).
 
 Docs:
 
