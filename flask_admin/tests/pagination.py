@@ -9,7 +9,7 @@ from flask_admin import BaseView
 def check_page_sizes(
     app: Flask, admin: Admin, make_view: Callable[..., BaseView]
 ) -> None:
-    """Exercise the same pagination settings on a backend seeded with 101 rows."""
+   """Exercise pagination settings against a backend containing 101 rows."""
     admin.add_view(make_view(endpoint="view1", page_size=20, can_set_page_size=False))
     admin.add_view(make_view(endpoint="view2", page_size=5, can_set_page_size=False))
     admin.add_view(make_view(endpoint="view3", page_size=20, can_set_page_size=True))
