@@ -6,6 +6,7 @@ import uuid
 from datetime import date
 from datetime import datetime
 from datetime import time
+from functools import partial
 
 import arrow
 import pytest
@@ -63,6 +64,7 @@ except ImportError:
     SQLAProvider = None  # type: ignore[misc, assignment]
 from flask_admin.tests.conftest import SQLAProviderProtocol
 from flask_admin.tests.conftest import T_LITERAL_SESSION_OR_DB
+from flask_admin.tests.pagination import check_page_sizes
 
 
 class CustomModelView(ModelView):
@@ -3390,82 +3392,7 @@ def test_customising_page_size(
         )
 
         param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
-        view1 = CustomModelView(
-            M1, param, endpoint="view1", page_size=20, can_set_page_size=False
-        )
-        admin.add_view(view1)
-
-        view2 = CustomModelView(
-            M1, param, endpoint="view2", page_size=5, can_set_page_size=False
-        )
-        admin.add_view(view2)
-
-        view3 = CustomModelView(
-            M1, param, endpoint="view3", page_size=20, can_set_page_size=True
-        )
-        admin.add_view(view3)
-
-        view4 = CustomModelView(
-            M1,
-            param,
-            endpoint="view4",
-            page_size=5,
-            page_size_options=(5, 10, 15),
-            can_set_page_size=True,
-        )
-        admin.add_view(view4)
-
-        client = app.test_client()
-
-        rv = client.get("/admin/view1/")
-        assert "instance-020" in rv.text
-        assert "instance-021" not in rv.text
-
-        # `can_set_page_size=False`, so only the default of 20 is available.
-        rv = client.get("/admin/view1/?page_size=50")
-        assert "instance-020" in rv.text
-        assert "instance-021" not in rv.text
-
-        # Check view2, which has `page_size=5` to change the default page size
-        rv = client.get("/admin/view2/")
-        assert "instance-005" in rv.text
-        assert "instance-006" not in rv.text
-
-        # Check view3, which has `can_set_page_size=True`
-        rv = client.get("/admin/view3/")
-        assert "instance-020" in rv.text
-        assert "instance-021" not in rv.text
-
-        rv = client.get("/admin/view3/?page_size=50")
-        assert "instance-050" in rv.text
-        assert "instance-051" not in rv.text
-
-        rv = client.get("/admin/view3/?page_size=100")
-        assert "instance-100" in rv.text
-        assert "instance-101" not in rv.text
-
-        # Invalid page sizes are reset to the default
-        rv = client.get("/admin/view3/?page_size=1")
-        assert "instance-020" in rv.text
-        assert "instance-021" not in rv.text
-
-        # Check view4, which has custom `page_size_options`
-        rv = client.get("/admin/view4/")
-        assert "instance-005" in rv.text
-        assert "instance-006" not in rv.text
-
-        # Invalid page sizes are reset to the default
-        rv = client.get("/admin/view4/?page_size=1")
-        assert "instance-005" in rv.text
-        assert "instance-006" not in rv.text
-
-        rv = client.get("/admin/view4/?page_size=10")
-        assert "instance-010" in rv.text
-        assert "instance-011" not in rv.text
-
-        rv = client.get("/admin/view4/?page_size=15")
-        assert "instance-015" in rv.text
-        assert "instance-016" not in rv.text
+        check_page_sizes(app, admin, partial(CustomModelView, M1, param))
 
 
 def test_unlimited_page_size(
