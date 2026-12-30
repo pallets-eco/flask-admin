@@ -165,7 +165,6 @@ norecursedirs = [
 ]
 markers = [
     "flask_babel: requires Flask-Babel to be installed",
-    "e2e: end-to-end browser tests (require Playwright; run with `tox -e e2e`)",
 ]
 filterwarnings = [
     "error",
@@ -435,7 +434,7 @@ description = "run Playwright end-to-end browser tests"
 base = ["env_run_base"]
 dependency_groups = ["e2e"]
 commands = [
-    ["playwright", "install", "chromium"],
+    ["playwright", "install", "--with-deps", "chromium"],
     ["pytest", "flask_admin/tests/e2e", "-v", "--tb=short", "--basetemp={env_tmp_dir}"],
 ]
 

@@ -2,31 +2,22 @@
 
 import datetime
 import re
-import typing as t
 
 from playwright.sync_api import expect
 from playwright.sync_api import Locator
 from playwright.sync_api import Page
 
-from flask_admin.tests.e2e.app_factory import Author
-from flask_admin.tests.e2e.app_factory import Book
-from flask_admin.tests.e2e.app_factory import db
-
-
-def _book(live_server: dict[str, t.Any], title: str) -> Book:
-    with live_server["app"].app_context():
-        return Book.query.filter_by(title=title).one()
-
-
-def _book_author_name(live_server: dict[str, t.Any], title: str) -> str | None:
-    with live_server["app"].app_context():
-        book = Book.query.filter_by(title=title).one()
-        return book.author.name if book.author else None
-
-
-def _book_count(live_server: dict[str, t.Any]) -> int:
-    with live_server["app"].app_context():
-        return Book.query.count()
+from flask_admin.tests.e2e.helpers import author_id
+from flask_admin.tests.e2e.helpers import author_names
+from flask_admin.tests.e2e.helpers import book_author_name
+from flask_admin.tests.e2e.helpers import book_count
+from flask_admin.tests.e2e.helpers import book_created_at
+from flask_admin.tests.e2e.helpers import book_id
+from flask_admin.tests.e2e.helpers import book_published
+from flask_admin.tests.e2e.helpers import get_author
+from flask_admin.tests.e2e.helpers import LiveServer
+from flask_admin.tests.e2e.helpers import url_path
+from flask_admin.tests.e2e.helpers import url_query
 
 
 def _open_picker(page: Page, field_id: str) -> Locator:
@@ -48,9 +39,9 @@ def _select2_open(page: Page, field_id: str) -> Locator:
 
 
 def test_select2_relation_field_saves_author(
-    page: Page, live_server: dict[str, t.Any]
+    page: Page, live_server: LiveServer
 ) -> None:
-    page.goto(f"{live_server['url']}/admin/book/new/")
+    page.goto(f"{live_server.url}/admin/book/new/")
     page.locator("#title").fill("Hard Times")
     drop = _select2_open(page, "author")
     drop.locator(".select2-result-label", has_text="Charles Dickens").click()
@@ -58,13 +49,11 @@ def test_select2_relation_field_saves_author(
     with page.expect_navigation():
         page.get_by_role("button", name="Save", exact=True).click()
     expect(page.locator("table.model-list")).to_contain_text("Hard Times")
-    assert _book_author_name(live_server, "Hard Times") == "Charles Dickens"
+    assert book_author_name(live_server, "Hard Times") == "Charles Dickens"
 
 
-def test_select2_search_filters_options(
-    page: Page, live_server: dict[str, t.Any]
-) -> None:
-    page.goto(f"{live_server['url']}/admin/book/new/")
+def test_select2_search_filters_options(page: Page, live_server: LiveServer) -> None:
+    page.goto(f"{live_server.url}/admin/book/new/")
     drop = _select2_open(page, "author")
     drop.locator("input.select2-input").fill("Aust")
     results = drop.locator(".select2-result-label")
@@ -73,25 +62,25 @@ def test_select2_search_filters_options(
 
 
 def test_select2_edit_prefills_current_author(
-    page: Page, live_server: dict[str, t.Any]
+    page: Page, live_server: LiveServer
 ) -> None:
-    book_id = _book(live_server, "Pride and Prejudice").id
-    page.goto(f"{live_server['url']}/admin/book/edit/?id={book_id}")
+    record_id = book_id(live_server, "Pride and Prejudice")
+    page.goto(f"{live_server.url}/admin/book/edit/?id={record_id}")
     expect(page.locator("#s2id_author .select2-chosen")).to_have_text("Jane Austen")
     drop = _select2_open(page, "author")
     drop.locator(".select2-result-label", has_text="Charles Dickens").click()
     with page.expect_navigation():
         page.get_by_role("button", name="Save", exact=True).click()
-    assert _book_author_name(live_server, "Pride and Prejudice") == "Charles Dickens"
+    assert book_author_name(live_server, "Pride and Prejudice") == "Charles Dickens"
 
 
 # -- select2 with AJAX lookup (form_ajax_refs) --------------------------------
 
 
 def test_ajax_select2_searches_and_saves_author(
-    page: Page, live_server: dict[str, t.Any]
+    page: Page, live_server: LiveServer
 ) -> None:
-    page.goto(f"{live_server['url']}/admin/bookajax/new/")
+    page.goto(f"{live_server.url}/admin/bookajax/new/")
     page.locator("#title").fill("Bleak House")
     drop = _select2_open(page, "author")
     with page.expect_response("**/admin/bookajax/ajax/lookup/**") as response_info:
@@ -103,24 +92,22 @@ def test_ajax_select2_searches_and_saves_author(
     expect(page.locator("#s2id_author .select2-chosen")).to_have_text("Charles Dickens")
     with page.expect_navigation():
         page.get_by_role("button", name="Save", exact=True).click()
-    assert _book_author_name(live_server, "Bleak House") == "Charles Dickens"
+    assert book_author_name(live_server, "Bleak House") == "Charles Dickens"
 
 
 def test_ajax_select2_edit_prefills_current_author(
-    page: Page, live_server: dict[str, t.Any]
+    page: Page, live_server: LiveServer
 ) -> None:
-    book_id = _book(live_server, "Pride and Prejudice").id
-    page.goto(f"{live_server['url']}/admin/bookajax/edit/?id={book_id}")
+    record_id = book_id(live_server, "Pride and Prejudice")
+    page.goto(f"{live_server.url}/admin/bookajax/edit/?id={record_id}")
     expect(page.locator("#s2id_author .select2-chosen")).to_have_text("Jane Austen")
 
 
 # -- date and datetime pickers ------------------------------------------------
 
 
-def test_datepicker_pick_a_day_saves_date(
-    page: Page, live_server: dict[str, t.Any]
-) -> None:
-    page.goto(f"{live_server['url']}/admin/book/new/")
+def test_datepicker_pick_a_day_saves_date(page: Page, live_server: LiveServer) -> None:
+    page.goto(f"{live_server.url}/admin/book/new/")
     page.locator("#title").fill("Picked Date")
     picker = _open_picker(page, "published")
     calendar = picker.locator(".calendar.first")
@@ -134,13 +121,11 @@ def test_datepicker_pick_a_day_saves_date(
     expect(page.locator(".daterangepicker:visible")).to_have_count(0)
     with page.expect_navigation():
         page.get_by_role("button", name="Save", exact=True).click()
-    assert _book(live_server, "Picked Date").published == expected
+    assert book_published(live_server, "Picked Date") == expected
 
 
-def test_datepicker_typed_value_saves_date(
-    page: Page, live_server: dict[str, t.Any]
-) -> None:
-    page.goto(f"{live_server['url']}/admin/book/new/")
+def test_datepicker_typed_value_saves_date(page: Page, live_server: LiveServer) -> None:
+    page.goto(f"{live_server.url}/admin/book/new/")
     page.locator("#title").fill("Typed Date")
     # The picker re-parses the input on keyup and writes its own state back
     # when it closes, so fire that event after filling (like a pasted value).
@@ -151,13 +136,13 @@ def test_datepicker_typed_value_saves_date(
     expect(page.locator(".daterangepicker:visible")).to_have_count(0)
     with page.expect_navigation():
         page.get_by_role("button", name="Save", exact=True).click()
-    assert _book(live_server, "Typed Date").published == datetime.date(2020, 2, 29)
+    assert book_published(live_server, "Typed Date") == datetime.date(2020, 2, 29)
 
 
 def test_datetimepicker_pick_day_and_time_saves_datetime(
-    page: Page, live_server: dict[str, t.Any]
+    page: Page, live_server: LiveServer
 ) -> None:
-    page.goto(f"{live_server['url']}/admin/book/new/")
+    page.goto(f"{live_server.url}/admin/book/new/")
     page.locator("#title").fill("Picked DateTime")
     picker = _open_picker(page, "created_at")
     calendar = picker.locator(".calendar.first")
@@ -172,13 +157,13 @@ def test_datetimepicker_pick_day_and_time_saves_datetime(
     expect(page.locator("#created_at")).to_have_value(str(expected))
     with page.expect_navigation():
         page.get_by_role("button", name="Save", exact=True).click()
-    assert _book(live_server, "Picked DateTime").created_at == expected
+    assert book_created_at(live_server, "Picked DateTime") == expected
 
 
 def test_datetimepicker_typed_value_saves_datetime(
-    page: Page, live_server: dict[str, t.Any]
+    page: Page, live_server: LiveServer
 ) -> None:
-    page.goto(f"{live_server['url']}/admin/book/new/")
+    page.goto(f"{live_server.url}/admin/book/new/")
     page.locator("#title").fill("Typed DateTime")
     page.locator("#created_at").fill("2021-03-04 05:06:07")
     page.locator("#created_at").dispatch_event("keyup")
@@ -186,16 +171,16 @@ def test_datetimepicker_typed_value_saves_datetime(
     expect(page.locator(".daterangepicker:visible")).to_have_count(0)
     with page.expect_navigation():
         page.get_by_role("button", name="Save", exact=True).click()
-    assert _book(live_server, "Typed DateTime").created_at == datetime.datetime(
+    assert book_created_at(live_server, "Typed DateTime") == datetime.datetime(
         2021, 3, 4, 5, 6, 7
     )
 
 
 def test_edit_shows_existing_date_in_picker_input(
-    page: Page, live_server: dict[str, t.Any]
+    page: Page, live_server: LiveServer
 ) -> None:
-    book_id = _book(live_server, "Pride and Prejudice").id
-    page.goto(f"{live_server['url']}/admin/book/edit/?id={book_id}")
+    record_id = book_id(live_server, "Pride and Prejudice")
+    page.goto(f"{live_server.url}/admin/book/edit/?id={record_id}")
     expect(page.locator("#published")).to_have_value("1813-01-28")
 
 
@@ -203,43 +188,48 @@ def test_edit_shows_existing_date_in_picker_input(
 
 
 def test_save_and_add_another_returns_to_empty_create_form(
-    page: Page, live_server: dict[str, t.Any]
+    page: Page, live_server: LiveServer
 ) -> None:
-    page.goto(f"{live_server['url']}/admin/author/new/")
+    page.goto(f"{live_server.url}/admin/author/new/")
     page.get_by_label("Name *").fill("Anne Bronte")
     with page.expect_navigation():
         page.get_by_role("button", name="Save and Add Another").click()
-    assert re.search(r"/admin/author/new/", page.url)
+    assert url_path(page) == "/admin/author/new/"
     expect(page.get_by_label("Name *")).to_have_value("")
     expect(page.get_by_text("Record was successfully created.")).to_be_visible()
-    with live_server["app"].app_context():
-        assert Author.query.filter_by(name="Anne Bronte").count() == 1
+    assert author_names(live_server) == [
+        "Anne Bronte",
+        "Charles Dickens",
+        "Jane Austen",
+    ]
 
 
 def test_save_and_continue_editing_stays_on_edit_form(
-    page: Page, live_server: dict[str, t.Any]
+    page: Page, live_server: LiveServer
 ) -> None:
-    page.goto(f"{live_server['url']}/admin/author/new/")
+    page.goto(f"{live_server.url}/admin/author/new/")
     page.get_by_label("Name *").fill("Anne Bronte")
     with page.expect_navigation():
         page.get_by_role("button", name="Save and Continue Editing").click()
-    with live_server["app"].app_context():
-        new_id = Author.query.filter_by(name="Anne Bronte").one().id
-    assert re.search(rf"/admin/author/edit/\?id={new_id}\b", page.url)
+    new_id = author_id(live_server, "Anne Bronte")
+    assert url_path(page) == "/admin/author/edit/"
+    assert url_query(page)["id"] == [str(new_id)]
     expect(page.get_by_label("Name *")).to_have_value("Anne Bronte")
     page.get_by_label("Name *").fill("Anne Bronte (Acton Bell)")
     with page.expect_navigation():
         page.get_by_role("button", name="Save and Continue Editing").click()
-    assert re.search(rf"/admin/author/edit/\?id={new_id}\b", page.url)
+    assert url_path(page) == "/admin/author/edit/"
+    assert url_query(page)["id"] == [str(new_id)]
     expect(page.get_by_label("Name *")).to_have_value("Anne Bronte (Acton Bell)")
-    with live_server["app"].app_context():
-        assert db.session.get(Author, new_id).name == "Anne Bronte (Acton Bell)"  # type: ignore[union-attr]
+    author = get_author(live_server, new_id)
+    assert author is not None
+    assert author.name == "Anne Bronte (Acton Bell)"
 
 
-def test_plain_save_returns_to_list(page: Page, live_server: dict[str, t.Any]) -> None:
-    page.goto(f"{live_server['url']}/admin/book/new/")
+def test_plain_save_returns_to_list(page: Page, live_server: LiveServer) -> None:
+    page.goto(f"{live_server.url}/admin/book/new/")
     page.locator("#title").fill("Plain Save")
     with page.expect_navigation():
         page.get_by_role("button", name="Save", exact=True).click()
-    assert re.search(r"/admin/book/(\?.*)?$", page.url)
-    assert _book_count(live_server) == 2
+    assert url_path(page) == "/admin/book/"
+    assert book_count(live_server) == 2
