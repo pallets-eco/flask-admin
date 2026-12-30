@@ -39,7 +39,7 @@ in the `examples` directory.
 Support
 -------
 
-Python 3.8 or higher.
+Python 3.11 or higher.
 
 Indices And Tables
 ------------------
@@ -47,3 +47,9 @@ Indices And Tables
 * :ref:`genindex`
 * :ref:`modindex`
 * :ref:`search`
+
+
+.. toctree::
+   :hidden:
+
+   api/i18n

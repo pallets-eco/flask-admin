@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version:  flask-admin\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2024-09-24 22:09+0100\n"
+"POT-Creation-Date: 2026-12-27 11:31+0100\n"
 "PO-Revision-Date: 2017-02-13 09:18-0500\n"
 "Last-Translator: mrjoes <serge.koval@gmail.com>\n"
 "Language: tr_TR\n"
@@ -12,429 +12,464 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Generated-By: Babel 2.16.0\n"
+"Generated-By: Babel 2.18.0\n"
 
-#: ../flask_admin/base.py:458
+#: ../flask_admin/base.py:526
 msgid "Home"
 msgstr "Ana sayfa"
 
-#: ../flask_admin/contrib/rediscli.py:113
+#: ../flask_admin/contrib/rediscli.py:118
 msgid "Cli: Invalid command."
 msgstr "CLI: Geçersiz komut."
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:376
+#: ../flask_admin/contrib/fileadmin/__init__.py:441
 msgid "File to upload"
 msgstr "Yüklenecek dosya"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:384
+#: ../flask_admin/contrib/fileadmin/__init__.py:449
 msgid "File required."
 msgstr "Gerekli dosya."
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:389
+#: ../flask_admin/contrib/fileadmin/__init__.py:454
 msgid "Invalid file type."
 msgstr "Geçersiz dosya tipi."
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:400
+#: ../flask_admin/contrib/fileadmin/__init__.py:467
 msgid "Content"
 msgstr "İçerik"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:414
+#: ../flask_admin/contrib/fileadmin/__init__.py:484
 msgid "Invalid name"
 msgstr "Geçersiz ad"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:422
-#: ../flask_admin/tests/sqla/test_translation.py:21
+#: ../flask_admin/contrib/fileadmin/__init__.py:494
+#: ../flask_admin/tests/sqla/test_translation.py:36
 msgid "Name"
 msgstr "Adı"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:784
+#: ../flask_admin/contrib/fileadmin/__init__.py:894
 #, python-format
 msgid "File \"%(name)s\" already exists."
 msgstr "\"%(name)s\" dosyası zaten var."
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:829
-#: ../flask_admin/contrib/fileadmin/__init__.py:926
-#: ../flask_admin/contrib/fileadmin/__init__.py:988
-#: ../flask_admin/contrib/fileadmin/__init__.py:1041
-#: ../flask_admin/contrib/fileadmin/__init__.py:1088
-#: ../flask_admin/contrib/fileadmin/__init__.py:1140
-#: ../flask_admin/model/base.py:2324
+#: ../flask_admin/contrib/fileadmin/__init__.py:945
+#: ../flask_admin/contrib/fileadmin/__init__.py:1052
+#: ../flask_admin/contrib/fileadmin/__init__.py:1103
+#: ../flask_admin/contrib/fileadmin/__init__.py:1135
+#: ../flask_admin/contrib/fileadmin/__init__.py:1209
+#: ../flask_admin/contrib/fileadmin/__init__.py:1280
+#: ../flask_admin/contrib/fileadmin/__init__.py:1351
+#: ../flask_admin/model/base.py:2594
 msgid "Permission denied."
 msgstr "İzin verilmedi."
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:922
+#: ../flask_admin/contrib/fileadmin/__init__.py:1048
 msgid "File uploading is disabled."
 msgstr "Karşıya dosya yükleme devre dışı."
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:933
+#: ../flask_admin/contrib/fileadmin/__init__.py:1061
 #, python-format
 msgid "Successfully saved file: %(name)s"
 msgstr "Başarıyla kaydedilmiş dosya: %(name)s"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:937
+#: ../flask_admin/contrib/fileadmin/__init__.py:1070
 #, python-format
 msgid "Failed to save file: %(error)s"
 msgstr "Dosya kaydetme başarısız oldu: %(error)s"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:945
-#: ../flask_admin/templates/bootstrap4/admin/file/list.html:150
-#: ../flask_admin/templates/bootstrap4/admin/file/list.html:152
+#: ../flask_admin/contrib/fileadmin/__init__.py:1086
+#: ../flask_admin/templates/bootstrap4/admin/file/list.html:154
+#: ../flask_admin/templates/bootstrap4/admin/file/list.html:156
 msgid "Upload File"
 msgstr "Dosya Yükle"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:984
+#: ../flask_admin/contrib/fileadmin/__init__.py:1099
+msgid "File downloading is disabled."
+msgstr "Dosya indirme devre dışı."
+
+#: ../flask_admin/contrib/fileadmin/__init__.py:1131
 msgid "Directory creation is disabled."
 msgstr "Dizin oluşturma devre dışı bırakıldı."
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:997
+#: ../flask_admin/contrib/fileadmin/__init__.py:1152
 #, python-format
 msgid "Successfully created directory: %(directory)s"
 msgstr "Dizin başarıya oluşturuldu: %(directory)s"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1001
+#: ../flask_admin/contrib/fileadmin/__init__.py:1161
 #, python-format
 msgid "Failed to create directory: %(error)s"
 msgstr "Dizin oluşturma başarısız oldu: %(error)s"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1011
-#: ../flask_admin/templates/bootstrap4/admin/file/list.html:161
-#: ../flask_admin/templates/bootstrap4/admin/file/list.html:163
+#: ../flask_admin/contrib/fileadmin/__init__.py:1178
+#: ../flask_admin/templates/bootstrap4/admin/file/list.html:165
+#: ../flask_admin/templates/bootstrap4/admin/file/list.html:167
 msgid "Create Directory"
 msgstr "Dizin oluşturma"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1037
+#: ../flask_admin/contrib/fileadmin/__init__.py:1205
 msgid "Deletion is disabled."
 msgstr "Silme işlemi devre dışı bırakıldı."
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1046
+#: ../flask_admin/contrib/fileadmin/__init__.py:1214
 msgid "Directory deletion is disabled."
 msgstr "Dizin silme işlemi devre dışı bırakıldı."
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1052
+#: ../flask_admin/contrib/fileadmin/__init__.py:1222
 #, python-format
 msgid "Directory \"%(path)s\" was successfully deleted."
 msgstr "Dizin \"%(path)s\" başarıyla silindi."
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1054
+#: ../flask_admin/contrib/fileadmin/__init__.py:1229
 #, python-format
 msgid "Failed to delete directory: %(error)s"
 msgstr "Dizini silme başarısız oldu: %(error)s"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1060
-#: ../flask_admin/contrib/fileadmin/__init__.py:1215
+#: ../flask_admin/contrib/fileadmin/__init__.py:1240
+#: ../flask_admin/contrib/fileadmin/__init__.py:1449
 #, python-format
 msgid "File \"%(name)s\" was successfully deleted."
 msgstr "\"%(name)s\" dosyası başarıyla silindi."
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1062
-#: ../flask_admin/contrib/fileadmin/__init__.py:1217
+#: ../flask_admin/contrib/fileadmin/__init__.py:1246
+#: ../flask_admin/contrib/fileadmin/__init__.py:1455
 #, python-format
 msgid "Failed to delete file: %(name)s"
 msgstr "Dosya silinemedi: %(name)s"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1084
+#: ../flask_admin/contrib/fileadmin/__init__.py:1276
 msgid "Renaming is disabled."
 msgstr "Yeniden adlandırma devre dışı bırakılır."
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1092
+#: ../flask_admin/contrib/fileadmin/__init__.py:1284
 msgid "Path does not exist."
 msgstr "Yol yok."
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1102
+#: ../flask_admin/contrib/fileadmin/__init__.py:1297
 #, python-format
 msgid "Successfully renamed \"%(src)s\" to \"%(dst)s\""
 msgstr "Başarılı bir şekilde yeniden adlandırılan \"%(src)s\" \"%(dst)s\" için"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1105
+#: ../flask_admin/contrib/fileadmin/__init__.py:1306
 #, python-format
 msgid "Failed to rename: %(error)s"
 msgstr "Yeniden adlandırılamadı: %(error)s"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1119
+#: ../flask_admin/contrib/fileadmin/__init__.py:1329
 #, python-format
 msgid "Rename %(name)s"
 msgstr "%(name)s yeniden adlandırma"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1155
+#: ../flask_admin/contrib/fileadmin/__init__.py:1369
 #, python-format
 msgid "Error saving changes to %(name)s."
 msgstr "%(name)s için değişiklikler kaydedilirken bir hata oluştu."
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1159
+#: ../flask_admin/contrib/fileadmin/__init__.py:1375
 #, python-format
 msgid "Changes to %(name)s saved successfully."
 msgstr "Değişiklikler başarıyla kaydedildi %(name)s."
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1167
+#: ../flask_admin/contrib/fileadmin/__init__.py:1385
 #, python-format
 msgid "Error reading %(name)s."
 msgstr "Hata okuma %(name)s."
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1170
-#: ../flask_admin/contrib/fileadmin/__init__.py:1179
+#: ../flask_admin/contrib/fileadmin/__init__.py:1389
+#: ../flask_admin/contrib/fileadmin/__init__.py:1402
 #, python-format
 msgid "Unexpected error while reading from %(name)s"
 msgstr "%(name)s üzerinden okuma sırasında beklenmeyen hata"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1176
+#: ../flask_admin/contrib/fileadmin/__init__.py:1397
 #, python-format
 msgid "Cannot edit %(name)s."
 msgstr "%(name)s düzenleyemezsiniz."
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1194
+#: ../flask_admin/contrib/fileadmin/__init__.py:1424
 #, python-format
 msgid "Editing %(path)s"
 msgstr "%(path)s düzenleme"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1202
-#: ../flask_admin/contrib/peewee/view.py:510
-#: ../flask_admin/contrib/pymongo/view.py:385
-#: ../flask_admin/contrib/sqla/view.py:1241
+#: ../flask_admin/contrib/fileadmin/__init__.py:1434
+#: ../flask_admin/contrib/mongoengine/view.py:746
+#: ../flask_admin/contrib/peewee/view.py:620
+#: ../flask_admin/contrib/pymongo/view.py:423
+#: ../flask_admin/contrib/sqla/view.py:1477
 msgid "Delete"
 msgstr "Sil"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1203
+#: ../flask_admin/contrib/fileadmin/__init__.py:1435
 msgid "Are you sure you want to delete these files?"
 msgstr "Bu dosyaları silmek istediğinizden emin misiniz?"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1206
+#: ../flask_admin/contrib/fileadmin/__init__.py:1439
 msgid "File deletion is disabled."
 msgstr "Dosya silmeyi devre dışı bırakılır."
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1219
+#: ../flask_admin/contrib/fileadmin/__init__.py:1461
 #: ../flask_admin/templates/bootstrap4/admin/model/details.html:17
 #: ../flask_admin/templates/bootstrap4/admin/model/edit.html:22
 msgid "Edit"
 msgstr "Düzenle"
 
-#: ../flask_admin/contrib/fileadmin/s3.py:162
+#: ../flask_admin/contrib/fileadmin/s3.py:238
 msgid "Cannot operate on non empty directories"
 msgstr "Boş olmayan dizinler üzerinde çalışamaz"
 
-#: ../flask_admin/contrib/peewee/filters.py:35
-#: ../flask_admin/contrib/pymongo/filters.py:38
-#: ../flask_admin/contrib/sqla/filters.py:42
+#: ../flask_admin/contrib/mongoengine/filters.py:53
+#: ../flask_admin/contrib/peewee/filters.py:47
+#: ../flask_admin/contrib/pymongo/filters.py:49
+#: ../flask_admin/contrib/sqla/filters.py:166
 msgid "equals"
 msgstr "eşittir"
 
-#: ../flask_admin/contrib/peewee/filters.py:43
-#: ../flask_admin/contrib/pymongo/filters.py:47
-#: ../flask_admin/contrib/sqla/filters.py:50
+#: ../flask_admin/contrib/mongoengine/filters.py:62
+#: ../flask_admin/contrib/peewee/filters.py:55
+#: ../flask_admin/contrib/pymongo/filters.py:58
+#: ../flask_admin/contrib/sqla/filters.py:176
 msgid "not equal"
 msgstr "eşit değil"
 
-#: ../flask_admin/contrib/peewee/filters.py:52
-#: ../flask_admin/contrib/pymongo/filters.py:57
-#: ../flask_admin/contrib/sqla/filters.py:59
+#: ../flask_admin/contrib/mongoengine/filters.py:72
+#: ../flask_admin/contrib/peewee/filters.py:64
+#: ../flask_admin/contrib/pymongo/filters.py:68
+#: ../flask_admin/contrib/sqla/filters.py:187
 msgid "contains"
 msgstr "içerir"
 
-#: ../flask_admin/contrib/peewee/filters.py:61
-#: ../flask_admin/contrib/pymongo/filters.py:67
-#: ../flask_admin/contrib/sqla/filters.py:68
+#: ../flask_admin/contrib/mongoengine/filters.py:82
+#: ../flask_admin/contrib/peewee/filters.py:73
+#: ../flask_admin/contrib/pymongo/filters.py:78
+#: ../flask_admin/contrib/sqla/filters.py:198
 msgid "not contains"
 msgstr "değil içerir"
 
-#: ../flask_admin/contrib/peewee/filters.py:69
-#: ../flask_admin/contrib/pymongo/filters.py:80
-#: ../flask_admin/contrib/sqla/filters.py:76
+#: ../flask_admin/contrib/mongoengine/filters.py:91
+#: ../flask_admin/contrib/peewee/filters.py:81
+#: ../flask_admin/contrib/pymongo/filters.py:91
+#: ../flask_admin/contrib/sqla/filters.py:208
 msgid "greater than"
 msgstr "daha büyük"
 
-#: ../flask_admin/contrib/peewee/filters.py:77
-#: ../flask_admin/contrib/pymongo/filters.py:93
-#: ../flask_admin/contrib/sqla/filters.py:84
+#: ../flask_admin/contrib/mongoengine/filters.py:100
+#: ../flask_admin/contrib/peewee/filters.py:89
+#: ../flask_admin/contrib/pymongo/filters.py:104
+#: ../flask_admin/contrib/sqla/filters.py:218
 msgid "smaller than"
 msgstr "daha küçük"
 
-#: ../flask_admin/contrib/peewee/filters.py:88
-#: ../flask_admin/contrib/sqla/filters.py:95
+#: ../flask_admin/contrib/mongoengine/filters.py:112
+#: ../flask_admin/contrib/peewee/filters.py:100
+#: ../flask_admin/contrib/sqla/filters.py:231
 msgid "empty"
 msgstr "boş"
 
-#: ../flask_admin/contrib/peewee/filters.py:102
-#: ../flask_admin/contrib/sqla/filters.py:109
+#: ../flask_admin/contrib/mongoengine/filters.py:133
+#: ../flask_admin/contrib/peewee/filters.py:120
+#: ../flask_admin/contrib/sqla/filters.py:253
 msgid "in list"
 msgstr "listede"
 
-#: ../flask_admin/contrib/peewee/filters.py:111
-#: ../flask_admin/contrib/sqla/filters.py:119
+#: ../flask_admin/contrib/mongoengine/filters.py:142
+#: ../flask_admin/contrib/peewee/filters.py:129
+#: ../flask_admin/contrib/sqla/filters.py:265
 msgid "not in list"
 msgstr "liste değildir"
 
-#: ../flask_admin/contrib/peewee/filters.py:207
-#: ../flask_admin/contrib/peewee/filters.py:244
-#: ../flask_admin/contrib/peewee/filters.py:281
-#: ../flask_admin/contrib/sqla/filters.py:213
-#: ../flask_admin/contrib/sqla/filters.py:250
-#: ../flask_admin/contrib/sqla/filters.py:287
+#: ../flask_admin/contrib/mongoengine/filters.py:247
+#: ../flask_admin/contrib/peewee/filters.py:228
+#: ../flask_admin/contrib/peewee/filters.py:268
+#: ../flask_admin/contrib/peewee/filters.py:308
+#: ../flask_admin/contrib/sqla/filters.py:376
+#: ../flask_admin/contrib/sqla/filters.py:420
+#: ../flask_admin/contrib/sqla/filters.py:464
 msgid "not between"
 msgstr "arasında değil"
 
-#: ../flask_admin/contrib/peewee/view.py:458
-#: ../flask_admin/contrib/pymongo/view.py:317
-#: ../flask_admin/contrib/sqla/view.py:1170
+#: ../flask_admin/contrib/mongoengine/filters.py:272
+msgid "ObjectId equals"
+msgstr "ObjectId eşittir"
+
+#: ../flask_admin/contrib/mongoengine/form.py:146
+#: ../flask_admin/contrib/sqla/fields.py:152
+#: ../flask_admin/contrib/sqla/fields.py:211
+#: ../flask_admin/contrib/sqla/fields.py:216 ../flask_admin/model/fields.py:222
+#: ../flask_admin/model/fields.py:282
+msgid "Not a valid choice"
+msgstr "Geçersiz bir seçim"
+
+#: ../flask_admin/contrib/mongoengine/view.py:625
+#, python-format
+msgid "Failed to get model. %(error)s"
+msgstr "Model alınamadı. %(error)s"
+
+#: ../flask_admin/contrib/mongoengine/view.py:646
+#: ../flask_admin/contrib/peewee/view.py:559
+#: ../flask_admin/contrib/pymongo/view.py:357
+#: ../flask_admin/contrib/sqla/view.py:1395
 #, python-format
 msgid "Failed to create record. %(error)s"
 msgstr "Kayıt oluşturulamadı. %(error)s"
 
-#: ../flask_admin/contrib/peewee/view.py:477
-#: ../flask_admin/contrib/pymongo/view.py:342
-#: ../flask_admin/contrib/sqla/view.py:1196 ../flask_admin/model/base.py:2463
-#: ../flask_admin/model/base.py:2471 ../flask_admin/model/base.py:2473
+#: ../flask_admin/contrib/mongoengine/view.py:675
+#: ../flask_admin/contrib/peewee/view.py:581
+#: ../flask_admin/contrib/pymongo/view.py:381
+#: ../flask_admin/contrib/sqla/view.py:1425 ../flask_admin/model/base.py:2771
+#: ../flask_admin/model/base.py:2778 ../flask_admin/model/base.py:2782
 #, python-format
 msgid "Failed to update record. %(error)s"
 msgstr "Kaydı oluşturulamadı. %(error)s"
 
-#: ../flask_admin/contrib/peewee/view.py:492
-#: ../flask_admin/contrib/pymongo/view.py:367
-#: ../flask_admin/contrib/sqla/view.py:1221
+#: ../flask_admin/contrib/mongoengine/view.py:701
+#: ../flask_admin/contrib/peewee/view.py:599
+#: ../flask_admin/contrib/pymongo/view.py:405
+#: ../flask_admin/contrib/sqla/view.py:1454
 #, python-format
 msgid "Failed to delete record. %(error)s"
 msgstr "Kaydı silinemedi. %(error)s"
 
-#: ../flask_admin/contrib/peewee/view.py:511
-#: ../flask_admin/contrib/pymongo/view.py:386
-#: ../flask_admin/contrib/sqla/view.py:1242
+#: ../flask_admin/contrib/mongoengine/view.py:747
+#: ../flask_admin/contrib/peewee/view.py:621
+#: ../flask_admin/contrib/pymongo/view.py:424
+#: ../flask_admin/contrib/sqla/view.py:1478
 msgid "Are you sure you want to delete selected records?"
 msgstr "Seçili kayıtları silmek istediğinizden emin misiniz?"
 
-#: ../flask_admin/contrib/peewee/view.py:528
-#: ../flask_admin/contrib/pymongo/view.py:396
-#: ../flask_admin/contrib/sqla/view.py:1258 ../flask_admin/model/base.py:2272
+#: ../flask_admin/contrib/mongoengine/view.py:759
+#: ../flask_admin/contrib/peewee/view.py:641
+#: ../flask_admin/contrib/pymongo/view.py:437
+#: ../flask_admin/contrib/sqla/view.py:1502 ../flask_admin/model/base.py:2529
 #, python-format
 msgid "Record was successfully deleted."
 msgid_plural "%(count)s records were successfully deleted."
 msgstr[0] "Kaydı başarıyla silindi."
 msgstr[1] "%(count)s kayıtlarını başarıyla silindi."
 
-#: ../flask_admin/contrib/peewee/view.py:534
-#: ../flask_admin/contrib/pymongo/view.py:401
-#: ../flask_admin/contrib/sqla/view.py:1266
+#: ../flask_admin/contrib/mongoengine/view.py:769
+#: ../flask_admin/contrib/peewee/view.py:651
+#: ../flask_admin/contrib/pymongo/view.py:446
+#: ../flask_admin/contrib/sqla/view.py:1514
 #, python-format
 msgid "Failed to delete records. %(error)s"
 msgstr "Kaydı silinemedi. %(error)s"
 
-#: ../flask_admin/contrib/sqla/fields.py:117
-#: ../flask_admin/contrib/sqla/fields.py:167
-#: ../flask_admin/contrib/sqla/fields.py:172 ../flask_admin/model/fields.py:174
-#: ../flask_admin/model/fields.py:223
-msgid "Not a valid choice"
-msgstr "Geçersiz bir seçim"
-
-#: ../flask_admin/contrib/sqla/fields.py:201
+#: ../flask_admin/contrib/sqla/fields.py:247
 msgid "Key"
 msgstr "Anahtar"
 
-#: ../flask_admin/contrib/sqla/fields.py:202
+#: ../flask_admin/contrib/sqla/fields.py:248
 msgid "Value"
 msgstr "Değer"
 
-#: ../flask_admin/contrib/sqla/validators.py:28
+#: ../flask_admin/contrib/sqla/validators.py:50
 msgid "Already exists."
 msgstr "Zaten var."
 
-#: ../flask_admin/contrib/sqla/validators.py:59
+#: ../flask_admin/contrib/sqla/validators.py:114
 #, python-format
 msgid "At least %(num)d item is required"
 msgid_plural "At least %(num)d items are required"
 msgstr[0] "En az %(num)d adet nesne gerekli"
 msgstr[1] "En az %(num)d adet nesne gerekli"
 
-#: ../flask_admin/contrib/sqla/validators.py:75
+#: ../flask_admin/contrib/sqla/validators.py:131
 msgid "Not a valid ISO currency code (e.g. USD, EUR, CNY)."
-msgstr ""
+msgstr "Geçerli bir ISO para birimi kodu değil (örn. USD, EUR, CNY)."
 
-#: ../flask_admin/contrib/sqla/validators.py:83
+#: ../flask_admin/contrib/sqla/validators.py:142
 msgid "Not a valid color (e.g. \"red\", \"#f00\", \"#ff0000\")."
-msgstr ""
+msgstr "Geçerli bir renk değil (örn. \"red\", \"#f00\", \"#ff0000\")."
 
-#: ../flask_admin/contrib/sqla/view.py:1134
+#: ../flask_admin/contrib/sqla/view.py:1355
 #, python-format
 msgid "Integrity error. %(message)s"
 msgstr "Bütünlüğü hatası. %(message)s"
 
-#: ../flask_admin/form/fields.py:98
+#: ../flask_admin/form/fields.py:136
 msgid "Invalid time format"
 msgstr "Geçersiz saat biçimi"
 
-#: ../flask_admin/form/fields.py:147
+#: ../flask_admin/form/fields.py:206
 msgid "Invalid Choice: could not coerce"
 msgstr "Geçersiz seçenek: dönüştürülemedi"
 
-#: ../flask_admin/form/fields.py:221
+#: ../flask_admin/form/fields.py:295
 msgid "Invalid JSON"
 msgstr "Geçersiz JSON"
 
-#: ../flask_admin/form/upload.py:216
+#: ../flask_admin/form/upload.py:243
 msgid "Invalid file extension"
 msgstr "Geçersiz dosya uzantısı"
 
-#: ../flask_admin/form/upload.py:223 ../flask_admin/form/upload.py:293
-#, python-format
-msgid "File \"%s\" already exists."
-msgstr "\"%s\" dosyası zaten var."
-
-#: ../flask_admin/form/validators.py:16
+#: ../flask_admin/form/validators.py:18
 msgid "This field requires at least one item."
-msgstr ""
+msgstr "Bu alan en az bir öğeyi gerektirir."
 
-#: ../flask_admin/model/base.py:1737
+#: ../flask_admin/model/base.py:1949
 msgid "There are no items in the table."
 msgstr "Tabloda hiçbir öğe vardır."
 
-#: ../flask_admin/model/base.py:1746
+#: ../flask_admin/model/base.py:1958
 #, python-format
 msgid "Invalid Filter Value: %(value)s"
 msgstr "Geçersiz filtre değeri: %(value)s"
 
-#: ../flask_admin/model/base.py:2136
+#: ../flask_admin/model/base.py:2382
 msgid "Record was successfully created."
 msgstr "Kaydı başarıyla oluşturuldu."
 
-#: ../flask_admin/model/base.py:2180 ../flask_admin/model/base.py:2232
-#: ../flask_admin/model/base.py:2265 ../flask_admin/model/base.py:2455
+#: ../flask_admin/model/base.py:2399
+msgid "Failed to create record."
+msgstr "Kayıt oluşturulamadı."
+
+#: ../flask_admin/model/base.py:2431 ../flask_admin/model/base.py:2488
+#: ../flask_admin/model/base.py:2522 ../flask_admin/model/base.py:2762
 msgid "Record does not exist."
 msgstr "Kaydı yok."
 
-#: ../flask_admin/model/base.py:2189 ../flask_admin/model/base.py:2459
+#: ../flask_admin/model/base.py:2439 ../flask_admin/model/base.py:2767
 msgid "Record was successfully saved."
 msgstr "Kaydı başarıyla kaydedildi."
 
-#: ../flask_admin/model/base.py:2407
+#: ../flask_admin/model/base.py:2453
+msgid "Failed to save record."
+msgstr "Kayıt kaydedilemedi."
+
+#: ../flask_admin/model/base.py:2685
 #, python-format
-msgid "Export type \"%(type)s not supported."
+msgid "Export type \"%(type)s\" is not supported."
 msgstr "%(type)s türünde dışa aktarım desteklenmiyor."
 
-#: ../flask_admin/model/filters.py:104 ../flask_admin/model/widgets.py:119
+#: ../flask_admin/model/filters.py:121 ../flask_admin/model/widgets.py:129
 msgid "Yes"
 msgstr "Evet"
 
-#: ../flask_admin/model/filters.py:105 ../flask_admin/model/widgets.py:118
+#: ../flask_admin/model/filters.py:121 ../flask_admin/model/widgets.py:128
 msgid "No"
 msgstr "Hayır"
 
-#: ../flask_admin/model/filters.py:173 ../flask_admin/model/filters.py:213
-#: ../flask_admin/model/filters.py:258
+#: ../flask_admin/model/filters.py:197 ../flask_admin/model/filters.py:244
+#: ../flask_admin/model/filters.py:291
 msgid "between"
 msgstr "arasında"
 
-#: ../flask_admin/model/template.py:83 ../flask_admin/model/template.py:90
+#: ../flask_admin/model/template.py:97 ../flask_admin/model/template.py:102
 #: ../flask_admin/templates/bootstrap4/admin/model/modals/details.html:7
 msgid "View Record"
 msgstr "Görünüm kaydı"
 
-#: ../flask_admin/model/template.py:97 ../flask_admin/model/template.py:104
+#: ../flask_admin/model/template.py:107 ../flask_admin/model/template.py:112
 #: ../flask_admin/templates/bootstrap4/admin/model/modals/edit.html:10
 msgid "Edit Record"
 msgstr "Kaydı Düzenleme"
 
-#: ../flask_admin/model/template.py:111
+#: ../flask_admin/model/template.py:117
 #: ../flask_admin/templates/bootstrap4/admin/model/row_actions.html:34
 msgid "Delete Record"
-msgstr ""
+msgstr "Kaydı Sil"
 
-#: ../flask_admin/model/widgets.py:62
+#: ../flask_admin/model/widgets.py:72
 msgid "Please select model"
 msgstr "Lütfen modelini seçin"
 
@@ -477,17 +512,17 @@ msgstr "%(name)s göre sırala"
 msgid "Rename File"
 msgstr "Dosyayı Yeniden Adlandırma"
 
-#: ../flask_admin/templates/bootstrap4/admin/file/list.html:90
+#: ../flask_admin/templates/bootstrap4/admin/file/list.html:92
 #, python-format
 msgid "Are you sure you want to delete \\'%(name)s\\' recursively?"
 msgstr "\\'%(name)s\\' silmek istedi─ƒinizden emin misiniz özyinelemeli olarak?"
 
-#: ../flask_admin/templates/bootstrap4/admin/file/list.html:99
+#: ../flask_admin/templates/bootstrap4/admin/file/list.html:103
 #, python-format
 msgid "Are you sure you want to delete \\'%(name)s\\'?"
 msgstr "\\'%(name)s\\' silmek istedi─ƒinizden emin misiniz?"
 
-#: ../flask_admin/templates/bootstrap4/admin/file/list.html:187
+#: ../flask_admin/templates/bootstrap4/admin/file/list.html:191
 msgid "Please select at least one file."
 msgstr "Lütfen en az bir dosya seçin."
 
@@ -556,7 +591,7 @@ msgstr "Filtreleri Sıfırla"
 #: ../flask_admin/templates/bootstrap4/admin/model/layout.html:93
 #, python-format
 msgid "%(placeholder)s"
-msgstr ""
+msgstr "%(placeholder)s"
 
 #: ../flask_admin/templates/bootstrap4/admin/model/layout.html:88
 #: ../flask_admin/templates/bootstrap4/admin/model/layout.html:94
@@ -585,14 +620,10 @@ msgstr "Çek'i seçin"
 msgid "Please select at least one record."
 msgstr "Lütfen en az bir kayıt seçin."
 
-#~ msgid "ObjectId equals"
-#~ msgstr "ObjectId eşittir"
+#: ../flask_admin/tests/test_compat.py:123
+msgid "Alpha"
+msgstr ""
 
-#~ msgid "Failed to get model. %(error)s"
-#~ msgstr "Model alma başarısız oldu. %(error)s"
-
-#~ msgid "Tablib dependency not installed."
-#~ msgstr "Tablib bağımlılığı yüklü değil."
-
-#~ msgid "Size"
-#~ msgstr "Boyut"
+#: ../flask_admin/tests/test_compat.py:123
+msgid "Beta"
+msgstr ""

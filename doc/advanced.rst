@@ -162,17 +162,46 @@ can use it by adding a FileAdmin view to your app::
 
 
 FileAdmin also has out-of-the-box support for managing files located on a Amazon Simple Storage Service
-bucket. To add it to your app::
+bucket using a `boto3 client <https://boto3.amazonaws.com/v1/documentation/api/latest/reference/core/session.html#boto3.session.Session.client>`_. To add it to your app::
 
     from flask_admin import Admin
     from flask_admin.contrib.fileadmin.s3 import S3FileAdmin
 
     admin = Admin()
 
-    admin.add_view(S3FileAdmin('files_bucket', 'us-east-1', 'key_id', 'secret_key')
+    admin.add_view(S3FileAdmin(boto3.client('s3'), 'files_bucket'))
+
+Likewise, it supports Azure storage::
+
+    from flask_admin import Admin
+    from flask_admin.contrib.fileadmin.azure import AzureFileAdmin
+    from azure.storage.blob import BlobServiceClient
+
+    admin = Admin()
+
+    connection_string = "<your-connection-string>"
+
+    client = BlobServiceClient.from_connection_string(
+        connection_string, api_version="2019-12-12"
+    )
+
+    admin.add_view(
+        AzureFileAdmin(
+            blob_service_client=client,
+            container_name="<container-name>",
+            on_windows=False
+        )
+    )
+
+Notice the *on_windows* parameter in the above example. This is required to handle differences in path
+separators between Windows and Unix-based operating systems. Set it to *True* if your Storage is
+running on a Windows server. However, most of Azure storage services are operating-system agnostic,
+so you can usually leave it to *False*.
+
 
 You can disable uploads, disable file deletion, restrict file uploads to certain types, etc.
 Check :mod:`flask_admin.contrib.fileadmin` in the API documentation for more details.
+
 
 Adding new file backends
 ************************
@@ -197,10 +226,29 @@ instance running on the same machine as your app, you can::
     admin.add_view(rediscli.RedisCli(Redis()))
 
 
+.. _form-overrides:
+
 Replacing Individual Form Fields
 --------------------------------
 
 The `form_overrides` attribute allows you to replace individual fields within a form.
+To replace an individual form field with a custom field, use the `form_overrides`
+attribute and provide any additional arguments using `form_args`::
+
+    from flask_admin.contrib.sqla.fields import CheckboxListField
+    from myapp.models import Language
+
+    class MyView(ModelView):
+        form_overrides = {
+            'languages': CheckboxListField,
+        }
+
+        form_args = {
+            'languages': {
+                'query_factory': lambda: Language.query
+            },
+        }
+
 A common use-case for this would be to add a *What-You-See-Is-What-You-Get* (WYSIWIG) editor, or to handle
 file / image uploads that need to be tied to a field in your model.
 
@@ -237,6 +285,37 @@ File & Image Fields
 Flask-Admin comes with a built-in :meth:`~flask_admin.form.upload.FileUploadField`
 and :meth:`~flask_admin.form.upload.ImageUploadField`. To make use
 of them, you'll need to specify an upload directory and add them to the forms in question.
+Then, add the fields to your form using the `form_overrides` attribute::
+
+    class FileView(ModelView):
+        # Override form field to use Flask-Admin FileUploadField
+        form_overrides = {"path": FileUploadField}
+
+        # Pass additional parameters to FileUploadField constructor
+        form_args = {
+            "path": {"label": "Attachment", "base_path": file_path, "allow_overwrite": False}
+        }
+
+        # Pass additional HTML attributes
+        form_widget_args = {
+            "path": {"data-foo": "bar"},
+        }
+
+Or this to do the exact same thing using `form_extra_fields`::
+
+    class FileView(ModelView):
+
+        form_extra_fields = {
+            "path": form.FileUploadField(
+                "Attachment",
+                base_path=file_path,
+                allow_overwrite=False,
+                render_kw={"data-foo": "bar"}
+            )
+        }
+
+
+
 Image handling also requires you to have `Pillow <https://pypi.python.org/pypi/Pillow/2.8.2>`_
 installed if you need to do any processing on the image files.
 
@@ -283,8 +362,11 @@ from the GeoAlchemy backend, rather than the usual SQLAlchemy backend::
 Some of the Geometry field types that are available include:
 "POINT", "MULTIPOINT", "POLYGON", "MULTIPOLYGON", "LINESTRING" and "MULTILINESTRING".
 
-Have a look at https://github.com/pallets-eco/flask-admin/tree/master/examples/geo_alchemy
+Have a look at https://github.com/pallets-eco/flask-admin/tree/master/examples/geo-alchemy
 to get started.
+
+
+.. _display-map-widgets:
 
 Display map widgets
 *******************
@@ -327,6 +409,9 @@ There's currently no way to sort, filter, or search on geometric fields
 in the admin. It's not clear that there's a good way to do so.
 If you have any ideas or suggestions, make a pull request!
 
+
+.. _rendering-rules:
+
 Customising Builtin Forms Via Rendering Rules
 ---------------------------------------------
 
@@ -348,7 +433,7 @@ To start using the form rendering rules, put a list of form field names into the
 property one of your admin views::
 
     class RuleView(sqla.ModelView):
-        form_create_rules = ('email', 'first_name', 'last_name')
+       form_create_rules = ['email', rules.Text('Foobar'), 'first_name', 'last_name']
 
 In this example, only three fields will be rendered and `email` field will be above other two fields.
 
@@ -363,24 +448,110 @@ using the :class:`flask_admin.form.rules.Text` class::
     class RuleView(sqla.ModelView):
         form_create_rules = ('email', rules.Text('Foobar'), 'first_name', 'last_name')
 
+.. _built-in-rules:
+
 Built-in Rules
 **************
 
 Flask-Admin comes with few built-in rules that can be found in the :mod:`flask_admin.form.rules` module:
 
-======================================================= ========================================================
-Form Rendering Rule                                     Description
-======================================================= ========================================================
-:class:`flask_admin.form.rules.BaseRule`                All rules derive from this class
-:class:`flask_admin.form.rules.NestedRule`              Allows rule nesting, useful for HTML containers
-:class:`flask_admin.form.rules.Text`                    Simple text rendering rule
-:class:`flask_admin.form.rules.HTML`                    Same as `Text` rule, but does not escape the text
-:class:`flask_admin.form.rules.Macro`                   Calls macro from current Jinja2 context
-:class:`flask_admin.form.rules.Container`               Wraps child rules into container rendered by macro
-:class:`flask_admin.form.rules.Field`                   Renders single form field
-:class:`flask_admin.form.rules.Header`                  Renders form header
-:class:`flask_admin.form.rules.FieldSet`                Renders form header and child rules
-======================================================= ========================================================
+================================================= ==================================================== ======================
+Form Rendering Rule                               Description                                          Snippet
+================================================= ==================================================== ======================
+:class:`flask_admin.form.rules.BaseRule`          All rules derive from this class
+                                                      rules.Text('Foobar')
+:class:`flask_admin.form.rules.NestedRule`        Allows rule nesting, useful for HTML containers
+:class:`flask_admin.form.rules.Text`              Simple text rendering rule                            ``rules.Text('Foobar')``
+:class:`flask_admin.form.rules.HTML`              Same as `Text` rule, but does not escape the text     ``rules.HTML('<hr>')``
+:class:`flask_admin.form.rules.Macro`             Calls macro from current Jinja2 context               ``rules.Macro('my_macro', arg1=1, arg2=2)``
+:class:`flask_admin.form.rules.Container`         Wraps a child rule into container rendered by
+                                                  macro, where the macro should be defined in the
+                                                  current Jinja2 context containing ``{{caller()}}``
+                                                  . read more in the next section.
+:class:`flask_admin.form.rules.Field`             Renders single form field, helpful when it is used    ``rules.Field('email')``
+                                                  with `NestedRule`
+:class:`flask_admin.form.rules.Header`            Renders form header                                   ``rules.Header('Posts')``
+:class:`flask_admin.form.rules.FieldSet`          Renders form header and child rules                   ``rules.FieldSet(('phone_number', 'email'), 'Contacts:')``
+:class:`flask_admin.form.rules.Row`               Renders child rules in a single row                   ``rules.Row(('dialing_code', 'phone_number'), 'Contacts:')``
+:class:`flask_admin.form.rules.Group`             Bootstrap Input field in a group style. It            ``rules.Group('dialling_code', prepend='+')``
+                                                  renders the target field whatever its type
+                                                  is (text, radio, checkbox..etc), allowing a
+                                                  prepended and appended boxes to be filled
+                                                  with any HTML content.
+================================================= ==================================================== ======================
+
+**Rules and Groups**
+The Group rule corresponds to the `Bootstrap Input Group <https://getbootstrap.com/docs/4.6/components/input-group/>`_
+renders the target field with the ability to prepend and append a content. Both prepended
+and appended content can be presented as a text, HTML snippet, or another form field.
+Here is an example of using the Group rule::
+
+    form_create_rules = [
+        # prepended text.
+        # it can be a tuple as ``('+','$')``
+        # or a dict as ``{"type": "text", "text": "+"}``
+        rules.Group('dialling_code', prepend='+'),
+
+        # prepended HTML content.
+        rules.Group("dialling_code",
+            prepend={
+                "type": "html",
+                "html": """<span class="input-group-prepend">
+                              <i class="fa fa-plus"></i>
+                        </span>""",
+            },
+        ),
+
+        # multiple fields and text.
+        rules.Group(
+            "full_name",
+            prepend={"type": "text", "text": "@"},
+            append=(
+                {"type": "field", "name": "social"},
+                {"type": "text", "text": "#"},
+            ),
+        ),
+    ]
+
+**Rules and Macros**
+Each one of the ``Macro`` and ``Container`` rules needs a macro to be defined
+in advance. As an example of Container rule, Let's say we want to warp some fields winthin a
+`Bootstrap Card <https://getbootstrap.com/docs/4.6/components/card/>`_, then we can define
+a Jinja Macro that includes ``caller()`` which is a function to be placed where we want to
+render the contained rule. We can extend the ``create.html`` as the following::
+
+    {% extends 'admin/model/create.html' %}
+
+    {% macro wrap_in_card( ) %}
+
+    <div class="card">
+        <div class="card-header">
+            <h5>Some Fields </h5>
+        </div>
+        <div class="card-body">
+            <!-- the rule will be rendered here -->
+            {{ caller() }}
+        </div>
+    </div>
+
+    {% endmacro %}
+
+Now the ``wrap_in_card`` macro can be passed to the container rule like: ::
+
+    from flask_admin.form import rules
+
+    class RuleView(sqla.ModelView):
+        create_template = 'admin/create.html'
+        form_create_rules = [
+            rules.Container('wrap_in_card',
+                rules.NestedRule( separator='<hr>', rules= [
+                    rules.Field('field1'),
+                    rules.Field('field2'),
+                    rules.Field('field3'),
+                ]),
+            )
+    ]
+
 
 .. _database-backends:
 
@@ -494,6 +665,46 @@ On top of that you can add sortable columns, filters, text search, etc.
 For more, check the :class:`~flask_admin.contrib.pymongo` API documentation. Or look at
 the pymongo example at https://github.com/pallets-eco/flask-admin/tree/master/examples/pymongo.
 
+MongoEngine
+***********
+
+The bare minimum you have to provide for Flask-Admin to work with MongoEngine:
+
+ 1. A list of columns by setting `column_list` property
+ 2. Provide form to use by setting `form` property
+ 3. When instantiating :class:`flask_admin.contrib.mongoengine.ModelView` class, you have to provide MongoEngine Document object
+
+This is the minimal MongoEngine view::
+
+  from mongoengine import Document
+  from mongoengine import StringField
+  from mongoengine.connection import get_db
+  from wtforms import fields
+  from wtforms import form
+
+  from flask_admin.contrib.mongoengine import ModelView
+
+  class User(Document):
+      name = StringField()
+      email = StringField()
+
+  class UserForm(Form):
+      name = StringField('Name')
+      email = StringField('Email')
+
+  class UserView(ModelView):
+      column_list = ('name', 'email')
+      form = UserForm
+
+  if __name__ == '__main__':
+      admin = Admin(app)
+      admin.add_view(UserView(User))
+
+On top of that you can add sortable columns, filters, text search, etc.
+
+For more, check the :class:`~flask_admin.contrib.mongoengine` API documentation. Or look at
+the mongoengine example at https://github.com/pallets-eco/flask-admin/tree/master/examples/mongoengine.
+
 Migrating From Django
 ---------------------
 
@@ -521,7 +732,7 @@ though it is easy to get started with a simple `CRUD <https://en.wikipedia.org/w
 interface for each model in your application, Flask-Admin doesn't fix you to this approach, and you are free to
 define other ways of interacting with some, or all, of your models.
 
-Due to Flask-Admin supporting more than one ORM (SQLAlchemy, Peewee, raw pymongo), the developer is even
+Due to Flask-Admin supporting more than one ORM (SQLAlchemy, Peewee, raw pymongo, mongoengine), the developer is even
 free to mix different model types into one application by instantiating appropriate CRUD classes.
 
 Here is a list of some of the configuration properties that are made available by Flask-Admin and the
@@ -599,6 +810,8 @@ While the wrapped function should accept only one parameter - `ids`::
                 flash(gettext('Failed to approve users. %(error)s', error=str(ex)), 'error')
 
 
+.. _raise-exceptions-instead-of-flash:
+
 Raise exceptions instead of flash error messages
 ------------------------------------------------
 
@@ -626,3 +839,13 @@ This targets SQLAlchemy specifically.
 Unlike the previous setting, this will specifically only affect the behaviour of
 IntegrityErrors. These usually come from violations on constraints in the database,
 for example trying to insert a row with a primary key that already exists.
+
+Adding a favicon to the admin page
+************************************
+Adding a favicon to flask-admin is easy: just save a .ico file and add a /favicon.ico
+route to your flask app.::
+
+    from flask import redirect, url_for
+    @app.route("/favicon.ico")
+    def favicon():
+        return redirect(url_for("static", filename="favicon.ico"))

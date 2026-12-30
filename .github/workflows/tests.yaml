@@ -22,17 +22,19 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python: ['3.8', '3.9', '3.10', '3.11', '3.12']
+        python: ['3.11', '3.12', '3.13', '3.14', '3.15']
         tox: ['normal']
         include:
-          - python: '3.8'
-            tox: 'py38-min'
-          - python: '3.12'
-            tox: 'py312-noflaskbabel'
-          - python: '3.8'
-            tox: 'py38-sqlalchemy1'
-          - python: '3.12'
-            tox: 'py312-sqlalchemy1'
+          - python: '3.11'
+            tox: 'py311-min'
+          - python: '3.15'
+            tox: 'py315-noflaskbabel'
+          - python: '3.11'
+            tox: 'py311-sqlalchemy1'
+          - python: '3.15'
+            tox: 'py315-sqlalchemy1'
+          - python: '3.15'
+            tox: 'py315-flask-sqlalchemy-lite'
     services:
       # Label used to access the service container
       postgres:
@@ -54,32 +56,45 @@ jobs:
         image: mongo:5.0.14-focal
         ports:
           - 27017:27017
-      azurite:
-        image: arafato/azurite:2.6.5
-        env:
-          executable: blob
-        ports:
-          - 10000:10000
     steps:
-      - uses: actions/checkout@692973e3d937129bcbf40652eb9f2f61becf3332 # v4.1.7
-      - uses: actions/setup-python@f677139bbe7f9c59b41e40162b753c062f5d49a3 # v5.2.0
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: true
+          prune-cache: false
+          cache-dependency-glob: |
+            **/uv.lock
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python }}
           allow-prereleases: true
-          cache: pip
-          cache-dependency-path: requirements*/*.txt
       - name: Install Ubuntu packages
         run: |
           sudo apt-get update
           sudo apt-get install -y libgeos-c1v5
       - name: Check out repository code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
+      - name: Start Azurite service
+        run: |
+          docker run -d \
+            --name azurite \
+            --network host \
+            -p 10000:10000 \
+            mcr.microsoft.com/azure-storage/azurite:latest \
+            azurite --skipApiVersionCheck --blobHost 0.0.0.0
       - name: Set up PostgreSQL hstore module
         env:
           PGPASSWORD: postgres
         run: psql -U postgres -h localhost -c 'CREATE EXTENSION hstore;' flask_admin_test
-      - run: pip install tox
-      - run: tox run -e ${{ matrix.tox == 'normal' && format('py{0}', matrix.python) || matrix.tox }}
+      - name: Set tox env name
+        id: tox_env
+        run: |
+            if [ "${{ matrix.tox }}" = "normal" ]; then
+            echo "name=py$(echo '${{ matrix.python }}' | tr -d '.')" >> $GITHUB_OUTPUT
+            else
+            echo "name=${{ matrix.tox }}" >> $GITHUB_OUTPUT
+            fi
+      - run: uv run --locked tox run -e ${{ steps.tox_env.outputs.name }}
   not_tests:
     name: ${{ matrix.tox }}
     runs-on: ubuntu-latest
@@ -88,16 +103,19 @@ jobs:
       matrix:
         tox: ['docs', 'typing', 'style']
     steps:
-      - uses: actions/checkout@692973e3d937129bcbf40652eb9f2f61becf3332 # v4.1.7
-      - uses: actions/setup-python@f677139bbe7f9c59b41e40162b753c062f5d49a3 # v5.2.0
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
-          python-version: 3.11
-          cache: pip
-          cache-dependency-path: requirements*/*.txt
+          enable-cache: true
+          prune-cache: false
+          cache-dependency-glob: |
+            **/uv.lock
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: pyproject.toml
       - name: cache mypy
-        uses: actions/cache@0c45773b623bea8c8e75f6c82b208c3cf94ea4f9 # v4.0.2
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ./.mypy_cache
           key: mypy|${{ hashFiles('pyproject.toml') }}
-      - run: pip install tox
-      - run: tox run -e ${{ matrix.tox }}
+      - run: uv run --locked tox run -e ${{ matrix.tox }}

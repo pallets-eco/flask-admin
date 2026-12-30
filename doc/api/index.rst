@@ -5,6 +5,7 @@ API
    :maxdepth: 2
 
    mod_base
+   mod_theme
    mod_helpers
    mod_model
    mod_form
@@ -18,6 +19,7 @@ API
    mod_contrib_sqla_fields
    mod_contrib_peewee
    mod_contrib_pymongo
+   mod_contrib_mongoengine
    mod_contrib_fileadmin
 
    mod_model_template

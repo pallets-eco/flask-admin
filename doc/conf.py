@@ -12,6 +12,7 @@
 
 import os
 import sys
+from datetime import datetime
 
 # If extensions (or modules to document with autodoc) are in another directory,
 # add these directories to sys.path here. If the directory is relative to the
@@ -48,7 +49,7 @@ master_doc = "index"
 
 # General information about the project.
 project = "flask-admin"
-copyright = "2012-2024, Flask-Admin Team"
+copyright = f"2012-{datetime.now().year}, Flask-Admin Team"
 
 # The version info for the project you're documenting, acts as replacement for
 # |version| and |release|, also used in various other places throughout the
@@ -93,6 +94,11 @@ add_module_names = False
 
 # A list of ignored prefixes for module index sorting.
 # modindex_common_prefix = []
+
+
+# -- sphinx.ext.autodoc Configuration ------------------------------------------
+
+autoclass_content = "both"
 
 
 # -- Options for HTML output ---------------------------------------------------

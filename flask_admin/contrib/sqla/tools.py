@@ -1,25 +1,39 @@
+from __future__ import annotations
+
 import types
+import typing as t
 
 from sqlalchemy import and_
 from sqlalchemy import inspect
 from sqlalchemy import or_
 from sqlalchemy import tuple_
 from sqlalchemy.ext.hybrid import hybrid_property
+from sqlalchemy.orm.attributes import InstrumentedAttribute
 from sqlalchemy.orm.clsregistry import _class_resolver
+from sqlalchemy.orm.properties import ColumnProperty
+from sqlalchemy.sql.schema import Table
+
+from flask_admin._types import T_COL_NO_STR
+from flask_admin._types import T_COLUMN
+from flask_admin._types import T_INSTRUMENTED_ATTRIBUTE
+from flask_admin._types import T_ORM_MODEL
+from flask_admin._types import T_SQLALCHEMY_COLUMN
+from flask_admin._types import T_SQLALCHEMY_MODEL
+from flask_admin._types import T_SQLALCHEMY_TABLE
 
 try:
     # SQLAlchemy 2.0
-    from sqlalchemy.ext.associationproxy import (  # type: ignore[attr-defined]
-        AssociationProxyExtensionType,
-    )
+    from sqlalchemy.ext.associationproxy import AssociationProxyExtensionType
 
     ASSOCIATION_PROXY = AssociationProxyExtensionType.ASSOCIATION_PROXY
 except ImportError:
-    from sqlalchemy.ext.associationproxy import ASSOCIATION_PROXY
+    from sqlalchemy.ext.associationproxy import (  # type: ignore[attr-defined, no-redef]
+        ASSOCIATION_PROXY,
+    )
 
+from sqlalchemy import Column
 from sqlalchemy.exc import DBAPIError
-from sqlalchemy.orm.attributes import InstrumentedAttribute
-from sqlalchemy.sql.operators import eq  # type: ignore[attr-defined]
+from sqlalchemy.sql.operators import eq
 
 from flask_admin._compat import filter_list
 from flask_admin._compat import string_types
@@ -28,7 +42,7 @@ from flask_admin.tools import iterdecode  # noqa: F401
 from flask_admin.tools import iterencode  # noqa: F401
 
 
-def parse_like_term(term):
+def parse_like_term(term: str) -> str:
     if term.startswith("^"):
         stmt = f"{term[1:]}%"
     elif term.startswith("="):
@@ -39,7 +53,9 @@ def parse_like_term(term):
     return stmt
 
 
-def filter_foreign_columns(base_table, columns):
+def filter_foreign_columns(
+    base_table: T_SQLALCHEMY_TABLE, columns: list[T_COL_NO_STR]
+) -> list[T_COLUMN]:
     """
     Return list of columns that belong to passed table.
 
@@ -49,15 +65,17 @@ def filter_foreign_columns(base_table, columns):
     return filter_list(lambda c: c.table == base_table, columns)
 
 
-def get_primary_key(model):
+def get_primary_key(
+    model: type[T_ORM_MODEL],
+) -> tuple[t.Any, ...] | t.Any:
     """
     Return primary key name from a model. If the primary key consists of multiple
     columns, return the corresponding tuple
 
     :param model:
-        Model class
+        Model instance
     """
-    mapper = model._sa_class_manager.mapper
+    mapper = model._sa_class_manager.mapper  # type: ignore[union-attr]
     pks = [mapper.get_property_by_column(c).key for c in mapper.primary_key]
     if len(pks) == 1:
         return pks[0]
@@ -67,7 +85,7 @@ def get_primary_key(model):
         return None
 
 
-def has_multiple_pks(model):
+def has_multiple_pks(model: type[T_SQLALCHEMY_MODEL]) -> bool:
     """
     Return True, if the model has more than one primary key
     """
@@ -77,7 +95,9 @@ def has_multiple_pks(model):
     return len(model._sa_class_manager.mapper.primary_key) > 1
 
 
-def tuple_operator_in(model_pk, ids):
+def tuple_operator_in(
+    model_pk: t.Sequence[t.Any], ids: tuple[tuple[t.Any, ...], ...]
+) -> t.Any:
     """The tuple_ Operator only works on certain engines like MySQL or Postgresql. It
     does not work with sqlite.
 
@@ -95,7 +115,7 @@ def tuple_operator_in(model_pk, ids):
 
     The returning operator can be used within a filter(), as it is just an or_ operator
     """
-    ands = []
+    ands: list[t.Any] = []
     for id in ids:
         k = []
         for i in range(len(model_pk)):
@@ -107,7 +127,9 @@ def tuple_operator_in(model_pk, ids):
         return None
 
 
-def get_query_for_ids(modelquery, model, ids):
+def get_query_for_ids(
+    modelquery: t.Any, model: type[T_SQLALCHEMY_MODEL], ids: tuple[str, ...]
+) -> t.Any:
     """
     Return a query object filtered by primary key values passed in `ids` argument.
 
@@ -127,15 +149,25 @@ def get_query_for_ids(modelquery, model, ids):
             # operator really works
             query.all()
         except DBAPIError:
-            query = modelquery.filter(tuple_operator_in(model_pk, decoded_ids))
+            query = modelquery.filter(
+                tuple_operator_in(
+                    model_pk,
+                    decoded_ids,  # type: ignore[arg-type]
+                )
+            )
     else:
-        model_pk = getattr(model, get_primary_key(model))
+        model_pk = getattr(
+            model,
+            get_primary_key(model),  # type: ignore[arg-type]
+        )
         query = modelquery.filter(model_pk.in_(ids))
 
     return query
 
 
-def get_columns_for_field(field):
+def get_columns_for_field(
+    field: T_INSTRUMENTED_ATTRIBUTE | ColumnProperty[t.Any] | Column[str],
+) -> list[T_SQLALCHEMY_COLUMN]:
     if (
         not field
         or not hasattr(field, "property")
@@ -147,14 +179,18 @@ def get_columns_for_field(field):
     return field.property.columns
 
 
-def need_join(model, table):
+def need_join(model: type[T_SQLALCHEMY_MODEL], table: Table) -> bool:
     """
     Check if join to a table is necessary.
     """
-    return table not in model._sa_class_manager.mapper.tables
+    return table not in model._sa_class_manager.mapper.tables  # type: ignore[union-attr]
 
 
-def get_field_with_path(model, name, return_remote_proxy_attr=True):
+def get_field_with_path(
+    model: type[T_SQLALCHEMY_MODEL],
+    name: str | T_INSTRUMENTED_ATTRIBUTE | ColumnProperty[t.Any] | Column[str],
+    return_remote_proxy_attr: bool = True,
+) -> tuple[t.Any, list[t.Any]]:
     """
     Resolve property by name and figure out its join path.
 
@@ -207,7 +243,9 @@ def get_field_with_path(model, name, return_remote_proxy_attr=True):
 
 
 # copied from sqlalchemy-utils
-def get_hybrid_properties(model):
+def get_hybrid_properties(
+    model: type[T_SQLALCHEMY_MODEL],
+) -> dict[str, hybrid_property[t.Any]]:
     return dict(
         (key, prop)
         for key, prop in inspect(model).all_orm_descriptors.items()
@@ -215,7 +253,7 @@ def get_hybrid_properties(model):
     )
 
 
-def is_hybrid_property(model, attr_name):
+def is_hybrid_property(model: type[T_SQLALCHEMY_MODEL], attr_name: str) -> bool:
     if isinstance(attr_name, string_types):
         names = attr_name.split(".")
         last_model = model
@@ -227,8 +265,8 @@ def is_hybrid_property(model, attr_name):
             if isinstance(last_model, string_types):
                 last_model = attr.property._clsregistry_resolve_name(last_model)()
             elif isinstance(last_model, _class_resolver):
-                last_model = model._decl_class_registry[last_model.arg]
-            elif isinstance(last_model, (types.FunctionType, types.MethodType)):
+                last_model = model._decl_class_registry[last_model.arg]  # type: ignore[union-attr]
+            elif isinstance(last_model, types.FunctionType | types.MethodType):
                 last_model = last_model()
         last_name = names[-1]
         return last_name in get_hybrid_properties(last_model)
@@ -236,11 +274,13 @@ def is_hybrid_property(model, attr_name):
         return attr_name.name in get_hybrid_properties(model)
 
 
-def is_relationship(attr):
+def is_relationship(attr: T_INSTRUMENTED_ATTRIBUTE) -> bool:
     return hasattr(attr, "property") and hasattr(attr.property, "direction")
 
 
-def is_association_proxy(attr):
+def is_association_proxy(
+    attr: ColumnProperty[t.Any] | T_INSTRUMENTED_ATTRIBUTE | Column[str],
+) -> bool:
     if hasattr(attr, "parent"):
-        attr = attr.parent
+        attr = attr.parent  # type: ignore[assignment]
     return hasattr(attr, "extension_type") and attr.extension_type == ASSOCIATION_PROXY

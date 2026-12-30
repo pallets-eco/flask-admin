@@ -1,9 +1,12 @@
 import logging
+import typing as t
+from typing import TypeGuard
 
 import pymongo
 from bson import ObjectId
 from bson.errors import InvalidId
 from flask import flash
+from wtforms.form import Form
 
 from flask_admin._compat import string_types
 from flask_admin.actions import action
@@ -13,6 +16,10 @@ from flask_admin.babel import ngettext
 from flask_admin.helpers import get_form_data
 from flask_admin.model import BaseModelView
 
+from ..._types import T_FILTER
+from ...model.filters import BaseFilter
+from ._types import T_PYMONGO_COLLECTION
+from ._types import T_PYMONGO_CURSOR
 from .filters import BasePyMongoFilter
 from .tools import parse_like_term
 
@@ -25,7 +32,7 @@ class ModelView(BaseModelView):
     MongoEngine model scaffolding.
     """
 
-    column_filters = None
+    column_filters: t.Collection[str | BasePyMongoFilter] | None = None
     """
         Collection of the column filters.
 
@@ -66,15 +73,15 @@ class ModelView(BaseModelView):
 
     def __init__(
         self,
-        coll,
-        name=None,
-        category=None,
-        endpoint=None,
-        url=None,
-        menu_class_name=None,
-        menu_icon_type=None,
-        menu_icon_value=None,
-    ):
+        coll: T_PYMONGO_COLLECTION,
+        name: str | None = None,
+        category: str | None = None,
+        endpoint: str | None = None,
+        url: str | None = None,
+        menu_class_name: str | None = None,
+        menu_icon_type: str | None = None,
+        menu_icon_value: str | None = None,
+    ) -> None:
         """
         Constructor
 
@@ -101,7 +108,7 @@ class ModelView(BaseModelView):
         :param menu_icon_value:
             Icon glyph name or URL, depending on `menu_icon_type` setting
         """
-        self._search_fields = []
+        self._search_fields: list[str] = []
 
         if name is None:
             name = self._prettify_name(coll.name)
@@ -110,7 +117,7 @@ class ModelView(BaseModelView):
             endpoint = (f"{coll.name}view").lower()
 
         super().__init__(
-            None,
+            None,  # type: ignore[arg-type]
             name,
             category,
             endpoint,
@@ -122,10 +129,10 @@ class ModelView(BaseModelView):
 
         self.coll = coll
 
-    def scaffold_pk(self):
+    def scaffold_pk(self) -> str:
         return "_id"
 
-    def get_pk_value(self, model):
+    def get_pk_value(self, model: t.Any) -> t.Any | tuple[str, ...]:
         """
         Return primary key value from the model instance
 
@@ -134,19 +141,19 @@ class ModelView(BaseModelView):
         """
         return model.get("_id")
 
-    def scaffold_list_columns(self):
+    def scaffold_list_columns(self) -> list[str]:
         """
         Scaffold list columns
         """
         raise NotImplementedError()
 
-    def scaffold_sortable_columns(self):
+    def scaffold_sortable_columns(self) -> t.Any:
         """
         Return sortable columns dictionary (name, field)
         """
         return []
 
-    def init_search(self):
+    def init_search(self) -> bool:
         """
         Init search
         """
@@ -161,7 +168,7 @@ class ModelView(BaseModelView):
 
         return bool(self._search_fields)
 
-    def scaffold_filters(self, attr):
+    def scaffold_filters(self, attr: t.Any) -> t.Any:
         """
         Return filter object(s) for the field
 
@@ -170,7 +177,7 @@ class ModelView(BaseModelView):
         """
         raise NotImplementedError()
 
-    def is_valid_filter(self, filter):
+    def is_valid_filter(self, filter: BaseFilter | t.Any) -> TypeGuard[BaseFilter]:
         """
         Validate if it is valid MongoEngine filter
 
@@ -179,19 +186,19 @@ class ModelView(BaseModelView):
         """
         return isinstance(filter, BasePyMongoFilter)
 
-    def scaffold_form(self):
+    def scaffold_form(self) -> t.Any:
         raise NotImplementedError()
 
-    def _get_field_value(self, model, name):
+    def _get_field_value(self, model: t.Any, name: str) -> t.Any:  # type: ignore[override]
         """
         Get unformatted field value from the model
         """
         return model.get(name)
 
-    def _search(self, query, search_term):
+    def _search(self, query: dict[str, t.Any], search_term: str) -> dict[str, t.Any]:
         values = search_term.split(" ")
 
-        queries = []
+        queries: list[dict[str, t.Any]] = []
 
         # Construct inner querie
         for value in values:
@@ -224,16 +231,19 @@ class ModelView(BaseModelView):
 
         return query
 
-    def get_list(
+    def get_query(self) -> dict[str, t.Any]:
+        return {}
+
+    def get_list(  # type: ignore[override]
         self,
-        page,
-        sort_column,
-        sort_desc,
-        search,
-        filters,
-        execute=True,
-        page_size=None,
-    ):
+        page: int | None,
+        sort_column: str | None,
+        sort_desc: bool,
+        search: str | None,
+        filters: t.Sequence[T_FILTER] | None,
+        execute: bool = True,
+        page_size: int | None = None,
+    ) -> tuple[int | None, list[t.Any] | T_PYMONGO_CURSOR]:
         """
         Get list of objects from MongoEngine
 
@@ -254,19 +264,19 @@ class ModelView(BaseModelView):
             overriden to change the page_size limit. Removing the page_size
             limit requires setting page_size to 0 or False.
         """
-        query = {}
+        query = self.get_query()
 
         # Filters
         if self._filters:
-            data = []
+            data: list[str] | str = []
 
-            for flt, _flt_name, value in filters:
+            for flt, _flt_name, value in filters:  # type: ignore[union-attr]
                 f = self._filters[flt]
                 data = f.apply(data, f.clean(value))
 
             if data:
                 if len(data) == 1:
-                    query = data[0]
+                    query = data[0]  # type: ignore[assignment]
                 else:
                     query["$and"] = data
 
@@ -305,17 +315,19 @@ class ModelView(BaseModelView):
         results = self.coll.find(query, sort=sort_by, skip=skip, limit=page_size)
 
         if execute:
-            results = list(results)
+            return count, list(results)
 
         return count, results
 
-    def _get_valid_id(self, id):
+    def _get_valid_id(
+        self, id: str | ObjectId | bytes | None
+    ) -> ObjectId | str | bytes | None:
         try:
             return ObjectId(id)
         except InvalidId:
             return id
 
-    def get_one(self, id):
+    def get_one(self, id: t.Any) -> t.Any:
         """
         Return single model instance by ID
 
@@ -324,13 +336,13 @@ class ModelView(BaseModelView):
         """
         return self.coll.find_one({"_id": self._get_valid_id(id)})
 
-    def edit_form(self, obj):
+    def edit_form(self, obj: t.Any) -> Form:  # type: ignore[override]
         """
         Create edit form from the MongoDB document
         """
         return self._edit_form_class(get_form_data(), **obj)
 
-    def create_model(self, form):
+    def create_model(self, form: Form) -> bool | t.Any:
         """
         Create model helper
 
@@ -350,7 +362,7 @@ class ModelView(BaseModelView):
 
         return model
 
-    def update_model(self, form, model):
+    def update_model(self, form: Form, model: t.Any) -> bool:
         """
         Update model helper
 
@@ -374,7 +386,7 @@ class ModelView(BaseModelView):
 
         return True
 
-    def delete_model(self, model):
+    def delete_model(self, model: t.Any) -> bool:
         """
         Delete model helper
 
@@ -399,7 +411,7 @@ class ModelView(BaseModelView):
         return True
 
     # Default model actions
-    def is_action_allowed(self, name):
+    def is_action_allowed(self, name: str) -> bool:
         # Check delete action permission
         if name == "delete" and not self.can_delete:
             return False
@@ -411,7 +423,7 @@ class ModelView(BaseModelView):
         lazy_gettext("Delete"),
         lazy_gettext("Are you sure you want to delete selected records?"),
     )
-    def action_delete(self, ids):
+    def action_delete(self, ids: t.Iterable[t.Any]) -> None:
         try:
             count = 0
 

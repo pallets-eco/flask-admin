@@ -1,11 +1,8 @@
 import inspect
 import logging
+import typing as t
 import warnings
 from typing import cast as t_cast
-from typing import Dict
-from typing import List
-from typing import Optional
-from typing import Tuple
 
 from flask import current_app
 from flask import flash
@@ -20,8 +17,11 @@ from sqlalchemy.orm import joinedload
 from sqlalchemy.orm.attributes import InstrumentedAttribute
 from sqlalchemy.orm.base import instance_state
 from sqlalchemy.orm.base import manager_of_class
-from sqlalchemy.sql.expression import cast
+from sqlalchemy.sql.elements import BinaryExpression
+from sqlalchemy.sql.elements import ColumnElement
+from sqlalchemy.sql.expression import cast as sql_cast
 from sqlalchemy.sql.expression import desc
+from wtforms import Form
 
 from flask_admin._backwards import ObsoleteAttr
 from flask_admin._compat import string_types
@@ -37,7 +37,23 @@ from flask_admin.contrib.sqla.tools import is_relationship
 from flask_admin.model import BaseModelView
 from flask_admin.model.form import create_editable_list_form
 
+from ..._types import T_COLUMN
+from ..._types import T_COLUMN_LIST
+from ..._types import T_COLUMN_TYPE_FORMATTERS
+from ..._types import T_FIELD_ARGS_VALIDATORS_FILES
+from ..._types import T_FILTER
+from ..._types import T_INSTRUMENTED_ATTRIBUTE
+from ..._types import T_SQLALCHEMY_COLUMN
+from ..._types import T_SQLALCHEMY_INLINE_MODELS
+from ..._types import T_SQLALCHEMY_MODEL
+from ..._types import T_WIDGET
+from ._compat import _get_deprecated_session
+from ._compat import _warn_session_deprecation
+from ._types import T_SESSION_OR_DB
+from ._types import T_SQLALCHEMY_QUERY
 from .ajax import create_ajax_loader
+from .ajax import QueryAjaxModelLoader
+from .filters import BaseSQLAFilter
 from .typefmt import DEFAULT_FORMATTERS
 
 # Set up logger
@@ -54,8 +70,8 @@ class ModelView(BaseModelView):
         admin.add_view(ModelView(User, db.session))
     """
 
-    column_auto_select_related = ObsoleteAttr(
-        "column_auto_select_related", "auto_select_related", True
+    column_auto_select_related: bool = t_cast(
+        bool, ObsoleteAttr("column_auto_select_related", "auto_select_related", True)
     )
     """
         Enable automatic detection of displayed foreign keys in this view
@@ -67,11 +83,12 @@ class ModelView(BaseModelView):
         will still make separate database call.
     """
 
-    column_select_related_list = ObsoleteAttr(
-        "column_select_related", "list_select_related", None
+    column_select_related_list: t.Sequence[str] | None = t_cast(
+        t.Sequence[str] | None,
+        ObsoleteAttr("column_select_related", "list_select_related", None),
     )
     """
-        List of parameters for SQLAlchemy `subqueryload`. Overrides
+        List of parameters for SQLAlchemy `joinedload`. Overrides
         `column_auto_select_related` property.
 
         For example::
@@ -84,18 +101,21 @@ class ModelView(BaseModelView):
             class PostAdmin(ModelView):
                 column_select_related_list = (Post.user, Post.city)
 
-        Please refer to the `subqueryload` on list of possible values.
+        Please refer to the `joinedload` on list of possible values.
     """
 
-    column_display_all_relations = ObsoleteAttr(
-        "column_display_all_relations", "list_display_all_relations", False
+    column_display_all_relations: bool | None = t_cast(
+        bool,
+        ObsoleteAttr(
+            "column_display_all_relations", "list_display_all_relations", False
+        ),
     )
     """
         Controls if list view should display all relations, not only many-to-one.
     """
 
     column_searchable_list = t_cast(
-        None,
+        t.Sequence[str] | None,
         ObsoleteAttr("column_searchable_list", "searchable_columns", None),
     )
     """
@@ -130,7 +150,7 @@ class ModelView(BaseModelView):
           used.
     """
 
-    column_filters = None
+    column_filters: t.Collection[str | BaseSQLAFilter] | None = None
     """
         Collection of the column filters.
 
@@ -173,7 +193,7 @@ class ModelView(BaseModelView):
                 ]
     """
 
-    model_form_converter = form.AdminModelConverter
+    model_form_converter: type[form.AdminModelConverter] = form.AdminModelConverter
     """
         Model form conversion class. Use this to implement custom field conversion
         logic.
@@ -188,28 +208,37 @@ class ModelView(BaseModelView):
                 model_form_converter = MyModelConverter
     """
 
-    inline_model_form_converter = form.InlineModelConverter
+    inline_model_form_converter: type[form.InlineModelConverter] = (
+        form.InlineModelConverter
+    )
     """
-        Inline model conversion class. If you need some kind of post-processing for
-        inline forms, you can customize behavior by doing something like this::
+        Inline model conversion class. Override this if you need custom
+        scaffolding logic for inline forms; for simple per-field tweaks, prefer
+        overriding ``postprocess_form`` on an ``InlineFormAdmin`` subclass and
+        passing it to ``inline_models`` (this is the hook actually invoked by
+        the converter)::
 
-            class MyInlineModelConverter(InlineModelConverter):
-                def post_process(self, form_class, info):
+            from flask_admin.contrib.sqla import ModelView
+            from flask_admin.model.form import InlineFormAdmin
+            import wtforms as wtf
+
+            class MyInlineForm(InlineFormAdmin):
+                def postprocess_form(self, form_class):
                     form_class.value = wtf.StringField('value')
                     return form_class
 
             class MyAdminView(ModelView):
-                inline_model_form_converter = MyInlineModelConverter
+                inline_models = (MyInlineForm(MyInlineModel),)
     """
 
-    filter_converter = sqla_filters.FilterConverter()
+    filter_converter: sqla_filters.FilterConverter = sqla_filters.FilterConverter()
     """
         Field to filter converter.
 
         Override this attribute to use non-default converter.
     """
 
-    fast_mass_delete = False
+    fast_mass_delete: bool = False
     """
         If set to `False` and user deletes more than one model using built in action,
         all models will be read from the database and then deleted one by one
@@ -221,7 +250,7 @@ class ModelView(BaseModelView):
         CASCADE`` for your model.
     """
 
-    inline_models = None
+    inline_models: T_SQLALCHEMY_INLINE_MODELS | None = None
     """
         Inline related-model editing for models with parent-child relations.
 
@@ -283,21 +312,9 @@ class ModelView(BaseModelView):
                 inline_models = (MyInlineModelForm(MyInlineModel),)
     """
 
-    column_type_formatters = DEFAULT_FORMATTERS  # type: ignore[assignment]
+    column_type_formatters: T_COLUMN_TYPE_FORMATTERS = DEFAULT_FORMATTERS
 
-    form_choices: Optional[Dict[str, List[Tuple[str, str]]]] = None
-    """
-        Map choices to form fields
-
-        Example::
-
-            class MyModelView(BaseModelView):
-                form_choices = {'my_form_field': [
-                    ('db_value', 'display_value'),
-                ]}
-    """
-
-    form_optional_types = (Boolean,)
+    form_optional_types: t.Sequence[type] = (Boolean,)
     """
         List of field types that should be optional if column is not nullable.
 
@@ -307,7 +324,7 @@ class ModelView(BaseModelView):
                 form_optional_types = (Boolean, Unicode)
     """
 
-    ignore_hidden = True
+    ignore_hidden: bool = True
     """
        Ignore field that starts with "_"
 
@@ -319,24 +336,27 @@ class ModelView(BaseModelView):
 
     def __init__(
         self,
-        model,
-        session,
-        name=None,
-        category=None,
-        endpoint=None,
-        url=None,
-        static_folder=None,
-        menu_class_name=None,
-        menu_icon_type=None,
-        menu_icon_value=None,
-    ):
+        model: type[T_SQLALCHEMY_MODEL],
+        session: T_SESSION_OR_DB,
+        name: str | None = None,
+        category: str | None = None,
+        endpoint: str | None = None,
+        url: str | None = None,
+        static_folder: str | None = None,
+        menu_class_name: str | None = None,
+        menu_icon_type: str | None = None,
+        menu_icon_value: str | None = None,
+    ) -> None:
         """
         Constructor.
 
         :param model:
             Model class
         :param session:
-            SQLAlchemy session
+            flask_sqlalchemy.SQLAlchemy/flask_sqlalchemy_lite.SQLAlchemy object
+            (preferred) or scoped session (deprecated).
+            When passing a SQLAlchemy object, the session will be accessed via its
+            .session attribute.
         :param name:
             View name. If not set, defaults to the model name
         :param category:
@@ -358,13 +378,15 @@ class ModelView(BaseModelView):
         :param menu_icon_value:
             Icon glyph name or URL, depending on `menu_icon_type` setting
         """
-        self.session = session
+        self.session = _warn_session_deprecation(session)
 
-        self._search_fields = None
+        self._search_fields: list[tuple[T_SQLALCHEMY_COLUMN, t.Any]] | None = None
 
-        self._filter_joins = dict()
+        self._filter_joins: dict[
+            tuple[bool, t.Any] | T_INSTRUMENTED_ATTRIBUTE | str, t.Any
+        ] = dict()
 
-        self._sortable_joins = dict()
+        self._sortable_joins: dict[T_COLUMN, list[T_INSTRUMENTED_ATTRIBUTE]] = dict()
 
         if self.form_choices is None:
             self.form_choices = {}
@@ -380,7 +402,7 @@ class ModelView(BaseModelView):
             menu_icon_type=menu_icon_type,
             menu_icon_value=menu_icon_value,
         )
-
+        self.model: type[T_SQLALCHEMY_MODEL]
         self._manager = manager_of_class(self.model)
 
         # Primary key
@@ -390,22 +412,31 @@ class ModelView(BaseModelView):
             raise Exception(f"Model {self.model.__name__} does not have primary key.")
 
         # Configuration
+        self._auto_joins: t.Iterable[t.Any]
         if not self.column_select_related_list:
             self._auto_joins = self.scaffold_auto_joins()
         else:
             self._auto_joins = self.column_select_related_list
 
     # Internal API
-    def _get_model_iterator(self, model=None):
+    def _get_model_iterator(
+        self, model: type[T_SQLALCHEMY_MODEL] | None = None
+    ) -> t.Iterable[t.Any]:
         """
         Return property iterator for the model
         """
         if model is None:
             model = self.model
 
-        return model._sa_class_manager.mapper.attrs
+        return model._sa_class_manager.mapper.attrs  # type: ignore[union-attr]
 
-    def _apply_path_joins(self, query, joins, path, inner_join=True):
+    def _apply_path_joins(
+        self,
+        query: T_SQLALCHEMY_QUERY,
+        joins: dict[tuple[bool, t.Any], t.Any],
+        path: t.Iterable[t.Any] | None,
+        inner_join: bool = True,
+    ) -> tuple[T_SQLALCHEMY_QUERY, dict[tuple[bool, t.Any], t.Any], t.Any | None]:
         """
         Apply join path to the query.
 
@@ -445,14 +476,17 @@ class ModelView(BaseModelView):
         return query, joins, last
 
     # Scaffolding
-    def scaffold_pk(self):
+    def scaffold_pk(self) -> t.Any | tuple[t.Any, ...]:
         """
         Return the primary key name(s) from a model
         If model has single primary key, will return a string and tuple otherwise
         """
         return tools.get_primary_key(self.model)
 
-    def get_pk_value(self, model):
+    def get_pk_value(
+        self,
+        model: T_SQLALCHEMY_MODEL,
+    ) -> t.Any | tuple[str, ...]:
         """
         Return the primary key value from a model object.
         If there are multiple primary keys, they're encoded into string representation.
@@ -462,7 +496,7 @@ class ModelView(BaseModelView):
         else:
             return tools.escape(getattr(model, self._primary_key))
 
-    def scaffold_list_columns(self):
+    def scaffold_list_columns(self) -> list[t.Any]:
         """
         Return a list of columns from the model.
         """
@@ -475,7 +509,8 @@ class ModelView(BaseModelView):
             elif hasattr(p, "columns"):
                 if len(p.columns) > 1:
                     filtered = tools.filter_foreign_columns(
-                        self.model.__table__, p.columns
+                        self.model.__table__,
+                        p.columns,
                     )
 
                     if len(filtered) == 0:
@@ -494,17 +529,17 @@ class ModelView(BaseModelView):
                 else:
                     column = p.columns[0]
 
-                if column.foreign_keys:
+                if column.foreign_keys:  # type: ignore[union-attr]
                     continue
 
-                if not self.column_display_pk and column.primary_key:
+                if not self.column_display_pk and column.primary_key:  # type: ignore[union-attr]
                     continue
 
                 columns.append(p.key)
 
         return columns
 
-    def scaffold_sortable_columns(self):
+    def scaffold_sortable_columns(self) -> dict[T_COLUMN, T_COLUMN]:
         """
         Return a dictionary of sortable columns.
         Key is column name, value is sort column/field.
@@ -531,7 +566,7 @@ class ModelView(BaseModelView):
 
         return columns
 
-    def get_sortable_columns(self):
+    def get_sortable_columns(self) -> dict[T_COLUMN, T_COLUMN]:
         """
         Returns a dictionary of the sortable columns. Key is a model
         field name and value is sort column (for example - attribute).
@@ -544,28 +579,31 @@ class ModelView(BaseModelView):
         if self.column_sortable_list is None:
             return self.scaffold_sortable_columns()
         else:
-            result = dict()
-
+            result: dict[T_COLUMN, T_COLUMN] = dict()
             for c in self.column_sortable_list:
                 if isinstance(c, tuple):
                     if isinstance(c[1], tuple):
-                        column, path = [], []
+                        column: list[T_COLUMN] = []
+                        path: list[T_COLUMN] = []
                         for item in c[1]:
                             column_item, path_item = tools.get_field_with_path(
                                 self.model, item
                             )
                             column.append(column_item)
-                            path.append(path_item)
+                            path.append(path_item)  # type: ignore[arg-type]
                         column_name = c[0]
                     else:
                         column, path = tools.get_field_with_path(self.model, c[1])
                         column_name = c[0]
                 else:
-                    column, path = tools.get_field_with_path(self.model, c)
+                    column, path = tools.get_field_with_path(
+                        self.model,
+                        c,  # type: ignore[arg-type]
+                    )
                     column_name = text_type(c)
 
                 if path and (hasattr(path[0], "property") or isinstance(path[0], list)):
-                    self._sortable_joins[column_name] = path
+                    self._sortable_joins[column_name] = path  # type: ignore[assignment]
                 elif path:
                     raise Exception(
                         "For sorting columns in a related table, "
@@ -576,14 +614,17 @@ class ModelView(BaseModelView):
                 else:
                     # column is in same table, use only model attribute name
                     if getattr(column, "key", None) is not None:
-                        column_name = column.key
+                        column_name = column.key  # type: ignore[attr-defined]
 
                 # column_name must match column_name used in `get_list_columns`
-                result[column_name] = column
-
+                result[column_name] = column  # type: ignore[assignment]
             return result
 
-    def get_column_names(self, only_columns, excluded_columns):
+    def get_column_names(
+        self,
+        only_columns: T_COLUMN_LIST,
+        excluded_columns: t.Sequence[str] | None,
+    ) -> list[tuple[T_COLUMN, str]]:
         """
         Returns a list of tuples with the model field name and formatted
         field name.
@@ -599,10 +640,13 @@ class ModelView(BaseModelView):
         if excluded_columns:
             only_columns = [c for c in only_columns if c not in excluded_columns]
 
-        formatted_columns = []
+        formatted_columns: list[tuple[T_COLUMN, str]] = []
         for c in only_columns:
             try:
-                column, path = tools.get_field_with_path(self.model, c)
+                column, path = tools.get_field_with_path(
+                    self.model,
+                    c,  # type: ignore[arg-type]
+                )
 
                 if path:
                     # column is a relation (InstrumentedAttribute), use full path
@@ -626,7 +670,7 @@ class ModelView(BaseModelView):
 
         return formatted_columns
 
-    def init_search(self):
+    def init_search(self) -> bool:
         """
         Initialize search. Returns `True` if search is supported for this
         view.
@@ -638,7 +682,10 @@ class ModelView(BaseModelView):
             self._search_fields = []
 
             for name in self.column_searchable_list:
-                attr, joins = tools.get_field_with_path(self.model, name)
+                attr, joins = tools.get_field_with_path(
+                    self.model,
+                    name,
+                )
 
                 if not attr:
                     raise Exception(f"Failed to find field for search field: {name}")
@@ -654,7 +701,7 @@ class ModelView(BaseModelView):
 
         return bool(self.column_searchable_list)
 
-    def search_placeholder(self):
+    def search_placeholder(self) -> str | None:
         """
         Return search placeholder.
 
@@ -669,7 +716,7 @@ class ModelView(BaseModelView):
         if not self.column_searchable_list:
             return None
 
-        placeholders = []
+        placeholders: list[str] = []
 
         for searchable in self.column_searchable_list:
             if isinstance(searchable, InstrumentedAttribute):
@@ -681,7 +728,9 @@ class ModelView(BaseModelView):
 
         return ", ".join(placeholders)
 
-    def scaffold_filters(self, name):
+    def scaffold_filters(  # type: ignore[override]
+        self, name: t.Any
+    ) -> list[BaseSQLAFilter] | None:
         """
         Return list of enabled filters
         """
@@ -693,7 +742,7 @@ class ModelView(BaseModelView):
 
         # Figure out filters for related column
         if is_relationship(attr):
-            filters = []
+            filters: list[BaseSQLAFilter] = []
 
             for p in self._get_model_iterator(attr.property.mapper.class_):
                 if hasattr(p, "columns"):
@@ -723,7 +772,10 @@ class ModelView(BaseModelView):
 
             return filters
         else:
-            is_hybrid_property = tools.is_hybrid_property(self.model, name)
+            is_hybrid_property = tools.is_hybrid_property(
+                self.model,
+                name,
+            )
             if is_hybrid_property:
                 column = attr
                 if isinstance(name, string_types):
@@ -777,7 +829,7 @@ class ModelView(BaseModelView):
                 type_name,
                 column,
                 visible_name,
-                options=self.column_choices.get(name),
+                options=self.column_choices.get(name),  # type: ignore[union-attr]
             )
 
             key_name = column
@@ -786,29 +838,40 @@ class ModelView(BaseModelView):
             # target column to replace previous)
             if joined_column_name:
                 key_name = f"{joined_column_name}.{column}"
-                for f in flt:
+                for f in flt:  # type: ignore[union-attr]
                     f.key_name = key_name
 
             if joins:
                 self._filter_joins[key_name] = joins
-            elif not is_hybrid_property and tools.need_join(self.model, column.table):
+            elif not is_hybrid_property and tools.need_join(
+                self.model,
+                column.table,
+            ):
                 self._filter_joins[key_name] = [column.table]
 
             return flt
 
-    def handle_filter(self, filter):
+    def handle_filter(self, filter: t.Any) -> t.Any:
         if isinstance(filter, sqla_filters.BaseSQLAFilter):
+            filter.bind(self.model)
             column = filter.column
 
+            if filter._joins:
+                if filter.key_name is None:
+                    raise RuntimeError(
+                        "Filter has joins recorded but no key_name; "
+                        "this indicates an internal state error."
+                    )
+                self._filter_joins[filter.key_name] = filter._joins
             # hybrid_property joins are not supported yet
-            if isinstance(column, InstrumentedAttribute) and tools.need_join(
+            elif isinstance(column, InstrumentedAttribute) and tools.need_join(
                 self.model, column.table
             ):
                 self._filter_joins[column] = [column.table]
 
         return filter
 
-    def scaffold_form(self):
+    def scaffold_form(self) -> type[Form]:
         """
         Create form from the model.
         """
@@ -821,7 +884,7 @@ class ModelView(BaseModelView):
             exclude=self.form_excluded_columns,
             field_args=self.form_args,
             ignore_hidden=self.ignore_hidden,
-            extra_fields=self.form_extra_fields,
+            extra_fields=self.form_extra_fields,  # type: ignore[arg-type]
         )
 
         if self.inline_models:
@@ -829,7 +892,11 @@ class ModelView(BaseModelView):
 
         return form_class
 
-    def scaffold_list_form(self, widget=None, validators=None):
+    def scaffold_list_form(
+        self,
+        widget: type[T_WIDGET] | None = None,
+        validators: dict[str, T_FIELD_ARGS_VALIDATORS_FILES] | None = None,
+    ) -> type[Form]:
         """
         Create form for the `index_view` using only the columns from
         `self.column_editable_list`.
@@ -851,7 +918,7 @@ class ModelView(BaseModelView):
 
         return create_editable_list_form(self.form_base_class, form_class, widget)
 
-    def scaffold_inline_form_models(self, form_class):
+    def scaffold_inline_form_models(self, form_class: type[Form]) -> type[Form]:
         """
         Contribute inline models to the form
 
@@ -862,18 +929,22 @@ class ModelView(BaseModelView):
             self.session, self, self.model_form_converter
         )
 
-        for m in self.inline_models:
+        for m in self.inline_models:  # type: ignore[union-attr]
             if not hasattr(m, "inline_converter"):
-                form_class = default_converter.contribute(self.model, form_class, m)
+                form_class = default_converter.contribute(
+                    self.model,
+                    form_class,
+                    m,  # type: ignore[arg-type]
+                )
                 continue
 
-            custom_converter = m.inline_converter(
+            custom_converter = m.inline_converter(  # type: ignore[union-attr]
                 self.session, self, self.model_form_converter
             )
             form_class = custom_converter.contribute(self.model, form_class, m)
         return form_class
 
-    def scaffold_auto_joins(self):
+    def scaffold_auto_joins(self) -> list[t.Any]:
         """
         Return a list of joined tables by going through the
         displayed columns.
@@ -902,16 +973,18 @@ class ModelView(BaseModelView):
 
         for prop, _name in self._list_columns:
             if prop in relations:
-                joined.append(getattr(self.model, prop))
+                joined.append(getattr(self.model, prop))  # type: ignore[arg-type]
 
         return joined
 
     # AJAX foreignkey support
-    def _create_ajax_loader(self, name, options):
+    def _create_ajax_loader(
+        self, name: str, options: dict[str, t.Any]
+    ) -> QueryAjaxModelLoader:
         return create_ajax_loader(self.model, self.session, name, name, options)
 
     # Database-related API
-    def get_query(self):
+    def get_query(self) -> T_SQLALCHEMY_QUERY:
         """
         Return a query for the model type.
 
@@ -930,9 +1003,10 @@ class ModelView(BaseModelView):
         for displaying the correct item count in the list view, and `get_one`, which is
         used when retrieving records for the edit view.
         """
-        return self.session.query(self.model)
+        session = _get_deprecated_session(self.session)
+        return session.query(self.model)
 
-    def get_count_query(self):
+    def get_count_query(self) -> T_SQLALCHEMY_QUERY:
         """
         Return a the count query for the model type
 
@@ -941,9 +1015,17 @@ class ModelView(BaseModelView):
 
         See commit ``#45a2723`` for details.
         """
-        return self.session.query(func.count("*")).select_from(self.model)
+        session = _get_deprecated_session(self.session)
+        return session.query(func.count("*")).select_from(self.model)
 
-    def _order_by(self, query, joins, sort_joins, sort_field, sort_desc):
+    def _order_by(
+        self,
+        query: T_SQLALCHEMY_QUERY,
+        joins: dict[tuple[bool, t.Any], t.Any],
+        sort_joins: list[T_INSTRUMENTED_ATTRIBUTE],
+        sort_field: T_INSTRUMENTED_ATTRIBUTE | None,
+        sort_desc: bool,
+    ) -> tuple[T_SQLALCHEMY_QUERY, dict[tuple[bool, t.Any], t.Any]]:
         """
         Apply order_by to the query
 
@@ -967,26 +1049,48 @@ class ModelView(BaseModelView):
             column = sort_field if alias is None else getattr(alias, sort_field.key)
 
             if sort_desc:
-                query = query.order_by(desc(column))
+                desc_clause = desc(column)
+                if isinstance(desc_clause, ColumnElement):
+                    query = query.order_by(desc_clause)
+                else:
+                    query = query.order_by(*desc_clause.clauses)
             else:
                 query = query.order_by(column)
 
         return query, joins
 
-    def _get_default_order(self):
+    def _get_default_order(  # type: ignore[override]
+        self,
+    ) -> t.Generator[tuple[t.Any | None, list[t.Any], bool], None, None]:
         order = super()._get_default_order()
         for field, direction in order or []:
-            attr, joins = tools.get_field_with_path(self.model, field)
+            attr, joins = tools.get_field_with_path(
+                self.model,
+                field,
+            )
             yield attr, joins, direction
 
-    def _apply_sorting(self, query, joins, sort_column, sort_desc):
+    def _apply_sorting(
+        self,
+        query: T_SQLALCHEMY_QUERY,
+        joins: dict[tuple[bool, t.Any], t.Any],
+        sort_column: T_COLUMN | None,
+        sort_desc: bool,
+    ) -> tuple[T_SQLALCHEMY_QUERY, dict[tuple[bool, t.Any], t.Any]]:
         if sort_column is not None:
             if sort_column in self._sortable_columns:
-                sort_field = self._sortable_columns[sort_column]
-                sort_joins = self._sortable_joins.get(sort_column)
+                sort_field = t.cast(
+                    T_INSTRUMENTED_ATTRIBUTE, self._sortable_columns[sort_column]
+                )
+                sort_joins = t.cast(
+                    list[T_INSTRUMENTED_ATTRIBUTE],
+                    self._sortable_joins.get(sort_column),
+                )
 
                 if isinstance(sort_field, list):
-                    for field_item, join_item in zip(sort_field, sort_joins):
+                    for field_item, join_item in zip(
+                        sort_field, sort_joins, strict=False
+                    ):
                         query, joins = self._order_by(
                             query, joins, join_item, field_item, sort_desc
                         )
@@ -996,14 +1100,26 @@ class ModelView(BaseModelView):
                     )
         else:
             order = self._get_default_order()
-            for sort_field, sort_joins, sort_desc in order:
+            for sort_field, sort_joins, sort_desc in order:  # type: ignore[assignment]
                 query, joins = self._order_by(
                     query, joins, sort_joins, sort_field, sort_desc
                 )
 
         return query, joins
 
-    def _apply_search(self, query, count_query, joins, count_joins, search):
+    def _apply_search(
+        self,
+        query: T_SQLALCHEMY_QUERY,
+        count_query: T_SQLALCHEMY_QUERY | None,
+        joins: dict[tuple[bool, t.Any], t.Any],
+        count_joins: dict[tuple[bool, t.Any], t.Any],
+        search: str,
+    ) -> tuple[
+        T_SQLALCHEMY_QUERY,
+        T_SQLALCHEMY_QUERY | None,
+        dict[tuple[bool, t.Any], t.Any],
+        dict[tuple[bool, t.Any], t.Any],
+    ]:
         """
         Apply search to a query.
         """
@@ -1015,10 +1131,10 @@ class ModelView(BaseModelView):
 
             stmt = tools.parse_like_term(term)
 
-            filter_stmt = []
-            count_filter_stmt = []
+            filter_stmt: list[BinaryExpression[bool]] = []
+            count_filter_stmt: list[BinaryExpression[t.Any]] = []
 
-            for field, path in self._search_fields:
+            for field, path in self._search_fields:  # type: ignore[union-attr]
                 query, joins, alias = self._apply_path_joins(
                     query, joins, path, inner_join=False
                 )
@@ -1031,7 +1147,7 @@ class ModelView(BaseModelView):
                     )
 
                 column = field if alias is None else getattr(alias, field.key)
-                filter_stmt.append(cast(column, Unicode).ilike(stmt))
+                filter_stmt.append(sql_cast(column, Unicode).ilike(stmt))
 
                 if count_filter_stmt is not None:
                     column = (
@@ -1039,7 +1155,7 @@ class ModelView(BaseModelView):
                         if count_alias is None
                         else getattr(count_alias, field.key)
                     )
-                    count_filter_stmt.append(cast(column, Unicode).ilike(stmt))
+                    count_filter_stmt.append(sql_cast(column, Unicode).ilike(stmt))
 
             query = query.filter(or_(*filter_stmt))
 
@@ -1048,9 +1164,21 @@ class ModelView(BaseModelView):
 
         return query, count_query, joins, count_joins
 
-    def _apply_filters(self, query, count_query, joins, count_joins, filters):
+    def _apply_filters(
+        self,
+        query: T_SQLALCHEMY_QUERY,
+        count_query: T_SQLALCHEMY_QUERY | None,
+        joins: dict[tuple[bool, t.Any], t.Any],
+        count_joins: dict[tuple[bool, t.Any], t.Any],
+        filters: t.Sequence[T_FILTER],
+    ) -> tuple[
+        T_SQLALCHEMY_QUERY,
+        T_SQLALCHEMY_QUERY | None,
+        dict[tuple[bool, t.Any], t.Any],
+        dict[tuple[bool, t.Any], t.Any],
+    ]:
         for idx, _flt_name, value in filters:
-            flt = self._filters[idx]
+            flt = self._filters[idx]  # type: ignore[index]
 
             alias = None
             count_alias = None
@@ -1059,7 +1187,7 @@ class ModelView(BaseModelView):
             if isinstance(flt, sqla_filters.BaseSQLAFilter):
                 # If no key_name is specified, use filter column as filter key
                 filter_key = flt.key_name or flt.column
-                path = self._filter_joins.get(filter_key, [])
+                path = self._filter_joins.get(filter_key, [])  # type: ignore[arg-type]
 
                 query, joins, alias = self._apply_path_joins(
                     query, joins, path, inner_join=False
@@ -1074,7 +1202,7 @@ class ModelView(BaseModelView):
             clean_value = flt.clean(value)
 
             try:
-                query = flt.apply(query, clean_value, alias)
+                query = flt.apply(query, clean_value, alias)  # type: ignore[call-arg]
             except TypeError:
                 spec = inspect.getfullargspec(flt.apply)
 
@@ -1091,13 +1219,20 @@ class ModelView(BaseModelView):
 
             if count_query is not None:
                 try:
-                    count_query = flt.apply(count_query, clean_value, count_alias)
+                    count_query = flt.apply(  # type: ignore[call-arg]
+                        count_query, clean_value, count_alias
+                    )
                 except TypeError:
                     count_query = flt.apply(count_query, clean_value)
 
         return query, count_query, joins, count_joins
 
-    def _apply_pagination(self, query, page, page_size):
+    def _apply_pagination(
+        self,
+        query: T_SQLALCHEMY_QUERY,
+        page: int | None,
+        page_size: int | None,
+    ) -> T_SQLALCHEMY_QUERY:
         if page_size is None:
             page_size = self.page_size
 
@@ -1109,16 +1244,16 @@ class ModelView(BaseModelView):
 
         return query
 
-    def get_list(
+    def get_list(  # type: ignore[override]
         self,
-        page,
-        sort_column,
-        sort_desc,
-        search,
-        filters,
-        execute=True,
-        page_size=None,
-    ):
+        page: int | None,
+        sort_column: T_COLUMN | None,
+        sort_desc: bool,
+        search: str | None,
+        filters: t.Sequence[T_FILTER] | None,
+        execute: bool = True,
+        page_size: int | None = None,
+    ) -> tuple[int | None, list[T_SQLALCHEMY_MODEL]]:
         """
         Return records from the database.
 
@@ -1141,8 +1276,8 @@ class ModelView(BaseModelView):
         """
 
         # Will contain join paths with optional aliased object
-        joins = {}
-        count_joins = {}
+        joins: dict[tuple[bool, t.Any], t.Any] = {}
+        count_joins: dict[tuple[bool, t.Any], t.Any] = {}
 
         query = self.get_query()
         count_query = self.get_count_query() if not self.simple_list_pager else None
@@ -1181,11 +1316,11 @@ class ModelView(BaseModelView):
 
         # Execute if needed
         if execute:
-            query = query.all()
+            query = query.all()  # type: ignore[assignment]
 
-        return count, query
+        return count, query  # type: ignore[return-value]
 
-    def get_one(self, id):
+    def get_one(self, id: t.Any) -> t.Any:
         """
         Return a single model by its id.
 
@@ -1200,10 +1335,15 @@ class ModelView(BaseModelView):
         :param id:
             Model id
         """
-        return self.session.get(self.model, tools.iterdecode(id))
+        session = _get_deprecated_session(self.session)
+
+        if isinstance(self._primary_key, tuple):
+            return session.get(self.model, tools.iterdecode(id))
+
+        return session.get(self.model, (id,))
 
     # Error handler
-    def handle_view_exception(self, exc):
+    def handle_view_exception(self, exc: Exception) -> bool:
         if isinstance(exc, IntegrityError):
             if current_app.config.get(
                 "FLASK_ADMIN_RAISE_ON_INTEGRITY_ERROR",
@@ -1219,7 +1359,7 @@ class ModelView(BaseModelView):
 
         return super().handle_view_exception(exc)
 
-    def build_new_instance(self):
+    def build_new_instance(self) -> T_SQLALCHEMY_MODEL:
         """
         Build new instance of a model. Useful to override the Flask-Admin behavior
         when the model has a custom __init__ method.
@@ -1234,20 +1374,21 @@ class ModelView(BaseModelView):
         return model
 
     # Model handlers
-    def create_model(self, form):
+    def create_model(self, form: Form) -> t.Union[bool, T_SQLALCHEMY_MODEL]:
         """
         Create model from form.
 
         :param form:
             Form instance
         """
+        session = _get_deprecated_session(self.session)
         try:
             model = self.build_new_instance()
 
             form.populate_obj(model)
-            self.session.add(model)
+            session.add(model)
             self._on_model_change(form, model, True)
-            self.session.commit()
+            session.commit()
         except Exception as ex:
             if not self.handle_view_exception(ex):
                 flash(
@@ -1256,7 +1397,7 @@ class ModelView(BaseModelView):
                 )
                 log.exception("Failed to create record.")
 
-            self.session.rollback()
+            session.rollback()
 
             return False
         else:
@@ -1264,7 +1405,7 @@ class ModelView(BaseModelView):
 
         return model
 
-    def update_model(self, form, model):
+    def update_model(self, form: Form, model: T_SQLALCHEMY_MODEL) -> bool:
         """
         Update model from form.
 
@@ -1273,10 +1414,11 @@ class ModelView(BaseModelView):
         :param model:
             Model instance
         """
+        session = _get_deprecated_session(self.session)
         try:
             form.populate_obj(model)
             self._on_model_change(form, model, False)
-            self.session.commit()
+            session.commit()
         except Exception as ex:
             if not self.handle_view_exception(ex):
                 flash(
@@ -1285,7 +1427,7 @@ class ModelView(BaseModelView):
                 )
                 log.exception("Failed to update record.")
 
-            self.session.rollback()
+            session.rollback()
 
             return False
         else:
@@ -1293,18 +1435,19 @@ class ModelView(BaseModelView):
 
         return True
 
-    def delete_model(self, model):
+    def delete_model(self, model: T_SQLALCHEMY_MODEL) -> bool:
         """
         Delete model.
 
         :param model:
             Model to delete
         """
+        session = _get_deprecated_session(self.session)
         try:
             self.on_model_delete(model)
-            self.session.flush()
-            self.session.delete(model)
-            self.session.commit()
+            session.flush()
+            session.delete(model)
+            session.commit()
         except Exception as ex:
             if not self.handle_view_exception(ex):
                 flash(
@@ -1313,7 +1456,7 @@ class ModelView(BaseModelView):
                 )
                 log.exception("Failed to delete record.")
 
-            self.session.rollback()
+            session.rollback()
 
             return False
         else:
@@ -1322,7 +1465,7 @@ class ModelView(BaseModelView):
         return True
 
     # Default model actions
-    def is_action_allowed(self, name):
+    def is_action_allowed(self, name: str) -> bool:
         # Check delete action permission
         if name == "delete" and not self.can_delete:
             return False
@@ -1334,9 +1477,13 @@ class ModelView(BaseModelView):
         lazy_gettext("Delete"),
         lazy_gettext("Are you sure you want to delete selected records?"),
     )
-    def action_delete(self, ids):
+    def action_delete(self, ids: tuple[str, ...]) -> None:
         try:
-            query = tools.get_query_for_ids(self.get_query(), self.model, ids)
+            query = tools.get_query_for_ids(
+                self.get_query(),
+                self.model,
+                ids,
+            )
 
             if self.fast_mass_delete:
                 count = query.delete(synchronize_session=False)
@@ -1347,7 +1494,8 @@ class ModelView(BaseModelView):
                     if self.delete_model(m):
                         count += 1
 
-            self.session.commit()
+            session = _get_deprecated_session(self.session)
+            session.commit()
 
             flash(
                 ngettext(

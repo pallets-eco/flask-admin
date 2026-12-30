@@ -1,26 +1,28 @@
+import os
+from collections.abc import Generator
+
 import pytest
-from flask_sqlalchemy import SQLAlchemy
+from flask import Flask
+from pytest import FixtureRequest
 
-from flask_admin import Admin
-
-
-@pytest.fixture
-def db():
-    db = SQLAlchemy()
-    yield db
+from flask_admin.tests.conftest import configure_sqla
+from flask_admin.tests.conftest import sqla_db_exts
+from flask_admin.tests.conftest import SQLAProviderProtocol
 
 
-@pytest.fixture
-def admin(app, babel, db):
-    app.config["SQLALCHEMY_DATABASE_URI"] = (
-        "postgresql://postgres:postgres@localhost/flask_admin_test"
+@pytest.fixture(params=sqla_db_exts)
+def sqla_db_ext(
+    request: FixtureRequest, app: Flask
+) -> Generator[SQLAProviderProtocol, None, None]:
+    # need postgres for spatial types
+    uri = os.getenv(
+        "SQLALCHEMY_DATABASE_URI",
+        "postgresql+psycopg2://postgres:postgres@localhost/flask_admin_test",
     )
-    app.config["SQLALCHEMY_ECHO"] = True
-    app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
-    db.init_app(app)
+    configure_sqla(app, uri, request)
 
-    app.app_context().push()
+    p = request.param()
+    p.db.init_app(app)
 
-    admin = Admin(app)
-    yield admin
+    yield p

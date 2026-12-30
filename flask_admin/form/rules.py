@@ -1,7 +1,18 @@
+import typing as t
+from collections.abc import Generator
+
+from jinja2.runtime import Context
 from markupsafe import Markup
+from wtforms import Field as WTField
+from wtforms import Form
 
 from flask_admin import helpers
 from flask_admin._compat import string_types
+from flask_admin._types import T_FORM_OPTS
+from flask_admin._types import T_INLINE_BASE_FORM_ADMIN
+from flask_admin._types import T_MODEL_VIEW
+from flask_admin._types import T_RULES_SEQUENCE
+from flask_admin._types import T_TRANSLATABLE
 
 
 class BaseRule:
@@ -9,11 +20,13 @@ class BaseRule:
     Base form rule. All form formatting rules should derive from `BaseRule`.
     """
 
-    def __init__(self):
-        self.parent = None
-        self.rule_set = None
+    def __init__(self) -> None:
+        self.parent: BaseRule | None = None
+        self.rule_set: RuleSet | None = None
 
-    def configure(self, rule_set, parent):
+    def configure(
+        self, rule_set: "RuleSet", parent: t.Optional["BaseRule"]
+    ) -> "BaseRule":
         """
         Configure rule and assign to rule set.
 
@@ -27,13 +40,18 @@ class BaseRule:
         return self
 
     @property
-    def visible_fields(self):
+    def visible_fields(self) -> list[str]:
         """
         A list of visible fields for the given rule.
         """
         return []
 
-    def __call__(self, form, form_opts=None, field_args=None):
+    def __call__(
+        self,
+        form: Form,
+        form_opts: t.Union[T_FORM_OPTS, None] = None,
+        field_args: t.Any = None,
+    ) -> str:
         """
         Render rule.
 
@@ -52,22 +70,26 @@ class NestedRule(BaseRule):
     Nested rule. Can contain child rules and render them.
     """
 
-    def __init__(self, rules=None, separator=""):
+    def __init__(
+        self,
+        rules: t.Optional[T_RULES_SEQUENCE] = None,  # ruff: noqa
+        separator: str = "",
+    ) -> None:
         """
         Constructor.
 
         :param rules:
             Child rule list
         :param separator:
-            Default separator between rules when rendering them.
+            Default HTML separator between rules when rendering them.
         """
         if rules is None:
             rules = []
         super().__init__()
-        self.rules = list(rules)
+        self.rules: list[str | Header | BaseRule] = list(rules)
         self.separator = separator
 
-    def configure(self, rule_set, parent):
+    def configure(self, rule_set: "RuleSet", parent: BaseRule | None) -> BaseRule:
         """
         Configure rule.
 
@@ -76,27 +98,32 @@ class NestedRule(BaseRule):
         :param parent:
             Parent rule (if any)
         """
-        self.rules = rule_set.configure_rules(self.rules, self)
+        self.rules = rule_set.configure_rules(self.rules, self)  # type: ignore
         return super().configure(rule_set, parent)
 
     @property
-    def visible_fields(self):
+    def visible_fields(self) -> list[str]:
         """
         Return visible fields for all child rules.
         """
         visible_fields = []
         for rule in self.rules:
-            for field in rule.visible_fields:
+            for field in rule.visible_fields:  # type:ignore[union-attr]
                 visible_fields.append(field)
         return visible_fields
 
-    def __iter__(self):
+    def __iter__(self) -> t.Iterable[t.Union[BaseRule, str, "Header"]]:
         """
         Return rules.
         """
         return self.rules
 
-    def __call__(self, form, form_opts=None, field_args=None):
+    def __call__(
+        self,
+        form: Form,
+        form_opts: t.Union[T_FORM_OPTS, None] = None,
+        field_args: t.Any = None,
+    ) -> str:
         """
         Render all children.
 
@@ -109,10 +136,16 @@ class NestedRule(BaseRule):
         """
         if field_args is None:
             field_args = {}
-        result = []
+        result: list[str] = []
 
         for r in self.rules:
-            result.append(str(r(form, form_opts, field_args)))
+            result.append(
+                str(
+                    r(  # type:ignore[operator]
+                        form, form_opts, field_args
+                    )
+                )
+            )
 
         return Markup(self.separator.join(result))
 
@@ -122,7 +155,7 @@ class Text(BaseRule):
     Render text (or HTML snippet) from string.
     """
 
-    def __init__(self, text, escape=True):
+    def __init__(self, text: str, escape: bool = True) -> None:
         """
         Constructor.
 
@@ -136,7 +169,12 @@ class Text(BaseRule):
         self.text = text
         self.escape = escape
 
-    def __call__(self, form, form_opts=None, field_args=None):
+    def __call__(
+        self,
+        form: Form,
+        form_opts: t.Union[T_FORM_OPTS, None] = None,
+        field_args: t.Any = None,
+    ) -> str:
         if field_args is None:
             field_args = {}
         if self.escape:
@@ -150,7 +188,7 @@ class HTML(Text):
     Shortcut for `Text` rule with `escape` set to `False`.
     """
 
-    def __init__(self, html):
+    def __init__(self, html: str) -> None:
         super().__init__(html, escape=False)
 
 
@@ -159,7 +197,7 @@ class Macro(BaseRule):
     Render macro by its name from current Jinja2 context.
     """
 
-    def __init__(self, macro_name, **kwargs):
+    def __init__(self, macro_name: str, **kwargs: t.Any) -> None:
         """
         Constructor.
 
@@ -173,7 +211,7 @@ class Macro(BaseRule):
         self.macro_name = macro_name
         self.default_args = kwargs
 
-    def _resolve(self, context, name):
+    def _resolve(self, context: Context, name: str) -> WTField | None:
         """
         Resolve macro in a Jinja2 context
 
@@ -188,7 +226,7 @@ class Macro(BaseRule):
             field = context.resolve(parts[0])
         except AttributeError as err:
             raise Exception(
-                "Your template is missing " '"{% set render_ctx = h.resolve_ctx() %}"'
+                'Your template is missing "{% set render_ctx = h.resolve_ctx() %}"'
             ) from err
 
         if not field:
@@ -200,9 +238,14 @@ class Macro(BaseRule):
             if not field:
                 return field
 
-        return field
+        return field  # type: ignore[return-value]
 
-    def __call__(self, form, form_opts=None, field_args=None):
+    def __call__(
+        self,
+        form: Form,
+        form_opts: t.Union[T_FORM_OPTS, None] = None,
+        field_args: t.Any = None,
+    ) -> str:
         """
         Render macro rule.
 
@@ -216,7 +259,7 @@ class Macro(BaseRule):
         if field_args is None:
             field_args = {}
         context = helpers.get_render_ctx()
-        macro = self._resolve(context, self.macro_name)
+        macro = self._resolve(context, self.macro_name)  # type:ignore[arg-type]
 
         if not macro:
             raise ValueError(f"Cannot find macro {self.macro_name} in current context.")
@@ -231,7 +274,7 @@ class Container(Macro):
     Render container around child rule.
     """
 
-    def __init__(self, macro_name, child_rule, **kwargs):
+    def __init__(self, macro_name: str, child_rule: BaseRule, **kwargs: t.Any) -> None:
         """
         Constructor.
 
@@ -241,11 +284,17 @@ class Container(Macro):
             Child rule to be rendered inside of container
         :param kwargs:
             Container macro arguments
+
+
+        The container is nothing but a Jinja Macro
+        that is placed within the current jinja context. The rule inside the container
+        is represented by `{{ caller() }}` as it is explained in
+        :ref:`Snippet <built-in-rules>`.
         """
         super().__init__(macro_name, **kwargs)
         self.child_rule = child_rule
 
-    def configure(self, rule_set, parent):
+    def configure(self, rule_set: "RuleSet", parent: BaseRule | None) -> BaseRule:
         """
         Configure rule.
 
@@ -258,10 +307,15 @@ class Container(Macro):
         return super().configure(rule_set, parent)
 
     @property
-    def visible_fields(self):
+    def visible_fields(self) -> list[str]:
         return self.child_rule.visible_fields
 
-    def __call__(self, form, form_opts=None, field_args=None):
+    def __call__(
+        self,
+        form: Form,
+        form_opts: t.Union[T_FORM_OPTS, None] = None,
+        field_args: t.Any = None,
+    ) -> str:
         """
         Render container.
 
@@ -276,8 +330,10 @@ class Container(Macro):
             field_args = {}
         context = helpers.get_render_ctx()
 
-        def caller(**kwargs):
-            return context.call(self.child_rule, form, form_opts, kwargs)
+        def caller(**kwargs: t.Any) -> None:
+            return context.call(  # type:ignore[union-attr, return-value]
+                self.child_rule, form, form_opts, kwargs
+            )
 
         args = dict(field_args)
         args["caller"] = caller
@@ -287,10 +343,10 @@ class Container(Macro):
 
 class Field(Macro):
     """
-    Form field rule.
+    Form field rule to be rendered with a custom macro.
     """
 
-    def __init__(self, field_name, render_field="lib.render_field"):
+    def __init__(self, field_name: str, render_field: str = "lib.render_field") -> None:
         """
         Constructor.
 
@@ -303,10 +359,15 @@ class Field(Macro):
         self.field_name = field_name
 
     @property
-    def visible_fields(self):
+    def visible_fields(self) -> list[str]:
         return [self.field_name]
 
-    def __call__(self, form, form_opts=None, field_args=None):
+    def __call__(
+        self,
+        form: Form,
+        form_opts: t.Union[T_FORM_OPTS, None] = None,
+        field_args: t.Any = None,
+    ) -> str:
         """
         Render field.
 
@@ -338,10 +399,10 @@ class Field(Macro):
 
 class Header(Macro):
     """
-    Render header text.
+    Header text to be rendered with a custom macro.
     """
 
-    def __init__(self, text, header_macro="lib.render_header"):
+    def __init__(self, text: str, header_macro: str = "lib.render_header") -> None:
         """
         Constructor.
 
@@ -355,19 +416,24 @@ class Header(Macro):
 
 class FieldSet(NestedRule):
     """
-    Field set with header.
+    A set of rules to be rendered with an optional header.
     """
 
-    def __init__(self, rules, header=None, separator=""):
+    def __init__(
+        self,
+        rules: T_RULES_SEQUENCE,
+        header: T_TRANSLATABLE | None = None,
+        separator: str = "",
+    ) -> None:
         """
         Constructor.
 
         :param rules:
-            Child rules
+            List of column names and/or child rules.
         :param header:
-            Header text
+            Optional header text.
         :param separator:
-            Child rule separator
+            HTML separator for child rules.
         """
         if header:
             rule_set = [Header(header)] + list(rules)
@@ -378,35 +444,95 @@ class FieldSet(NestedRule):
 
 
 class Row(NestedRule):
-    def __init__(self, *columns, **kw):
-        super().__init__()
-        self.rules = columns
+    """
+    Takes a list of rules and render them in a single row.
+    """
 
-    def __call__(self, form, form_opts=None, field_args=None):
+    def __init__(self, *columns: str | BaseRule, **kw: t.Any) -> None:
+        """
+        Constructor.
+
+        :param columns:
+            Positional arguments of column names and/or rules to be rendered in
+            a single row.
+
+        :param kw:
+            Additional keyword arguments but currently not used.
+        """
+        super().__init__()
+        self.rules: list[str | BaseRule] = columns  # type:ignore[assignment]
+
+    def __call__(
+        self,
+        form: Form,
+        form_opts: t.Union[T_FORM_OPTS, None] = None,
+        field_args: t.Any = None,
+    ) -> str:
         if field_args is None:
             field_args = {}
         cols = []
         for col in self.rules:
-            if col.visible_fields:
-                w_args = form_opts.widget_args.setdefault(col.visible_fields[0], {})
+            if col.visible_fields:  # type:ignore[union-attr]
+                w_args = form_opts.widget_args.setdefault(  # type:ignore[union-attr]
+                    col.visible_fields[0],  # type:ignore[union-attr]
+                    {},
+                )
                 w_args.setdefault("column_class", "col")
-            cols.append(col(form, form_opts, field_args))
+            cols.append(
+                col(  # type: ignore[operator]
+                    form, form_opts, field_args
+                )
+            )
 
         return Markup('<div class="form-row">{}</div>'.format("".join(cols)))
 
 
 class Group(Macro):
-    def __init__(self, field_name, prepend=None, append=None, **kwargs):
+    """
+    `Bootstrap Input Group <https://getbootstrap.com/docs/4.6/components/input-group/>`_.
+    It renders the target field whatever its type is
+    (text, radio, checkbox..etc), allowing prepended and appended boxes to
+    be filled with any HTML content.
+    """
+
+    def __init__(
+        self,
+        field_name: str,
+        prepend: str | tuple[str] | list[str] | None = None,
+        append: str | tuple[str] | list[str] | None = None,
+        **kwargs: t.Any,
+    ) -> None:
         """
-        Bootstrap Input group.
+        Constructor.
+
+        :param field_name:
+            Name of the target field.
+        :param prepend:
+            Content (text, HTML, or field) to prepend to the input group.
+        :param append:
+            Content (text, HTML, or field) to append to the input group.
+        :param render_field:
+            Name of the macro used to render the field. Defaults to "lib.render_field".
+        :param kwargs:
+            Additional keyword arguments passed to the macro.
+
+        Usage::
+
+            rules.Group(
+                "dialling_code",
+                prepend="➕",
+                append='<i class="fa fa-phone"></i>',
+            ),
+
         """
+
         render_field = kwargs.get("render_field", "lib.render_field")
         super().__init__(render_field)
         self.field_name = field_name
         self._addons = []
 
         if prepend:
-            if not isinstance(prepend, (tuple, list)):
+            if not isinstance(prepend, tuple | list):
                 prepend = [prepend]
 
             for cnf in prepend:
@@ -419,7 +545,7 @@ class Group(Macro):
                     self._addons.append(cnf)
 
         if append:
-            if not isinstance(append, (tuple, list)):
+            if not isinstance(append, tuple | list):
                 append = [append]
 
             for cnf in append:
@@ -431,17 +557,20 @@ class Group(Macro):
                     cnf["pos"] = "append"
                     self._addons.append(cnf)
 
-        print(self._addons)
-
     @property
-    def visible_fields(self):
+    def visible_fields(self) -> list[str]:
         fields = [self.field_name]
         for cnf in self._addons:
             if cnf["type"] == "field":
                 fields.append(cnf["name"])
         return fields
 
-    def __call__(self, form, form_opts=None, field_args=None):
+    def __call__(
+        self,
+        form: Form,
+        form_opts: t.Union[T_FORM_OPTS, None] = None,
+        field_args: t.Any = None,
+    ) -> str:
         """
         Render field.
 
@@ -464,11 +593,11 @@ class Group(Macro):
         else:
             widget_args = {}
 
-        opts = {}
+        opts: dict[str, Markup] = {}
         prepend = []
         append = []
         for cnf in self._addons:
-            ctn = None
+            ctn: str | None = None
             typ = cnf["type"]
             if typ == "field":
                 name = cnf["name"]
@@ -510,7 +639,11 @@ class RuleSet:
     Rule set.
     """
 
-    def __init__(self, view, rules):
+    def __init__(
+        self,
+        view: t.Union[T_MODEL_VIEW, T_INLINE_BASE_FORM_ADMIN],
+        rules: t.Sequence[str | tuple[BaseRule] | list[BaseRule] | BaseRule | FieldSet],
+    ) -> None:
         """
         Constructor.
 
@@ -523,14 +656,14 @@ class RuleSet:
         self.rules = self.configure_rules(rules)
 
     @property
-    def visible_fields(self):
-        visible_fields = []
+    def visible_fields(self) -> list[str]:
+        visible_fields: list[str] = []
         for rule in self.rules:
             for field in rule.visible_fields:
                 visible_fields.append(field)
         return visible_fields
 
-    def convert_string(self, value):
+    def convert_string(self, value: str) -> BaseRule:
         """
         Convert string to rule.
 
@@ -538,7 +671,11 @@ class RuleSet:
         """
         return Field(value)
 
-    def configure_rules(self, rules, parent=None):
+    def configure_rules(
+        self,
+        rules: t.Sequence[str | tuple[BaseRule] | list[BaseRule] | BaseRule | FieldSet],
+        parent: BaseRule | None = None,
+    ) -> list[BaseRule]:
         """
         Configure all rules recursively - bind them to current RuleSet and
         convert string references to `Field` rules.
@@ -548,12 +685,12 @@ class RuleSet:
         :param parent:
             Parent rule (if any)
         """
-        result = []
+        result: list[BaseRule] = []
 
         for r in rules:
             if isinstance(r, string_types):
                 result.append(self.convert_string(r).configure(self, parent))
-            elif isinstance(r, (tuple, list)):
+            elif isinstance(r, tuple | list):
                 row = Row(*r)
                 result.append(row.configure(self, parent))
             else:
@@ -564,7 +701,7 @@ class RuleSet:
 
         return result
 
-    def __iter__(self):
+    def __iter__(self) -> Generator[BaseRule, None, None]:
         """
         Iterate through registered rules.
         """

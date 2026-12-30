@@ -1,23 +1,37 @@
 from citext import CIText
+from flask import Flask
+from sqlalchemy import Boolean
+from sqlalchemy import Column
+from sqlalchemy import Integer
+from sqlalchemy import String
 from sqlalchemy import text
 from sqlalchemy.dialects.postgresql import HSTORE
 from sqlalchemy.dialects.postgresql import JSON
 
+from ... import Admin
+from ..conftest import skip_or_return_session_or_db
+from ..conftest import SQLAProviderProtocol
+from ..conftest import T_LITERAL_SESSION_OR_DB
 from .test_basic import CustomModelView
 
 
-def test_hstore(app, postgres_db, postgres_admin):
+def test_hstore(
+    app: Flask,
+    sqla_postgres_db_ext: SQLAProviderProtocol,
+    postgres_admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
     with app.app_context():
 
-        class Model(postgres_db.Model):
-            id = postgres_db.Column(
-                postgres_db.Integer, primary_key=True, autoincrement=True
-            )
-            hstore_test = postgres_db.Column(HSTORE)
+        class Model(sqla_postgres_db_ext.Base):  # type: ignore[name-defined, misc]
+            __tablename__ = "model"
+            id = Column(Integer, primary_key=True, autoincrement=True)
+            hstore_test = Column(HSTORE)
 
-        postgres_db.create_all()
+        sqla_postgres_db_ext.create_all()
 
-        view = CustomModelView(Model, postgres_db.session)
+        param = skip_or_return_session_or_db(sqla_postgres_db_ext, session_or_db)
+        view = CustomModelView(Model, param)
         postgres_admin.add_view(view)
 
         client = app.test_client()
@@ -44,18 +58,23 @@ def test_hstore(app, postgres_db, postgres_admin):
         assert "test_val2" in data
 
 
-def test_json(app, postgres_db, postgres_admin):
+def test_json(
+    app: Flask,
+    sqla_postgres_db_ext: SQLAProviderProtocol,
+    postgres_admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
     with app.app_context():
 
-        class JSONModel(postgres_db.Model):
-            id = postgres_db.Column(
-                postgres_db.Integer, primary_key=True, autoincrement=True
-            )
-            json_test = postgres_db.Column(JSON)
+        class JSONModel(sqla_postgres_db_ext.Base):  # type: ignore[name-defined, misc]
+            __tablename__ = "json_model"
+            id = Column(Integer, primary_key=True, autoincrement=True)
+            json_test = Column(JSON)
 
-        postgres_db.create_all()
+        sqla_postgres_db_ext.create_all()
 
-        view = CustomModelView(JSONModel, postgres_db.session)
+        param = skip_or_return_session_or_db(sqla_postgres_db_ext, session_or_db)
+        view = CustomModelView(JSONModel, param)
         postgres_admin.add_view(view)
 
         client = app.test_client()
@@ -87,20 +106,25 @@ def test_json(app, postgres_db, postgres_admin):
         )
 
 
-def test_citext(app, postgres_db, postgres_admin):
+def test_citext(
+    app: Flask,
+    sqla_postgres_db_ext: SQLAProviderProtocol,
+    postgres_admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
     with app.app_context():
 
-        class CITextModel(postgres_db.Model):
-            id = postgres_db.Column(
-                postgres_db.Integer, primary_key=True, autoincrement=True
-            )
-            citext_test = postgres_db.Column(CIText)
+        class CITextModel(sqla_postgres_db_ext.Base):  # type: ignore[name-defined, misc]
+            __tablename__ = "citext_model"
+            id = Column(Integer, primary_key=True, autoincrement=True)
+            citext_test = Column(CIText)
 
-        with postgres_db.engine.begin() as connection:
+        with sqla_postgres_db_ext.db.engine.begin() as connection:
             connection.execute(text("CREATE EXTENSION IF NOT EXISTS citext"))
-        postgres_db.create_all()
+        sqla_postgres_db_ext.create_all()
 
-        view = CustomModelView(CITextModel, postgres_db.session)
+        param = skip_or_return_session_or_db(sqla_postgres_db_ext, session_or_db)
+        view = CustomModelView(CITextModel, param)
         postgres_admin.add_view(view)
 
         client = app.test_client()
@@ -127,3 +151,84 @@ def test_citext(app, postgres_db, postgres_admin):
         data = rv.data.decode("utf-8")
         assert 'name="citext_test"' in data
         assert ">Foo</" in data or ">\nFoo</" in data or ">\r\nFoo</" in data
+
+
+def test_boolean_filters(
+    app: Flask,
+    sqla_postgres_db_ext: SQLAProviderProtocol,
+    postgres_admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
+    """
+    Test that boolean filters work correctly with PostgreSQL.
+    This is particularly important for psycopg3 compatibility,
+    which is stricter about type coercion than psycopg2.
+    """
+    with app.app_context():
+
+        class BoolModel(sqla_postgres_db_ext.Base):  # type: ignore[name-defined, misc]
+            __tablename__ = "bool_model"
+            id = Column(Integer, primary_key=True, autoincrement=True)
+            bool_field = Column(Boolean, nullable=False)
+            name = Column(String(50))
+
+        sqla_postgres_db_ext.create_all()
+
+        # Add test data
+        sqla_postgres_db_ext.db.session.add(
+            BoolModel(bool_field=True, name="true_val_1")
+        )
+        sqla_postgres_db_ext.db.session.add(
+            BoolModel(bool_field=False, name="false_val_1")
+        )
+        sqla_postgres_db_ext.db.session.add(
+            BoolModel(bool_field=False, name="false_val_2")
+        )
+        sqla_postgres_db_ext.db.session.commit()
+
+        param = skip_or_return_session_or_db(sqla_postgres_db_ext, session_or_db)
+        view = CustomModelView(BoolModel, param, column_filters=["bool_field"])
+        postgres_admin.add_view(view)
+
+        client = app.test_client()
+
+        # Verify filters are set up
+        assert view._filter_groups
+        assert [
+            (f["index"], f["operation"]) for f in view._filter_groups["Bool Field"]
+        ] == [
+            (0, "equals"),
+            (1, "not equal"),
+        ]
+
+        # Test boolean equals True (value="1")
+        rv = client.get("/admin/boolmodel/?flt0_0=1")
+        assert rv.status_code == 200
+        data = rv.data.decode("utf-8")
+        assert "true_val_1" in data
+        assert "false_val_1" not in data
+        assert "false_val_2" not in data
+
+        # Test boolean equals False (value="0")
+        rv = client.get("/admin/boolmodel/?flt0_0=0")
+        assert rv.status_code == 200
+        data = rv.data.decode("utf-8")
+        assert "true_val_1" not in data
+        assert "false_val_1" in data
+        assert "false_val_2" in data
+
+        # Test boolean not equals True (value="1")
+        rv = client.get("/admin/boolmodel/?flt0_1=1")
+        assert rv.status_code == 200
+        data = rv.data.decode("utf-8")
+        assert "true_val_1" not in data
+        assert "false_val_1" in data
+        assert "false_val_2" in data
+
+        # Test boolean not equals False (value="0")
+        rv = client.get("/admin/boolmodel/?flt0_1=0")
+        assert rv.status_code == 200
+        data = rv.data.decode("utf-8")
+        assert "true_val_1" in data
+        assert "false_val_1" not in data
+        assert "false_val_2" not in data

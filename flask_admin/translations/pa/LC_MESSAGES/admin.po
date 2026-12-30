@@ -3,440 +3,475 @@ msgid ""
 msgstr ""
 "Project-Id-Version:  flask-admin\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2024-09-24 22:09+0100\n"
-"PO-Revision-Date: 2017-02-07 01:19-0500\n"
-"Last-Translator: mrjoes <serge.koval@gmail.com>\n"
+"POT-Creation-Date: 2026-12-27 11:31+0100\n"
+"PO-Revision-Date: 2025-07-07 20:12-0500\n"
+"Last-Translator: ElLorans <lorenzo.cerreta@gmail.com>\n"
 "Language: pa_IN\n"
 "Language-Team: Punjabi\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Generated-By: Babel 2.16.0\n"
+"Generated-By: Babel 2.18.0\n"
 
-#: ../flask_admin/base.py:458
+#: ../flask_admin/base.py:526
 msgid "Home"
 msgstr "ਹੋਮ"
 
-#: ../flask_admin/contrib/rediscli.py:113
+#: ../flask_admin/contrib/rediscli.py:118
 msgid "Cli: Invalid command."
 msgstr "Cli: ਨਾ ਵਾਜਿਬ ਕਮਾਂਡ"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:376
+#: ../flask_admin/contrib/fileadmin/__init__.py:441
 msgid "File to upload"
 msgstr "ਅਪਲੋਡ ਕਰਨ ਲਈ ਫਾਈਲ"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:384
+#: ../flask_admin/contrib/fileadmin/__init__.py:449
 msgid "File required."
 msgstr "ਫ਼ਾਈਲ ਜ਼ਰੂਰੀ ਹੈ |"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:389
+#: ../flask_admin/contrib/fileadmin/__init__.py:454
 msgid "Invalid file type."
 msgstr "ਗਲਤ ਕਿਸਮ ਦੀ ਫਾਈਲ"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:400
+#: ../flask_admin/contrib/fileadmin/__init__.py:467
 msgid "Content"
 msgstr "ਸਮਗਰੀ"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:414
+#: ../flask_admin/contrib/fileadmin/__init__.py:484
 msgid "Invalid name"
 msgstr "ਗਲਤ ਨਾਮ"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:422
-#: ../flask_admin/tests/sqla/test_translation.py:21
+#: ../flask_admin/contrib/fileadmin/__init__.py:494
+#: ../flask_admin/tests/sqla/test_translation.py:36
 msgid "Name"
 msgstr "ਨਾਮ"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:784
+#: ../flask_admin/contrib/fileadmin/__init__.py:894
 #, python-format
 msgid "File \"%(name)s\" already exists."
 msgstr "ਫ਼ਾਈਲ \"%(name)s\" ਪਹਿਲਾਂ ਹੀ ਮੌਜੂਦ ਹੈ |"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:829
-#: ../flask_admin/contrib/fileadmin/__init__.py:926
-#: ../flask_admin/contrib/fileadmin/__init__.py:988
-#: ../flask_admin/contrib/fileadmin/__init__.py:1041
-#: ../flask_admin/contrib/fileadmin/__init__.py:1088
-#: ../flask_admin/contrib/fileadmin/__init__.py:1140
-#: ../flask_admin/model/base.py:2324
+#: ../flask_admin/contrib/fileadmin/__init__.py:945
+#: ../flask_admin/contrib/fileadmin/__init__.py:1052
+#: ../flask_admin/contrib/fileadmin/__init__.py:1103
+#: ../flask_admin/contrib/fileadmin/__init__.py:1135
+#: ../flask_admin/contrib/fileadmin/__init__.py:1209
+#: ../flask_admin/contrib/fileadmin/__init__.py:1280
+#: ../flask_admin/contrib/fileadmin/__init__.py:1351
+#: ../flask_admin/model/base.py:2594
 msgid "Permission denied."
 msgstr "ਮਨਜ਼ੂਰੀ ਨਹੀਂ ਹੈ |"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:922
+#: ../flask_admin/contrib/fileadmin/__init__.py:1048
 msgid "File uploading is disabled."
 msgstr "ਫ਼ਾਈਲ ਅਪਲੋਡ ਕਰਨ ਤੇ ਰੋਕ ਹੈ |"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:933
+#: ../flask_admin/contrib/fileadmin/__init__.py:1061
 #, python-format
 msgid "Successfully saved file: %(name)s"
 msgstr "ਫ਼ਾਈਲ ਕਾਮਯਾਬੀ ਨਾਲ ਸਾਂਭੀ ਗਈ : %(name)s"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:937
+#: ../flask_admin/contrib/fileadmin/__init__.py:1070
 #, python-format
 msgid "Failed to save file: %(error)s"
 msgstr "ਫ਼ਾਈਲ ਸਾਂਭੀ ਨਹੀਂ ਜਾ ਸਕੀ : %(error)s"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:945
-#: ../flask_admin/templates/bootstrap4/admin/file/list.html:150
-#: ../flask_admin/templates/bootstrap4/admin/file/list.html:152
+#: ../flask_admin/contrib/fileadmin/__init__.py:1086
+#: ../flask_admin/templates/bootstrap4/admin/file/list.html:154
+#: ../flask_admin/templates/bootstrap4/admin/file/list.html:156
 msgid "Upload File"
 msgstr "ਫ਼ਾਈਲ ਅਪਲੋਡ ਕਰੋ"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:984
+#: ../flask_admin/contrib/fileadmin/__init__.py:1099
+msgid "File downloading is disabled."
+msgstr "ਫਾਈਲ ਡਾਊਨਲੋਡ ਕਰਨਾ ਅਯੋਗ ਹੈ।"
+
+#: ../flask_admin/contrib/fileadmin/__init__.py:1131
 msgid "Directory creation is disabled."
 msgstr "ਡਾਇਰੈਕਟਰੀ ਬਣਾਉਣ ਤੇ ਰੋਕ ਹੈ |"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:997
+#: ../flask_admin/contrib/fileadmin/__init__.py:1152
 #, python-format
 msgid "Successfully created directory: %(directory)s"
 msgstr "ਡਾਇਰੈਕਟਰੀ ਕਾਮਯਾਬੀ ਨਾਲ ਬਣ ਗਈ : %(directory)s"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1001
+#: ../flask_admin/contrib/fileadmin/__init__.py:1161
 #, python-format
 msgid "Failed to create directory: %(error)s"
 msgstr "ਡਾਇਰੈਕਟਰੀ ਨਹੀਂ ਬਣਾਈ ਜਾ ਸਕੀ :  %(error)s"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1011
-#: ../flask_admin/templates/bootstrap4/admin/file/list.html:161
-#: ../flask_admin/templates/bootstrap4/admin/file/list.html:163
+#: ../flask_admin/contrib/fileadmin/__init__.py:1178
+#: ../flask_admin/templates/bootstrap4/admin/file/list.html:165
+#: ../flask_admin/templates/bootstrap4/admin/file/list.html:167
 msgid "Create Directory"
 msgstr "ਡਾਇਰੈਕਟਰੀ ਬਣਾਓ"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1037
+#: ../flask_admin/contrib/fileadmin/__init__.py:1205
 msgid "Deletion is disabled."
 msgstr "ਮਿਟਾਉਣ ਦੀ ਮਨਾਹੀ ਹੈ  |"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1046
+#: ../flask_admin/contrib/fileadmin/__init__.py:1214
 msgid "Directory deletion is disabled."
 msgstr "ਡਾਇਰੈਕਟਰੀ ਮਿਟਾਉਣ ਦੀ ਮਨਾਹੀ ਹੈ |"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1052
+#: ../flask_admin/contrib/fileadmin/__init__.py:1222
 #, python-format
 msgid "Directory \"%(path)s\" was successfully deleted."
 msgstr "ਡਾਇਰੈਕਟਰੀ \"%(path)s\" ਕਾਮਯਾਬੀ ਨਾਲ ਮਿਟਾ ਦਿੱਤੀ ਗਈ |"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1054
+#: ../flask_admin/contrib/fileadmin/__init__.py:1229
 #, python-format
 msgid "Failed to delete directory: %(error)s"
 msgstr "ਡਾਇਰੈਕਟਰੀ ਮਿਟਾਉਣ ਵਿੱਚ ਨਾਕਾਮਯਾਬੀ:  %(error)s"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1060
-#: ../flask_admin/contrib/fileadmin/__init__.py:1215
+#: ../flask_admin/contrib/fileadmin/__init__.py:1240
+#: ../flask_admin/contrib/fileadmin/__init__.py:1449
 #, python-format
 msgid "File \"%(name)s\" was successfully deleted."
 msgstr "ਫ਼ਾਈਲ  \"%(name)s\" ਕਾਮਯਾਬੀ ਨਾਲ ਮਿਟਾ ਦਿੱਤੀ ਗਈ |"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1062
-#: ../flask_admin/contrib/fileadmin/__init__.py:1217
+#: ../flask_admin/contrib/fileadmin/__init__.py:1246
+#: ../flask_admin/contrib/fileadmin/__init__.py:1455
 #, python-format
 msgid "Failed to delete file: %(name)s"
 msgstr "ਫ਼ਾਈਲ ਮਿਟਾਉਣ ਵਿੱਚ ਨਾਕਾਮਯਾਬੀ: %(name)s "
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1084
+#: ../flask_admin/contrib/fileadmin/__init__.py:1276
 msgid "Renaming is disabled."
 msgstr "ਨਾਮ ਬਦਲਣ ਦੀ ਮਨਾਹੀ ਹੈ |"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1092
+#: ../flask_admin/contrib/fileadmin/__init__.py:1284
 msgid "Path does not exist."
 msgstr "ਪਾਥ ਮੌਜੂਦ ਨਹੀਂ ਹੈ |"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1102
+#: ../flask_admin/contrib/fileadmin/__init__.py:1297
 #, python-format
 msgid "Successfully renamed \"%(src)s\" to \"%(dst)s\""
 msgstr "ਨਾਮ  \"%(src)s\" ਤੋਂ  \"%(dst)s\" ਬਦਲਣ ਵਿੱਚ ਕਾਮਯਾਬੀ |"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1105
+#: ../flask_admin/contrib/fileadmin/__init__.py:1306
 #, python-format
 msgid "Failed to rename: %(error)s"
 msgstr "ਨਾਮ ਬਦਲਣ ਵਿੱਚ ਨਾਕਾਮਯਾਬੀ : %(error)s"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1119
+#: ../flask_admin/contrib/fileadmin/__init__.py:1329
 #, python-format
 msgid "Rename %(name)s"
 msgstr "ਨਾਮ ਬਦਲੋ %(name)s"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1155
+#: ../flask_admin/contrib/fileadmin/__init__.py:1369
 #, python-format
 msgid "Error saving changes to %(name)s."
 msgstr "%(name)s ਵਿੱਚ ਬਦਲਾਅ ਸਾਂਭਣ ਵਿੱਚ ਗਲਤੀ |"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1159
+#: ../flask_admin/contrib/fileadmin/__init__.py:1375
 #, python-format
 msgid "Changes to %(name)s saved successfully."
 msgstr "%(name)s ਵਿੱਚ ਬਦਲਾਅ ਸਾਂਭਣ ਵਿੱਚ ਕਾਮਯਾਬੀ |"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1167
+#: ../flask_admin/contrib/fileadmin/__init__.py:1385
 #, python-format
 msgid "Error reading %(name)s."
 msgstr " %(name)s ਪੜਨ ਵਿੱਚ ਗਲਤੀ |"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1170
-#: ../flask_admin/contrib/fileadmin/__init__.py:1179
+#: ../flask_admin/contrib/fileadmin/__init__.py:1389
+#: ../flask_admin/contrib/fileadmin/__init__.py:1402
 #, python-format
 msgid "Unexpected error while reading from %(name)s"
 msgstr "%(name)s ਤੋਂ ਪੜਨ ਵਿੱਚ ਅਚਨਚੇਤ ਗਲਤੀ |"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1176
+#: ../flask_admin/contrib/fileadmin/__init__.py:1397
 #, python-format
 msgid "Cannot edit %(name)s."
 msgstr "%(name)s ਨਹੀਂ ਬਦਲਿਆ ਜਾ ਸਕਦਾ |"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1194
+#: ../flask_admin/contrib/fileadmin/__init__.py:1424
 #, python-format
 msgid "Editing %(path)s"
 msgstr " %(path)s ਬਦਲਿਆ ਜਾ ਰਿਹਾ "
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1202
-#: ../flask_admin/contrib/peewee/view.py:510
-#: ../flask_admin/contrib/pymongo/view.py:385
-#: ../flask_admin/contrib/sqla/view.py:1241
+#: ../flask_admin/contrib/fileadmin/__init__.py:1434
+#: ../flask_admin/contrib/mongoengine/view.py:746
+#: ../flask_admin/contrib/peewee/view.py:620
+#: ../flask_admin/contrib/pymongo/view.py:423
+#: ../flask_admin/contrib/sqla/view.py:1477
 msgid "Delete"
 msgstr "ਮਿਟਾਓ"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1203
+#: ../flask_admin/contrib/fileadmin/__init__.py:1435
 msgid "Are you sure you want to delete these files?"
 msgstr "ਕੀ ਤੁਹਾਨੂੰ ਯਕੀਨ ਹੈ ਇੱਕ ਤੁਸੀਂ ਇਹ ਫ਼ਾਈਲਾਂ ਮਿਟਾਉਣੀਆਂ ਚਾਹੁੰਦੇ ਹੋ?"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1206
+#: ../flask_admin/contrib/fileadmin/__init__.py:1439
 msgid "File deletion is disabled."
 msgstr "ਫ਼ਾਈਲ ਮਿਟਾਉਣ ਦੀ ਮਨਾਹੀ ਹੈ |"
 
-#: ../flask_admin/contrib/fileadmin/__init__.py:1219
+#: ../flask_admin/contrib/fileadmin/__init__.py:1461
 #: ../flask_admin/templates/bootstrap4/admin/model/details.html:17
 #: ../flask_admin/templates/bootstrap4/admin/model/edit.html:22
 msgid "Edit"
 msgstr "ਬਦਲੋ"
 
-#: ../flask_admin/contrib/fileadmin/s3.py:162
+#: ../flask_admin/contrib/fileadmin/s3.py:238
 msgid "Cannot operate on non empty directories"
-msgstr ""
+msgstr "ਗੈਰ-ਖਾਲੀ ਡਾਇਰੈਕਟਰੀਆਂ 'ਤੇ ਕੰਮ ਨਹੀਂ ਕੀਤਾ ਜਾ ਸਕਦਾ ਹੈ"
 
-#: ../flask_admin/contrib/peewee/filters.py:35
-#: ../flask_admin/contrib/pymongo/filters.py:38
-#: ../flask_admin/contrib/sqla/filters.py:42
+#: ../flask_admin/contrib/mongoengine/filters.py:53
+#: ../flask_admin/contrib/peewee/filters.py:47
+#: ../flask_admin/contrib/pymongo/filters.py:49
+#: ../flask_admin/contrib/sqla/filters.py:166
 msgid "equals"
 msgstr "ਬਰਾਬਰ"
 
-#: ../flask_admin/contrib/peewee/filters.py:43
-#: ../flask_admin/contrib/pymongo/filters.py:47
-#: ../flask_admin/contrib/sqla/filters.py:50
+#: ../flask_admin/contrib/mongoengine/filters.py:62
+#: ../flask_admin/contrib/peewee/filters.py:55
+#: ../flask_admin/contrib/pymongo/filters.py:58
+#: ../flask_admin/contrib/sqla/filters.py:176
 msgid "not equal"
 msgstr "ਨਾ ਬਰਾਬਰ"
 
-#: ../flask_admin/contrib/peewee/filters.py:52
-#: ../flask_admin/contrib/pymongo/filters.py:57
-#: ../flask_admin/contrib/sqla/filters.py:59
+#: ../flask_admin/contrib/mongoengine/filters.py:72
+#: ../flask_admin/contrib/peewee/filters.py:64
+#: ../flask_admin/contrib/pymongo/filters.py:68
+#: ../flask_admin/contrib/sqla/filters.py:187
 msgid "contains"
 msgstr "ਸ਼ਾਮਲ"
 
-#: ../flask_admin/contrib/peewee/filters.py:61
-#: ../flask_admin/contrib/pymongo/filters.py:67
-#: ../flask_admin/contrib/sqla/filters.py:68
+#: ../flask_admin/contrib/mongoengine/filters.py:82
+#: ../flask_admin/contrib/peewee/filters.py:73
+#: ../flask_admin/contrib/pymongo/filters.py:78
+#: ../flask_admin/contrib/sqla/filters.py:198
 msgid "not contains"
 msgstr "ਸ਼ਾਮਲ ਨਹੀਂ"
 
-#: ../flask_admin/contrib/peewee/filters.py:69
-#: ../flask_admin/contrib/pymongo/filters.py:80
-#: ../flask_admin/contrib/sqla/filters.py:76
+#: ../flask_admin/contrib/mongoengine/filters.py:91
+#: ../flask_admin/contrib/peewee/filters.py:81
+#: ../flask_admin/contrib/pymongo/filters.py:91
+#: ../flask_admin/contrib/sqla/filters.py:208
 msgid "greater than"
 msgstr "ਤੋਂ ਵੱਧ ਹੈ"
 
-#: ../flask_admin/contrib/peewee/filters.py:77
-#: ../flask_admin/contrib/pymongo/filters.py:93
-#: ../flask_admin/contrib/sqla/filters.py:84
+#: ../flask_admin/contrib/mongoengine/filters.py:100
+#: ../flask_admin/contrib/peewee/filters.py:89
+#: ../flask_admin/contrib/pymongo/filters.py:104
+#: ../flask_admin/contrib/sqla/filters.py:218
 msgid "smaller than"
 msgstr "ਤੋਂ ਘੱਟ ਹੈ"
 
-#: ../flask_admin/contrib/peewee/filters.py:88
-#: ../flask_admin/contrib/sqla/filters.py:95
+#: ../flask_admin/contrib/mongoengine/filters.py:112
+#: ../flask_admin/contrib/peewee/filters.py:100
+#: ../flask_admin/contrib/sqla/filters.py:231
 msgid "empty"
 msgstr "ਖਾਲੀ"
 
-#: ../flask_admin/contrib/peewee/filters.py:102
-#: ../flask_admin/contrib/sqla/filters.py:109
+#: ../flask_admin/contrib/mongoengine/filters.py:133
+#: ../flask_admin/contrib/peewee/filters.py:120
+#: ../flask_admin/contrib/sqla/filters.py:253
 msgid "in list"
 msgstr "ਸੂਚੀ ਵਿੱਚ ਹੈ"
 
-#: ../flask_admin/contrib/peewee/filters.py:111
-#: ../flask_admin/contrib/sqla/filters.py:119
+#: ../flask_admin/contrib/mongoengine/filters.py:142
+#: ../flask_admin/contrib/peewee/filters.py:129
+#: ../flask_admin/contrib/sqla/filters.py:265
 msgid "not in list"
 msgstr "ਸੂਚੀ ਵਿੱਚ ਨਹੀਂ ਹੈ "
 
-#: ../flask_admin/contrib/peewee/filters.py:207
-#: ../flask_admin/contrib/peewee/filters.py:244
-#: ../flask_admin/contrib/peewee/filters.py:281
-#: ../flask_admin/contrib/sqla/filters.py:213
-#: ../flask_admin/contrib/sqla/filters.py:250
-#: ../flask_admin/contrib/sqla/filters.py:287
+#: ../flask_admin/contrib/mongoengine/filters.py:247
+#: ../flask_admin/contrib/peewee/filters.py:228
+#: ../flask_admin/contrib/peewee/filters.py:268
+#: ../flask_admin/contrib/peewee/filters.py:308
+#: ../flask_admin/contrib/sqla/filters.py:376
+#: ../flask_admin/contrib/sqla/filters.py:420
+#: ../flask_admin/contrib/sqla/filters.py:464
 msgid "not between"
 msgstr "ਵਿਚਾਲੇ ਨਹੀਂ ਹੈ "
 
-#: ../flask_admin/contrib/peewee/view.py:458
-#: ../flask_admin/contrib/pymongo/view.py:317
-#: ../flask_admin/contrib/sqla/view.py:1170
+#: ../flask_admin/contrib/mongoengine/filters.py:272
+msgid "ObjectId equals"
+msgstr "ObjectId ਬਰਾਬਰ ਹੈ"
+
+#: ../flask_admin/contrib/mongoengine/form.py:146
+#: ../flask_admin/contrib/sqla/fields.py:152
+#: ../flask_admin/contrib/sqla/fields.py:211
+#: ../flask_admin/contrib/sqla/fields.py:216 ../flask_admin/model/fields.py:222
+#: ../flask_admin/model/fields.py:282
+msgid "Not a valid choice"
+msgstr "ਸਹੀ ਚੋਣ ਨਹੀਂ ਹੈ "
+
+#: ../flask_admin/contrib/mongoengine/view.py:625
+#, python-format
+msgid "Failed to get model. %(error)s"
+msgstr "ਮਾਡਲ ਪ੍ਰਾਪਤ ਕਰਨ ਵਿੱਚ ਅਸਫਲ। %(error)s"
+
+#: ../flask_admin/contrib/mongoengine/view.py:646
+#: ../flask_admin/contrib/peewee/view.py:559
+#: ../flask_admin/contrib/pymongo/view.py:357
+#: ../flask_admin/contrib/sqla/view.py:1395
 #, python-format
 msgid "Failed to create record. %(error)s"
 msgstr "ਰਿਕਾਰਡ ਬਨਾਉਣ ਵਿੱਚ ਨਾਕਾਮਯਾਬੀ |  %(error)s"
 
-#: ../flask_admin/contrib/peewee/view.py:477
-#: ../flask_admin/contrib/pymongo/view.py:342
-#: ../flask_admin/contrib/sqla/view.py:1196 ../flask_admin/model/base.py:2463
-#: ../flask_admin/model/base.py:2471 ../flask_admin/model/base.py:2473
+#: ../flask_admin/contrib/mongoengine/view.py:675
+#: ../flask_admin/contrib/peewee/view.py:581
+#: ../flask_admin/contrib/pymongo/view.py:381
+#: ../flask_admin/contrib/sqla/view.py:1425 ../flask_admin/model/base.py:2771
+#: ../flask_admin/model/base.py:2778 ../flask_admin/model/base.py:2782
 #, python-format
 msgid "Failed to update record. %(error)s"
 msgstr "ਰਿਕਾਰਡ ਬਦਲਣ ਵਿੱਚ ਨਾਕਾਮਯਾਬੀ |  %(error)s"
 
-#: ../flask_admin/contrib/peewee/view.py:492
-#: ../flask_admin/contrib/pymongo/view.py:367
-#: ../flask_admin/contrib/sqla/view.py:1221
+#: ../flask_admin/contrib/mongoengine/view.py:701
+#: ../flask_admin/contrib/peewee/view.py:599
+#: ../flask_admin/contrib/pymongo/view.py:405
+#: ../flask_admin/contrib/sqla/view.py:1454
 #, python-format
 msgid "Failed to delete record. %(error)s"
 msgstr "ਰਿਕਾਰਡ ਮਿਟਾਉਣ ਵਿੱਚ ਨਾਕਾਮਯਾਬੀ |  %(error)s"
 
-#: ../flask_admin/contrib/peewee/view.py:511
-#: ../flask_admin/contrib/pymongo/view.py:386
-#: ../flask_admin/contrib/sqla/view.py:1242
+#: ../flask_admin/contrib/mongoengine/view.py:747
+#: ../flask_admin/contrib/peewee/view.py:621
+#: ../flask_admin/contrib/pymongo/view.py:424
+#: ../flask_admin/contrib/sqla/view.py:1478
 msgid "Are you sure you want to delete selected records?"
 msgstr "ਕੀ ਤੁਹਾਨੂੰ ਯਕੀਨ ਹੈ  ਕਿ ਤੁਸੀਂ ਚੁਣੇ ਹੋਏ ਰਿਕਾਰਡ ਮਿਟਾਉਣਾ ਚਾਹੁੰਦੇ ਹੋ?"
 
-#: ../flask_admin/contrib/peewee/view.py:528
-#: ../flask_admin/contrib/pymongo/view.py:396
-#: ../flask_admin/contrib/sqla/view.py:1258 ../flask_admin/model/base.py:2272
+#: ../flask_admin/contrib/mongoengine/view.py:759
+#: ../flask_admin/contrib/peewee/view.py:641
+#: ../flask_admin/contrib/pymongo/view.py:437
+#: ../flask_admin/contrib/sqla/view.py:1502 ../flask_admin/model/base.py:2529
 #, python-format
 msgid "Record was successfully deleted."
 msgid_plural "%(count)s records were successfully deleted."
 msgstr[0] "ਰਿਕਾਰਡ ਕਾਮਯਾਬੀ ਨਾਲ ਮਿਟਾਇਆ ਗਿਆ |"
 msgstr[1] "%(count)s ਰਿਕਾਰਡ ਕਾਮਯਾਬੀ ਨਾਲ ਮਿਟਾਏ ਗਏ |"
 
-#: ../flask_admin/contrib/peewee/view.py:534
-#: ../flask_admin/contrib/pymongo/view.py:401
-#: ../flask_admin/contrib/sqla/view.py:1266
+#: ../flask_admin/contrib/mongoengine/view.py:769
+#: ../flask_admin/contrib/peewee/view.py:651
+#: ../flask_admin/contrib/pymongo/view.py:446
+#: ../flask_admin/contrib/sqla/view.py:1514
 #, python-format
 msgid "Failed to delete records. %(error)s"
 msgstr "ਰਿਕਾਰਡ ਮਿਟਾਉਣ ਵਿੱਚ ਨਾਕਾਮਯਾਬੀ |  %(error)s"
 
-#: ../flask_admin/contrib/sqla/fields.py:117
-#: ../flask_admin/contrib/sqla/fields.py:167
-#: ../flask_admin/contrib/sqla/fields.py:172 ../flask_admin/model/fields.py:174
-#: ../flask_admin/model/fields.py:223
-msgid "Not a valid choice"
-msgstr "ਸਹੀ ਚੋਣ ਨਹੀਂ ਹੈ "
-
-#: ../flask_admin/contrib/sqla/fields.py:201
+#: ../flask_admin/contrib/sqla/fields.py:247
 msgid "Key"
-msgstr ""
+msgstr "ਕੁੰਜੀ"
 
-#: ../flask_admin/contrib/sqla/fields.py:202
+#: ../flask_admin/contrib/sqla/fields.py:248
 msgid "Value"
-msgstr ""
+msgstr "ਮੁੱਲ"
 
-#: ../flask_admin/contrib/sqla/validators.py:28
+#: ../flask_admin/contrib/sqla/validators.py:50
 msgid "Already exists."
 msgstr "ਪਹਿਲਾਂ ਹੀ ਮੌਜੂਦ ਹੈ |"
 
-#: ../flask_admin/contrib/sqla/validators.py:59
+#: ../flask_admin/contrib/sqla/validators.py:114
 #, python-format
 msgid "At least %(num)d item is required"
 msgid_plural "At least %(num)d items are required"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "ਘੱਟੋ-ਘੱਟ %(num)d ਆਈਟਮ ਦੀ ਲੋੜ ਹੈ।"
+msgstr[1] "ਘੱਟੋ-ਘੱਟ %(num)d ਆਈਟਮਾਂ ਦੀ ਲੋੜ ਹੈ।"
 
-#: ../flask_admin/contrib/sqla/validators.py:75
+#: ../flask_admin/contrib/sqla/validators.py:131
 msgid "Not a valid ISO currency code (e.g. USD, EUR, CNY)."
-msgstr ""
+msgstr "ਇੱਕ ਵੈਧ ISO ਮੁਦਰਾ ਕੋਡ ਨਹੀਂ ਹੈ (ਉਦਾਹਰਨ ਲਈ USD, EUR, CNY)।"
 
-#: ../flask_admin/contrib/sqla/validators.py:83
+#: ../flask_admin/contrib/sqla/validators.py:142
 msgid "Not a valid color (e.g. \"red\", \"#f00\", \"#ff0000\")."
-msgstr ""
+msgstr "ਵੈਧ ਰੰਗ ਨਹੀਂ ਹੈ (ਉਦਾਹਰਨ ਲਈ \"red\", \"#f00\", \"#ff0000\")।"
 
-#: ../flask_admin/contrib/sqla/view.py:1134
+#: ../flask_admin/contrib/sqla/view.py:1355
 #, python-format
 msgid "Integrity error. %(message)s"
 msgstr "ਪੂਰਨਤਾ ਗਲਤੀ| %(message)s"
 
-#: ../flask_admin/form/fields.py:98
+#: ../flask_admin/form/fields.py:136
 msgid "Invalid time format"
 msgstr "ਨਾ ਵਾਜਿਬ ਟਾਈਮ ਫ਼ੌਰਮੈਟ"
 
-#: ../flask_admin/form/fields.py:147
+#: ../flask_admin/form/fields.py:206
 msgid "Invalid Choice: could not coerce"
 msgstr "ਨਾ ਵਾਜਿਬ ਚੋਣ : ਮਜ਼ਬੂਰ ਨਹੀਂ ਕੀਤਾ ਜਾ ਸਕਿਆ "
 
-#: ../flask_admin/form/fields.py:221
+#: ../flask_admin/form/fields.py:295
 msgid "Invalid JSON"
 msgstr "ਨਾ ਵਾਜਿਬ JSON"
 
-#: ../flask_admin/form/upload.py:216
+#: ../flask_admin/form/upload.py:243
 msgid "Invalid file extension"
 msgstr "ਨਾ ਵਾਜਿਬ ਫ਼ਾਈਲ ਐਕਸਟੇਨਸ਼ਨ"
 
-#: ../flask_admin/form/upload.py:223 ../flask_admin/form/upload.py:293
-#, python-format
-msgid "File \"%s\" already exists."
-msgstr "ਫ਼ਾਈਲ \"%s\" ਪਹਿਲਾਂ ਹੀ ਮੌਜੂਦ ਹੈ |"
-
-#: ../flask_admin/form/validators.py:16
+#: ../flask_admin/form/validators.py:18
 msgid "This field requires at least one item."
-msgstr ""
+msgstr "ਇਸ ਖੇਤਰ ਲਈ ਘੱਟੋ-ਘੱਟ ਇੱਕ ਆਈਟਮ ਦੀ ਲੋੜ ਹੈ।"
 
-#: ../flask_admin/model/base.py:1737
+#: ../flask_admin/model/base.py:1949
 msgid "There are no items in the table."
 msgstr "ਟੇਬਲ ਵਿੱਚ ਕੋਈ ਸ਼ੈ ਨਹੀਂ ਹੈ |"
 
-#: ../flask_admin/model/base.py:1746
+#: ../flask_admin/model/base.py:1958
 #, python-format
 msgid "Invalid Filter Value: %(value)s"
 msgstr "ਨਾ ਵਾਜਿਬ ਫਿਲਟਰ ਸੰਖਿਆ:  %(value)s"
 
-#: ../flask_admin/model/base.py:2136
+#: ../flask_admin/model/base.py:2382
 msgid "Record was successfully created."
 msgstr "ਰਿਕੌਰਡ ਕਾਮਯਾਬੀ ਨਾਲ ਬਣਾਇਆ ਗਿਆ |"
 
-#: ../flask_admin/model/base.py:2180 ../flask_admin/model/base.py:2232
-#: ../flask_admin/model/base.py:2265 ../flask_admin/model/base.py:2455
+#: ../flask_admin/model/base.py:2399
+msgid "Failed to create record."
+msgstr "ਰਿਕਾਰਡ ਬਣਾਉਣ ਵਿੱਚ ਅਸਫਲ।"
+
+#: ../flask_admin/model/base.py:2431 ../flask_admin/model/base.py:2488
+#: ../flask_admin/model/base.py:2522 ../flask_admin/model/base.py:2762
 msgid "Record does not exist."
 msgstr "ਦਾ ਰਿਕਾਰਡ ਮੌਜੂਦ ਨਹੀ ਹੈ."
 
-#: ../flask_admin/model/base.py:2189 ../flask_admin/model/base.py:2459
+#: ../flask_admin/model/base.py:2439 ../flask_admin/model/base.py:2767
 msgid "Record was successfully saved."
 msgstr "ਰਿਕੌਰਡ ਕਾਮਯਾਬੀ ਨਾਲ ਸਾਂਭਿਆ ਗਿਆ |"
 
-#: ../flask_admin/model/base.py:2407
-#, python-format
-msgid "Export type \"%(type)s not supported."
-msgstr ""
+#: ../flask_admin/model/base.py:2453
+msgid "Failed to save record."
+msgstr "ਰਿਕਾਰਡ ਨੂੰ ਸੁਰੱਖਿਅਤ ਕਰਨ ਵਿੱਚ ਅਸਫਲ।"
 
-#: ../flask_admin/model/filters.py:104 ../flask_admin/model/widgets.py:119
+#: ../flask_admin/model/base.py:2685
+#, python-format
+msgid "Export type \"%(type)s\" is not supported."
+msgstr "ਐਕਸਪੋਰਟ ਕਿਸਮ \"%(type)s\" ਸਮਰਥਿਤ ਨਹੀਂ ਹੈ।"
+
+#: ../flask_admin/model/filters.py:121 ../flask_admin/model/widgets.py:129
 msgid "Yes"
 msgstr "ਹਾਂ"
 
-#: ../flask_admin/model/filters.py:105 ../flask_admin/model/widgets.py:118
+#: ../flask_admin/model/filters.py:121 ../flask_admin/model/widgets.py:128
 msgid "No"
 msgstr "ਨਹੀਂ"
 
-#: ../flask_admin/model/filters.py:173 ../flask_admin/model/filters.py:213
-#: ../flask_admin/model/filters.py:258
+#: ../flask_admin/model/filters.py:197 ../flask_admin/model/filters.py:244
+#: ../flask_admin/model/filters.py:291
 msgid "between"
 msgstr "ਵਿਚਕਾਰ"
 
-#: ../flask_admin/model/template.py:83 ../flask_admin/model/template.py:90
+#: ../flask_admin/model/template.py:97 ../flask_admin/model/template.py:102
 #: ../flask_admin/templates/bootstrap4/admin/model/modals/details.html:7
 msgid "View Record"
 msgstr "ਵੇਖੋ ਰਿਕਾਰਡ"
 
-#: ../flask_admin/model/template.py:97 ../flask_admin/model/template.py:104
+#: ../flask_admin/model/template.py:107 ../flask_admin/model/template.py:112
 #: ../flask_admin/templates/bootstrap4/admin/model/modals/edit.html:10
 msgid "Edit Record"
 msgstr "ਰਿਕੌਰਡ ਬਦਲੋ"
 
-#: ../flask_admin/model/template.py:111
+#: ../flask_admin/model/template.py:117
 #: ../flask_admin/templates/bootstrap4/admin/model/row_actions.html:34
 msgid "Delete Record"
-msgstr ""
+msgstr "ਰਿਕਾਰਡ ਮਿਟਾਓ"
 
-#: ../flask_admin/model/widgets.py:62
+#: ../flask_admin/model/widgets.py:72
 msgid "Please select model"
-msgstr ""
+msgstr "ਕਿਰਪਾ ਕਰਕੇ ਮਾਡਲ ਚੁਣੋ"
 
 #: ../flask_admin/templates/bootstrap4/admin/actions.html:5
 msgid "With selected"
@@ -454,11 +489,11 @@ msgstr "ਰੱਦ ਕਰੋ"
 
 #: ../flask_admin/templates/bootstrap4/admin/lib.html:290
 msgid "Save and Add Another"
-msgstr ""
+msgstr "ਸੇਵ ਕਰੋ ਅਤੇ ਹੋਰ ਸ਼ਾਮਲ ਕਰੋ"
 
 #: ../flask_admin/templates/bootstrap4/admin/lib.html:293
 msgid "Save and Continue Editing"
-msgstr ""
+msgstr "ਸੇਵ ਕਰੋ ਅਤੇ ਸੰਪਾਦਨ ਜਾਰੀ ਰੱਖੋ"
 
 #: ../flask_admin/templates/bootstrap4/admin/file/list.html:10
 msgid "Root"
@@ -477,19 +512,19 @@ msgstr "%(name)s ਮੁਤਾਬਿਕ ਸ਼੍ਰੇਣੀਬੱਧ ਕਰੋ"
 msgid "Rename File"
 msgstr "ਫ਼ਾਈਲ ਦਾ ਨਾਮ ਬਦਲੋ"
 
-#: ../flask_admin/templates/bootstrap4/admin/file/list.html:90
+#: ../flask_admin/templates/bootstrap4/admin/file/list.html:92
 #, python-format
 msgid "Are you sure you want to delete \\'%(name)s\\' recursively?"
 msgstr ""
 "ਕੀ ਤੁਹਾਨੂੰ ਯਕੀਨ ਹੈ ਕਿ ਤੁਸੀਂ \\'%(name)s\\' ਅਤੇ ਇਸਦੇ ਵਿਚਲੀਆਂ ਸ਼ੈਆਂ ਨੂੰ "
 "ਮਿਟਾਉਣਾ ਚਾਹੁੰਦੇ ਹੋ?"
 
-#: ../flask_admin/templates/bootstrap4/admin/file/list.html:99
+#: ../flask_admin/templates/bootstrap4/admin/file/list.html:103
 #, python-format
 msgid "Are you sure you want to delete \\'%(name)s\\'?"
 msgstr "ਕੀ ਤੁਹਾਨੂੰ ਯਕੀਨ ਹੈ ਕਿ ਤੁਸੀਂ  \\'%(name)s\\' ਨੂੰ ਮਿਟਾਉਣਾ ਚਾਹੁੰਦੇ ਹੋ?"
 
-#: ../flask_admin/templates/bootstrap4/admin/file/list.html:187
+#: ../flask_admin/templates/bootstrap4/admin/file/list.html:191
 msgid "Please select at least one file."
 msgstr "ਕਿਰਪਾ ਕਰਕੇ ਘੱਟੋ ਘੱਟ ਇੱਕ ਫ਼ਾਈਲ ਚੁਣੋ |"
 
@@ -511,7 +546,7 @@ msgstr "ਬਣਾਓ"
 #: ../flask_admin/templates/bootstrap4/admin/model/details.html:21
 #: ../flask_admin/templates/bootstrap4/admin/model/edit.html:26
 msgid "Details"
-msgstr ""
+msgstr "ਵੇਰਵੇ"
 
 #: ../flask_admin/templates/bootstrap4/admin/model/details.html:28
 #: ../flask_admin/templates/bootstrap4/admin/model/modals/details.html:15
@@ -530,7 +565,7 @@ msgstr "ਕੀ ਤੁਹਾਨੂੰ ਯਕੀਨ ਹੈ ਕਿ ਤੁਸੀਂ 
 
 #: ../flask_admin/templates/bootstrap4/admin/model/inline_list_base.html:33
 msgid "New"
-msgstr ""
+msgstr "ਨਵਾਂ"
 
 #: ../flask_admin/templates/bootstrap4/admin/model/inline_list_base.html:43
 msgid "Add"
@@ -544,7 +579,7 @@ msgstr "ਫਿਲਟਰ ਜੋੜੋ"
 #: ../flask_admin/templates/bootstrap4/admin/model/layout.html:19
 #: ../flask_admin/templates/bootstrap4/admin/model/layout.html:26
 msgid "Export"
-msgstr ""
+msgstr "ਨਿਰਯਾਤ"
 
 #: ../flask_admin/templates/bootstrap4/admin/model/layout.html:49
 msgid "Apply"
@@ -558,7 +593,7 @@ msgstr "ਫਿਲਟਰ ਬਦਲੋ"
 #: ../flask_admin/templates/bootstrap4/admin/model/layout.html:93
 #, python-format
 msgid "%(placeholder)s"
-msgstr ""
+msgstr "%(placeholder)s"
 
 #: ../flask_admin/templates/bootstrap4/admin/model/layout.html:88
 #: ../flask_admin/templates/bootstrap4/admin/model/layout.html:94
@@ -567,7 +602,7 @@ msgstr "ਲੱਭੋ"
 
 #: ../flask_admin/templates/bootstrap4/admin/model/layout.html:102
 msgid "items"
-msgstr ""
+msgstr "ਆਈਟਮਾਂ"
 
 #: ../flask_admin/templates/bootstrap4/admin/model/list.html:23
 #: ../flask_admin/templates/bootstrap4/admin/model/list.html:25
@@ -587,14 +622,10 @@ msgstr "ਰਿਕੌਰਡ ਚੁਣੋ"
 msgid "Please select at least one record."
 msgstr "ਕਿਰਪਾ ਕਰਕੇ ਘੱਟੋ ਘੱਟ ਇੱਕ ਰਿਕੌਰਡ ਜਰੂਰ ਚੁਣੋ |"
 
-#~ msgid "ObjectId equals"
-#~ msgstr ""
+#: ../flask_admin/tests/test_compat.py:123
+msgid "Alpha"
+msgstr ""
 
-#~ msgid "Failed to get model. %(error)s"
-#~ msgstr "ਮੌਡਲ ਕੱਢਣ ਵਿੱਚ ਨਾਕਾਮਯਾਬੀ |  %(error)s"
-
-#~ msgid "Tablib dependency not installed."
-#~ msgstr ""
-
-#~ msgid "Size"
-#~ msgstr ""
+#: ../flask_admin/tests/test_compat.py:123
+msgid "Beta"
+msgstr ""

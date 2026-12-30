@@ -1,3 +1,5 @@
+import typing as t
+
 from sqlalchemy import and_
 from sqlalchemy import cast
 from sqlalchemy import or_
@@ -9,6 +11,10 @@ from flask_admin._compat import string_types
 from flask_admin.model.ajax import AjaxModelLoader
 from flask_admin.model.ajax import DEFAULT_PAGE_SIZE
 
+from ..._types import T_SQLALCHEMY_MODEL
+from ._compat import _get_deprecated_session
+from ._types import T_SESSION_OR_DB
+from ._types import T_SQLALCHEMY_QUERY
 from .tools import get_primary_key
 from .tools import has_multiple_pks
 from .tools import is_association_proxy
@@ -16,7 +22,13 @@ from .tools import is_relationship
 
 
 class QueryAjaxModelLoader(AjaxModelLoader):
-    def __init__(self, name, session, model, **options):
+    def __init__(
+        self,
+        name: str,
+        session: T_SESSION_OR_DB,
+        model: type[T_SQLALCHEMY_MODEL],
+        **options: t.Any,
+    ) -> None:
         """
         Constructor.
 
@@ -46,12 +58,12 @@ class QueryAjaxModelLoader(AjaxModelLoader):
                 "Flask-Admin does not support multi-pk AJAX model loading."
             )
 
-        self.pk = get_primary_key(model)
+        self.pk: str = t.cast(str, get_primary_key(model))
 
-    def _process_fields(self):
+    def _process_fields(self) -> list[t.Any]:
         remote_fields = []
 
-        for field in self.fields:
+        for field in self.fields:  # type: ignore[union-attr]
             if isinstance(field, string_types):
                 attr = getattr(self.model, field, None)
 
@@ -65,25 +77,29 @@ class QueryAjaxModelLoader(AjaxModelLoader):
 
         return remote_fields
 
-    def format(self, model):
+    def format(self, model: T_SQLALCHEMY_MODEL | None) -> tuple[t.Any, str] | None:
         if not model:
             return None
 
         return getattr(model, self.pk), as_unicode(model)
 
-    def get_query(self):
-        return self.session.query(self.model)
+    def get_query(self) -> T_SQLALCHEMY_QUERY:
+        session = _get_deprecated_session(self.session)
+        return session.query(self.model)
 
-    def get_one(self, pk):
-        # prevent autoflush from occuring during populate_obj
-        with self.session.no_autoflush:
-            return self.session.get(self.model, pk)
+    def get_one(self, pk: t.Any) -> t.Any:
+        session = _get_deprecated_session(self.session)
+        # prevent autoflush from occurring during populate_obj
+        with session.no_autoflush:
+            return session.get(self.model, pk)
 
-    def get_list(self, term, offset=0, limit=DEFAULT_PAGE_SIZE):
+    def get_list(
+        self, term: str, offset: int = 0, limit: int = DEFAULT_PAGE_SIZE
+    ) -> t.Any:
         query = self.get_query()
 
         # no type casting to string if a ColumnAssociationProxyInstance is given
-        filters = (
+        filters: t.Any = (
             field.ilike(f"%{term}%")
             if is_association_proxy(field)
             else cast(field, String).ilike(f"%{term}%")
@@ -104,7 +120,13 @@ class QueryAjaxModelLoader(AjaxModelLoader):
         return query.offset(offset).limit(limit).all()
 
 
-def create_ajax_loader(model, session, name, field_name, options):
+def create_ajax_loader(
+    model: t.Any,
+    session: T_SESSION_OR_DB,
+    name: str,
+    field_name: str,
+    options: dict[str, t.Any],
+) -> QueryAjaxModelLoader:
     attr = getattr(model, field_name, None)
 
     if attr is None:

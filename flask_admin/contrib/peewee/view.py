@@ -1,12 +1,21 @@
 import logging
+import typing as t
+from typing import TypeGuard
 
 from flask import flash
 from peewee import CharField
+from peewee import DoesNotExist
+from peewee import Expression
 from peewee import Field
 from peewee import ForeignKeyField
 from peewee import JOIN
+from peewee import ModelBase
+from peewee import ModelSelect
 from peewee import PrimaryKeyField
+from peewee import SqliteDatabase
 from peewee import TextField
+from wtforms import Form
+from wtforms.form import BaseForm
 
 from flask_admin._compat import string_types
 from flask_admin.actions import action
@@ -15,9 +24,17 @@ from flask_admin.babel import lazy_gettext
 from flask_admin.babel import ngettext
 from flask_admin.contrib.peewee import filters
 from flask_admin.model import BaseModelView
+from flask_admin.model.filters import BaseFilter
 from flask_admin.model.form import create_editable_list_form
+from flask_admin.model.form import InlineFormAdmin
 
+from ..._types import T_FIELD_ARGS_VALIDATORS_FILES
+from ..._types import T_FILTER
+from ..._types import T_PEEWEE_MODEL
+from ..._types import T_WIDGET
 from .ajax import create_ajax_loader
+from .ajax import QueryAjaxModelLoader
+from .filters import BasePeeweeFilter
 from .form import CustomModelConverter
 from .form import get_form
 from .form import InlineModelConverter
@@ -31,12 +48,15 @@ log = logging.getLogger("flask-admin.peewee")
 
 
 class ModelView(BaseModelView):
-    column_filters = None
+    column_filters: t.Collection[str | Field | BasePeeweeFilter] | None = None  # type: ignore[assignment]
     """
         Collection of the column filters.
 
-        Can contain either field names or instances of
-        :class:`flask_admin.contrib.peewee.filters.BasePeeweeFilter` classes.
+        Can contain either:
+        - Field names (str) or Fields (instances of :class:`peewee.Field`): allow any
+        filter operation available for the field’s data type.
+        - Instances of :class:`flask_admin.contrib.peewee.filters.BasePeeweeFilter`
+        classes: restrict or customize which filters are available for a specific field.
 
         Filters will be grouped by name when displayed in the drop-down.
 
@@ -75,7 +95,7 @@ class ModelView(BaseModelView):
                 ]
     """
 
-    model_form_converter = CustomModelConverter
+    model_form_converter: type[CustomModelConverter] = CustomModelConverter
     """
         Model form conversion class. Use this to implement custom field conversion
         logic.
@@ -90,28 +110,35 @@ class ModelView(BaseModelView):
                 model_form_converter = MyModelConverter
     """
 
-    inline_model_form_converter = InlineModelConverter
+    inline_model_form_converter: type[InlineModelConverter] = InlineModelConverter
     """
-        Inline model conversion class. If you need some kind of post-processing for
-        inline forms, you can customize behavior by doing something like this::
+        Inline model conversion class. Override this if you need custom
+        scaffolding logic for inline forms; for simple per-field tweaks, prefer
+        overriding ``postprocess_form`` on an ``InlineFormAdmin`` subclass and
+        passing it to ``inline_models`` (this is the hook actually invoked by
+        the converter)::
 
-            class MyInlineModelConverter(AdminModelConverter):
-                def post_process(self, form_class, info):
-                    form_class.value = TextField('value')
+            from flask_admin.contrib.peewee import ModelView
+            from flask_admin.model.form import InlineFormAdmin
+            from wtforms import StringField
+
+            class MyInlineForm(InlineFormAdmin):
+                def postprocess_form(self, form_class):
+                    form_class.value = StringField('value')
                     return form_class
 
             class MyAdminView(ModelView):
-                inline_model_form_converter = MyInlineModelConverter
+                inline_models = (MyInlineForm(MyInlineModel),)
     """
 
-    filter_converter = filters.FilterConverter()
+    filter_converter: filters.FilterConverter = filters.FilterConverter()
     """
         Field to filter converter.
 
         Override this attribute to use non-default converter.
     """
 
-    fast_mass_delete = False
+    fast_mass_delete: bool = False
     """
         If set to `False` and user deletes more than one model using actions,
         all models will be read from the database and then deleted one by one
@@ -123,7 +150,11 @@ class ModelView(BaseModelView):
         for your model.
     """
 
-    inline_models = None
+    inline_models: (
+        t.Sequence[t.Union[InlineFormAdmin, T_PEEWEE_MODEL, ModelBase]]
+        | tuple[T_PEEWEE_MODEL, dict[str, t.Any]]
+        | None
+    ) = None
     """
         Inline related-model editing for models with parent to child relation.
 
@@ -173,21 +204,20 @@ class ModelView(BaseModelView):
 
     def __init__(
         self,
-        model,
-        name=None,
-        category=None,
-        endpoint=None,
-        url=None,
-        static_folder=None,
-        menu_class_name=None,
-        menu_icon_type=None,
-        menu_icon_value=None,
-    ):
-        self._search_fields = []
-
+        model: type[T_PEEWEE_MODEL],
+        name: SqliteDatabase | None = None,
+        category: str | None = None,
+        endpoint: str | None = None,
+        url: str | None = None,
+        static_folder: str | None = None,
+        menu_class_name: str | None = None,
+        menu_icon_type: str | None = None,
+        menu_icon_value: str | None = None,
+    ) -> None:
+        self._search_fields: list[t.Any] = []
         super().__init__(
             model,
-            name,
+            name,  # type: ignore[arg-type]
             category,
             endpoint,
             url,
@@ -196,30 +226,31 @@ class ModelView(BaseModelView):
             menu_icon_type=menu_icon_type,
             menu_icon_value=menu_icon_value,
         )
-
+        self.model: type[T_PEEWEE_MODEL]
         self._primary_key = self.scaffold_pk()
 
-    def _get_model_fields(self, model=None):
+    def _get_model_fields(
+        self, model: type[T_PEEWEE_MODEL] | None = None
+    ) -> t.Generator[tuple[str, Field], t.Any, None]:
         if model is None:
             model = self.model
-
         return ((field.name, field) for field in get_meta_fields(model))
 
-    def scaffold_pk(self):
+    def scaffold_pk(self) -> str:
         return get_primary_key(self.model)
 
-    def get_pk_value(self, model):
+    def get_pk_value(self, model: type[T_PEEWEE_MODEL]) -> t.Any:  # type: ignore[override]
         if self.model._meta.composite_key:
             return tuple(
                 [
                     getattr(model, field_name)
-                    for field_name in self.model._meta.primary_key.field_names
+                    for field_name in self.model._meta.primary_key.field_names  # type: ignore[union-attr]
                 ]
             )
         return getattr(model, self._primary_key)
 
-    def scaffold_list_columns(self):
-        columns = []
+    def scaffold_list_columns(self) -> list[str]:
+        columns: list[str] = []
 
         for n, f in self._get_model_fields():
             if isinstance(f, ForeignKeyField):
@@ -229,7 +260,7 @@ class ModelView(BaseModelView):
 
         return columns
 
-    def scaffold_sortable_columns(self):
+    def scaffold_sortable_columns(self) -> dict[str, Field]:  # type: ignore[override]
         columns = dict()
 
         for n, f in self._get_model_fields():
@@ -238,14 +269,14 @@ class ModelView(BaseModelView):
 
         return columns
 
-    def init_search(self):
+    def init_search(self) -> bool:
         if self.column_searchable_list:
             for p in self.column_searchable_list:
                 if isinstance(p, string_types):
                     p = getattr(self.model, p)
 
                 # Check type
-                if not isinstance(p, (CharField, TextField)):
+                if not isinstance(p, CharField | TextField):
                     raise Exception(
                         f"Can only search on text columns. "
                         f'Failed to setup search for "{p}"'
@@ -255,7 +286,7 @@ class ModelView(BaseModelView):
 
         return bool(self._search_fields)
 
-    def scaffold_filters(self, name):
+    def scaffold_filters(self, name: str | BaseFilter) -> list[BaseFilter] | None:
         if isinstance(name, string_types):
             attr = getattr(self.model, name, None)
         else:
@@ -287,12 +318,15 @@ class ModelView(BaseModelView):
 
         return flt
 
-    def is_valid_filter(self, filter):
+    def is_valid_filter(
+        self,
+        filter: filters.BasePeeweeFilter | t.Any,
+    ) -> TypeGuard[filters.BasePeeweeFilter]:
         return isinstance(filter, filters.BasePeeweeFilter)
 
-    def scaffold_form(self):
+    def scaffold_form(self) -> type[Form]:
         form_class = get_form(
-            self.model,
+            self.model,  # type: ignore[arg-type]
             self.model_form_converter(self),
             base_class=self.form_base_class,
             only=self.form_columns,
@@ -307,11 +341,15 @@ class ModelView(BaseModelView):
         )
 
         if self.inline_models:
-            form_class = self.scaffold_inline_form_models(form_class)
+            form_class = self.scaffold_inline_form_models(form_class)  # type: ignore[assignment]
 
         return form_class
 
-    def scaffold_list_form(self, widget=None, validators=None):
+    def scaffold_list_form(
+        self,
+        widget: type[T_WIDGET] | None = None,
+        validators: dict[str, T_FIELD_ARGS_VALIDATORS_FILES] | None = None,
+    ) -> type[Form]:
         """
         Create form for the `index_view` using only the columns from
         `self.column_editable_list`.
@@ -323,7 +361,7 @@ class ModelView(BaseModelView):
             {'name': {'validators': [required()]}}
         """
         form_class = get_form(
-            self.model,
+            self.model,  # type: ignore[arg-type]
             self.model_form_converter(self),
             base_class=self.form_base_class,
             only=self.column_editable_list,
@@ -332,22 +370,28 @@ class ModelView(BaseModelView):
 
         return create_editable_list_form(self.form_base_class, form_class, widget)
 
-    def scaffold_inline_form_models(self, form_class):
+    def scaffold_inline_form_models(self, form_class: type[BaseForm]) -> type[BaseForm]:
         converter = self.model_form_converter(self)
         inline_converter = self.inline_model_form_converter(self)
-
-        for m in self.inline_models:
+        for m in self.inline_models:  # type: ignore[union-attr]
             form_class = inline_converter.contribute(
-                converter, self.model, form_class, m
+                converter,
+                self.model,
+                form_class,
+                m,  # type: ignore[arg-type]
             )
 
         return form_class
 
     # AJAX foreignkey support
-    def _create_ajax_loader(self, name, options):
+    def _create_ajax_loader(
+        self, name: str, options: dict[str, t.Any]
+    ) -> QueryAjaxModelLoader:
         return create_ajax_loader(self.model, name, name, options)
 
-    def _handle_join(self, query, field, joins):
+    def _handle_join(
+        self, query: ModelSelect, field: t.Any, joins: set[str]
+    ) -> ModelSelect:
         model_class = None
         try:
             model_class = field.model_class
@@ -361,8 +405,10 @@ class ModelView(BaseModelView):
                 joins.add(model_name)
         return query
 
-    def _order_by(self, query, joins, order):
-        clauses = []
+    def _order_by(
+        self, query: ModelSelect, joins: set[str], order: list[tuple[str, bool]]
+    ) -> tuple[ModelSelect, set[str]]:
+        clauses: list[Expression] = []
         for sort_field, sort_desc in order:
             query, joins, clause = self._sort_clause(
                 query, joins, sort_field, sort_desc
@@ -371,7 +417,9 @@ class ModelView(BaseModelView):
         query = query.order_by(*clauses)
         return query, joins
 
-    def _sort_clause(self, query, joins, sort_field, sort_desc):
+    def _sort_clause(
+        self, query: ModelSelect, joins: set[str], sort_field: str, sort_desc: bool
+    ) -> tuple[ModelSelect, set[str], Expression]:
         if isinstance(sort_field, string_types):
             field = getattr(self.model, sort_field)
         elif isinstance(sort_field, Field):
@@ -386,19 +434,19 @@ class ModelView(BaseModelView):
         clause = field.desc() if sort_desc else field.asc()
         return query, joins, clause
 
-    def get_query(self):
+    def get_query(self) -> ModelSelect:
         return self.model.select()
 
-    def get_list(
+    def get_list(  # type: ignore[override]
         self,
-        page,
-        sort_column,
-        sort_desc,
-        search,
-        filters,
-        execute=True,
-        page_size=None,
-    ):
+        page: int | None,
+        sort_column: str | None,
+        sort_desc: bool | None,
+        search: str | None,
+        filters: t.Sequence[T_FILTER] | None,
+        execute: bool = True,
+        page_size: int | None = None,
+    ) -> tuple[int | None, list[ModelBase] | ModelSelect]:
         """
         Return records from the database.
 
@@ -422,7 +470,7 @@ class ModelView(BaseModelView):
 
         query = self.get_query()
 
-        joins = set()
+        joins: set[str] = set()
 
         # Search
         if self._search_supported and search:
@@ -449,19 +497,20 @@ class ModelView(BaseModelView):
 
         # Filters
         if self._filters:
-            for flt, _flt_name, value in filters:
+            for flt, _flt_name, value in filters:  # type: ignore[union-attr]
                 f = self._filters[flt]
 
-                query = self._handle_join(query, f.column, joins)
+                query = self._handle_join(query, f.column, joins)  # type: ignore[attr-defined]
                 query = f.apply(query, f.clean(value))
 
         # Get count
         count = query.count() if not self.simple_list_pager else None
 
         # Apply sorting
+        order: list[tuple[str, bool]] | None
         if sort_column is not None:
-            sort_field = self._sortable_columns[sort_column]
-            order = [(sort_field, sort_desc)]
+            sort_field = t.cast(str, self._sortable_columns[sort_column])
+            order = [(sort_field, sort_desc)]  # type: ignore[list-item]
             query, joins = self._order_by(query, joins, order)
         else:
             order = self._get_default_order()
@@ -479,18 +528,23 @@ class ModelView(BaseModelView):
             query = query.offset(page * page_size)
 
         if execute:
-            query = list(query.execute())
+            query = list(query.execute())  # type: ignore[assignment]
 
         return count, query
 
-    def get_one(self, id):
+    def get_one(self, id: t.Any) -> t.Any:
         if self.model._meta.composite_key:
-            return self.model.get(
-                **dict(zip(self.model._meta.primary_key.field_names, id))
+            kwargs = dict(
+                zip(self.model._meta.primary_key.field_names, id, strict=False)  # type: ignore[union-attr]
             )
-        return self.model.get(**{self._primary_key: id})
+        else:
+            kwargs = {self._primary_key: id}
+        try:
+            return self.model.get(**kwargs)
+        except DoesNotExist:
+            return None
 
-    def create_model(self, form):
+    def create_model(self, form: Form) -> t.Union[bool, T_PEEWEE_MODEL]:
         try:
             model = self.model()
             form.populate_obj(model)
@@ -513,7 +567,7 @@ class ModelView(BaseModelView):
 
         return model
 
-    def update_model(self, form, model):
+    def update_model(self, form: Form, model: T_PEEWEE_MODEL) -> bool | None:  # type: ignore[override]
         try:
             form.populate_obj(model)
             self._on_model_change(form, model, False)
@@ -535,7 +589,7 @@ class ModelView(BaseModelView):
 
         return True
 
-    def delete_model(self, model):
+    def delete_model(self, model: T_PEEWEE_MODEL) -> bool:  # type: ignore[override]
         try:
             self.on_model_delete(model)
             model.delete_instance(recursive=True)
@@ -554,7 +608,7 @@ class ModelView(BaseModelView):
         return True
 
     # Default model actions
-    def is_action_allowed(self, name):
+    def is_action_allowed(self, name: str) -> bool:
         # Check delete action permission
         if name == "delete" and not self.can_delete:
             return False
@@ -566,7 +620,7 @@ class ModelView(BaseModelView):
         lazy_gettext("Delete"),
         lazy_gettext("Are you sure you want to delete selected records?"),
     )
-    def action_delete(self, ids):
+    def action_delete(self, ids: t.Any) -> None:
         try:
             model_pk = getattr(self.model, self._primary_key)
 

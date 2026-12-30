@@ -1,25 +1,27 @@
-import flask_admin as admin
-from flask import send_file
+from flask import redirect
+from flask import url_for
+from flask_admin import Admin
 from flask_admin.babel import gettext
 from flask_admin.base import MenuLink
-from flask_admin.contrib import sqla
 from flask_admin.contrib.sqla import filters
+from flask_admin.contrib.sqla import ModelView
 from flask_admin.contrib.sqla.filters import BaseSQLAFilter
 from flask_admin.contrib.sqla.filters import FilterEqual
+from flask_admin.form import rules
 from flask_admin.theme import Bootstrap4Theme
 from markupsafe import Markup
 from wtforms import validators
 
-from admin import app
-from admin import db
-from admin.models import AVAILABLE_USER_TYPES
-from admin.models import Post
-from admin.models import Tag
-from admin.models import Tree
-from admin.models import User
+from . import app
+from . import db
+from .models import AccountProvider
+from .models import AVAILABLE_USER_TYPES
+from .models import Post
+from .models import Tag
+from .models import Tree
+from .models import User
 
 
-# Flask views
 @app.route("/")
 def index():
     tmp = """
@@ -42,7 +44,7 @@ def index():
 
 @app.route("/favicon.ico")
 def favicon():
-    return send_file("static/favicon.ico")
+    return redirect(url_for("static", filename="/favicon.ico"))
 
 
 # Custom filter class
@@ -67,11 +69,11 @@ def is_numberic_validator(form, field):
         raise validators.ValidationError(gettext("Only numbers are allowed."))
 
 
-class UserAdmin(sqla.ModelView):
+class UserAdmin(ModelView):
     can_set_page_size = True
     page_size = 5
     page_size_options = (5, 10, 15)
-    can_view_details = True  # show a modal dialog with records details
+    can_view_details = True
     action_disallowed_list = [
         "delete",
     ]
@@ -111,7 +113,7 @@ class UserAdmin(sqla.ModelView):
         "enum_choice_field",
         "sqla_utils_choice_field",
         "sqla_utils_enum_choice_field",
-    ] + column_list
+    ] + column_list  # type: ignore[operator]
     form_columns = [
         "id",
         "type",
@@ -125,12 +127,50 @@ class UserAdmin(sqla.ModelView):
         "website",
         "dialling_code",
         "local_phone_number",
+        "ip_address",
+        "timezone",
     ]
+    create_template = "admin/users/create.html"
     form_create_rules = [
-        "last_name",
-        "first_name",
-        "type",
-        "email",
+        rules.Header("Users"),  # HTML header
+        rules.HTML("<hr>"),  # HTML horizontal line
+        "last_name",  # show it as first field
+        "first_name",  # show it as second field
+        rules.Text("Foobar"),  # static text
+        rules.FieldSet(
+            (
+                "type",
+                rules.Row(
+                    rules.Group(
+                        "dialling_code",
+                        prepend="➕",
+                        append='<i class="fa fa-phone"></i>',
+                    ),
+                    "local_phone_number",
+                    "email",
+                ),
+                rules.Text("--- The end of contact details ---"),
+            ),
+            "Contact details:",
+        ),  # field set with legend
+        # custom container (see templates/admin/create.html)
+        rules.Container(
+            "wrap_in_card",
+            rules.NestedRule(
+                separator="<hr>",
+                rules=[
+                    rules.Field("enum_choice_field"),
+                    rules.Field("sqla_utils_choice_field"),
+                    rules.Field("sqla_utils_enum_choice_field"),
+                ],
+            ),
+            card_title="Some Choices",
+        ),
+        "website",
+        "ip_address",
+        "timezone",
+        # render a macro (see templates/admin/create.html)
+        rules.Macro("my_macro", arg1="Just a Title", arg2="bla bla bla"),
     ]
 
     column_auto_select_related = True
@@ -157,8 +197,8 @@ class UserAdmin(sqla.ModelView):
 
     # setup edit forms so that only posts created by this user can be selected as
     # 'featured'
-    def edit_form(self, obj):
-        return self._filtered_posts(super().edit_form(obj))
+    def edit_form(self, obj):  # type: ignore[override]
+        return self._filtered_posts(super().edit_form(obj))  # type: ignore[override]
 
     def _filtered_posts(self, form):
         form.featured_post.query_factory = lambda: Post.query.filter(
@@ -167,12 +207,12 @@ class UserAdmin(sqla.ModelView):
         return form
 
 
-# Customized Post model admin
-class PostAdmin(sqla.ModelView):
+class PostAdmin(ModelView):
     column_display_pk = True
     column_list = [
         "id",
         "user",
+        "user.email",
         "title",
         "date",
         "tags",
@@ -189,11 +229,9 @@ class PostAdmin(sqla.ModelView):
         "id",
         "title",
         "date",
+        "user.email",
         ("user", ("user.last_name", "user.first_name")),  # sort on multiple columns
     ]
-    column_labels = {
-        "title": "Post Title"  # Rename 'title' column in list view
-    }
     column_searchable_list = [
         "title",
         "tags.name",
@@ -201,7 +239,7 @@ class PostAdmin(sqla.ModelView):
         "user.last_name",
     ]
     column_labels = {
-        "title": "Title",
+        "title": "Post Title",
         "tags.name": "Tags",
         "user.first_name": "User's first name",
         "user.last_name": "Last name",
@@ -219,6 +257,16 @@ class PostAdmin(sqla.ModelView):
             Post.title,
             "Fixed Title",
             options=(("test1", "Test 1"), ("test2", "Test 2")),
+        ),
+        # Filter instances also accept a dotted-path string for ``column``;
+        # it is resolved against the view's model and the necessary joins
+        # are added automatically. Paths can traverse multiple
+        # relationships, e.g. Post -> user -> account -> username.
+        filters.FilterLike(column="user.email", name="Author Email"),
+        filters.FilterInList(
+            column="user.account.provider",
+            name="Author's Account Provider",
+            options=[(e.value, e.value) for e in AccountProvider],
         ),
     ]
     can_export = True
@@ -245,7 +293,7 @@ class PostAdmin(sqla.ModelView):
         super().__init__(Post, session)
 
 
-class TreeView(sqla.ModelView):
+class TreeView(ModelView):
     list_template = "tree_list.html"
     column_auto_select_related = True
     column_list = [
@@ -267,16 +315,12 @@ class TreeView(sqla.ModelView):
         return super().render(template, foo="bar", **kwargs)
 
 
-# Create admin
-admin = admin.Admin(
-    app, name="Example: SQLAlchemy", theme=Bootstrap4Theme(swatch="default")
-)
+admin = Admin(app, name="Example: SQLAlchemy", theme=Bootstrap4Theme(swatch="default"))
 
-# Add views
-admin.add_view(UserAdmin(User, db.session))
-admin.add_view(sqla.ModelView(Tag, db.session))
-admin.add_view(PostAdmin(db.session))
-admin.add_view(TreeView(Tree, db.session, category="Other"))
+admin.add_view(UserAdmin(User, db))
+admin.add_view(ModelView(Tag, db))
+admin.add_view(PostAdmin(db))
+admin.add_view(TreeView(Tree, db, category="Other"))
 admin.add_sub_category(name="Links", parent_name="Other")
 admin.add_link(MenuLink(name="Back Home", url="/", category="Links"))
 admin.add_link(

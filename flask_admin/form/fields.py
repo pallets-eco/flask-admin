@@ -2,13 +2,22 @@ import datetime
 import json
 import re
 import time
+import typing as t
 
 from wtforms import fields
+from wtforms.form import BaseForm
 
+from flask_admin._compat import _choices_wtforms_compat
+from flask_admin._compat import _iter_choices_wtforms_compat
+from flask_admin._compat import _iter_raw_choices
 from flask_admin._compat import as_unicode
 from flask_admin._compat import text_type
 from flask_admin.babel import gettext
 
+from .._types import T_CHOICES
+from .._types import T_ITER_CHOICES
+from .._types import T_TRANSLATABLE
+from .._types import T_VALIDATOR
 from . import widgets as admin_widgets
 
 """
@@ -25,6 +34,9 @@ __all__ = [
 ]
 
 
+# TODO: switch base class to fields.DateTimeLocalField once WTForms < 3.0
+# support is dropped (wtforms.fields.DateTimeField is deprecated in 3.3 and
+# scheduled for removal in 3.4).
 class DateTimeField(fields.DateTimeField):
     """
     Allows modifying the datetime format of a DateTimeField using form_args.
@@ -32,7 +44,13 @@ class DateTimeField(fields.DateTimeField):
 
     widget = admin_widgets.DateTimePickerWidget()
 
-    def __init__(self, label=None, validators=None, format=None, **kwargs):
+    def __init__(
+        self,
+        label: T_TRANSLATABLE | None = None,
+        validators: list[T_VALIDATOR] | None = None,
+        format: str | None = None,
+        **kwargs: t.Any,
+    ) -> None:
         """
         Constructor
 
@@ -58,13 +76,13 @@ class TimeField(fields.Field):
 
     def __init__(
         self,
-        label=None,
-        validators=None,
-        formats=None,
-        default_format=None,
-        widget_format=None,
-        **kwargs,
-    ):
+        label: T_TRANSLATABLE | None = None,
+        validators: list[T_VALIDATOR] | None = None,
+        formats: t.Iterable[str] | None = None,
+        default_format: str | None = None,
+        widget_format: t.Any = None,
+        **kwargs: t.Any,
+    ) -> None:
         """
         Constructor
 
@@ -92,7 +110,7 @@ class TimeField(fields.Field):
 
         self.default_format = default_format or "%H:%M:%S"
 
-    def _value(self):
+    def _value(self) -> str:
         if self.raw_data:
             return " ".join(self.raw_data)
         elif self.data is not None:
@@ -100,7 +118,7 @@ class TimeField(fields.Field):
         else:
             return ""
 
-    def process_formdata(self, valuelist):
+    def process_formdata(self, valuelist: t.Iterable[str]) -> None:
         if valuelist:
             date_str = " ".join(valuelist)
 
@@ -126,39 +144,48 @@ class Select2Field(fields.SelectField):
 
     You must include select2.js, form-x.x.x.js and select2 stylesheet for it to
     work.
+
+    On WTForms >= 3.3, legacy tuple, dict, and ``Enum`` ``choices`` are
+    automatically converted to ``wtforms.fields.SelectChoice`` instances.
     """
 
     widget = admin_widgets.Select2Widget()
 
     def __init__(
         self,
-        label=None,
-        validators=None,
-        coerce=text_type,
-        choices=None,
-        allow_blank=False,
-        blank_text=None,
-        **kwargs,
-    ):
-        super().__init__(label, validators, coerce, choices, **kwargs)
+        label: T_TRANSLATABLE | None = None,
+        validators: list[T_VALIDATOR] | None = None,
+        coerce: t.Callable[[t.Any], t.Any] = text_type,
+        choices: T_CHOICES = None,
+        allow_blank: bool = False,
+        blank_text: T_TRANSLATABLE | None = None,
+        **kwargs: t.Any,
+    ) -> None:
+        super().__init__(
+            label,
+            validators,
+            coerce,
+            _choices_wtforms_compat(choices),  # type: ignore[arg-type]
+            **kwargs,
+        )
         self.allow_blank = allow_blank
         self.blank_text = blank_text or " "
 
-    def iter_choices(self):
+    def iter_choices(self) -> t.Iterator[T_ITER_CHOICES]:  # type: ignore[override]
         if self.allow_blank:
-            yield ("__None", self.blank_text, self.data is None)
+            yield _iter_choices_wtforms_compat(
+                "__None", self.blank_text, self.data is None
+            )
 
-        for choice in self.choices:
-            if isinstance(choice, tuple):
-                yield (choice[0], choice[1], self.coerce(choice[0]) == self.data)
-            else:
-                yield (
-                    choice.value,
-                    choice.name,
-                    self.coerce(choice.value) == self.data,
-                )
+        for val, label, render_kw in _iter_raw_choices(self.choices):
+            yield _iter_choices_wtforms_compat(
+                val,
+                label,
+                self.coerce(val) == self.data,
+                render_kw,
+            )
 
-    def process_data(self, value):
+    def process_data(self, value: t.Any) -> None:
         if value is None:
             self.data = None
         else:
@@ -167,7 +194,7 @@ class Select2Field(fields.SelectField):
             except (ValueError, TypeError):
                 self.data = None
 
-    def process_formdata(self, valuelist):
+    def process_formdata(self, valuelist: t.Sequence[str] | None) -> None:
         if valuelist:
             if valuelist[0] == "__None":
                 self.data = None
@@ -179,7 +206,7 @@ class Select2Field(fields.SelectField):
                         self.gettext("Invalid Choice: could not coerce")
                     ) from err
 
-    def pre_validate(self, form):
+    def pre_validate(self, form: BaseForm) -> None:
         if self.allow_blank and self.data is None:
             return
 
@@ -188,6 +215,7 @@ class Select2Field(fields.SelectField):
 
 class Select2TagsField(fields.StringField):
     """`Select2Tags <http://ivaynberg.github.com/select2/#tags>`_ styled text field.
+
     You must include select2.js, form-x.x.x.js and select2 stylesheet for it to work.
     """
 
@@ -198,18 +226,18 @@ class Select2TagsField(fields.StringField):
 
     def __init__(
         self,
-        label=None,
-        validators=None,
-        save_as_list=False,
-        coerce=text_type,
-        allow_duplicates=False,
-        **kwargs,
-    ):
+        label: T_TRANSLATABLE | None = None,
+        validators: list[T_VALIDATOR] | None = None,
+        save_as_list: bool = False,
+        coerce: t.Callable[[t.Any], t.Any] = text_type,
+        allow_duplicates: bool = False,
+        **kwargs: t.Any,
+    ) -> None:
         """Initialization
 
         :param save_as_list:
             If `True` then populate ``obj`` using list else string
-        :param allow_duplicates
+        :param allow_duplicates:
             If `True` then duplicate tags are allowed in the field.
         """
         self.save_as_list = save_as_list
@@ -218,7 +246,7 @@ class Select2TagsField(fields.StringField):
 
         super().__init__(label, validators, **kwargs)
 
-    def process_formdata(self, valuelist):
+    def process_formdata(self, valuelist: t.Sequence[str] | None = None) -> None:
         if valuelist:
             entrylist = valuelist[0]
             if self.allow_duplicates and entrylist.endswith(" "):
@@ -227,14 +255,14 @@ class Select2TagsField(fields.StringField):
                 # restore the original IDs.
                 entrylist = re.sub(self._strip_regex, "\\1", entrylist)
             if self.save_as_list:
-                self.data = [
+                self.data = [  # type: ignore[assignment]
                     self.coerce(v.strip()) for v in entrylist.split(",") if v.strip()
                 ]
             else:
                 self.data = self.coerce(entrylist)
 
-    def _value(self):
-        if isinstance(self.data, (list, tuple)):
+    def _value(self) -> str:
+        if isinstance(self.data, list | tuple):
             return ",".join(as_unicode(v) for v in self.data)
         elif self.data:
             return as_unicode(self.data)
@@ -243,16 +271,16 @@ class Select2TagsField(fields.StringField):
 
 
 class JSONField(fields.TextAreaField):
-    def _value(self):
+    def _value(self) -> str:
         if self.raw_data:
             return self.raw_data[0]
-        elif self.data:
+        elif self.data is not None:
             # prevent utf8 characters from being converted to ascii
             return as_unicode(json.dumps(self.data, ensure_ascii=False))
         else:
             return "{}"
 
-    def process_formdata(self, valuelist):
+    def process_formdata(self, valuelist: t.Sequence[str] | None) -> None:
         if valuelist:
             value = valuelist[0]
 

@@ -1,13 +1,36 @@
 import enum
+import os
+import re
+import typing as t
 import uuid
 from datetime import date
 from datetime import datetime
 from datetime import time
+from functools import partial
 
 import arrow
 import pytest
+from _pytest.mark.structures import ParameterSet
+from flask import Flask
+from sqlalchemy import Boolean
 from sqlalchemy import cast
+from sqlalchemy import Column
+from sqlalchemy import Date
+from sqlalchemy import DateTime
+from sqlalchemy import Enum
+from sqlalchemy import event
+from sqlalchemy import Float
+from sqlalchemy import ForeignKey
+from sqlalchemy import Integer
+from sqlalchemy import String
+from sqlalchemy import Table
+from sqlalchemy import Text
+from sqlalchemy import Time
 from sqlalchemy.ext.hybrid import hybrid_property
+from sqlalchemy.orm import backref
+from sqlalchemy.orm import relationship
+from sqlalchemy.orm import scoped_session
+from sqlalchemy.orm import Session
 from sqlalchemy_utils import ArrowType
 from sqlalchemy_utils import ChoiceType
 from sqlalchemy_utils import ColorType
@@ -17,176 +40,170 @@ from sqlalchemy_utils import IPAddressType
 from sqlalchemy_utils import URLType
 from sqlalchemy_utils import UUIDType
 from wtforms import fields
+from wtforms import PasswordField
 from wtforms import validators
+from wtforms.form import Form
 
+from flask_admin import Admin
 from flask_admin import form
 from flask_admin._compat import as_unicode
 from flask_admin._compat import iteritems
+from flask_admin.contrib.fileadmin import FileAdmin
 from flask_admin.contrib.sqla import filters
 from flask_admin.contrib.sqla import ModelView
 from flask_admin.contrib.sqla import tools
+from flask_admin.contrib.sqla.validators import Unique
 from flask_admin.form.fields import DateTimeField
 from flask_admin.form.fields import Select2Field
 from flask_admin.tests import flask_babel_test_decorator
+from flask_admin.tests.conftest import skip_or_return_session_or_db
+
+try:
+    from flask_admin.tests.conftest import SQLAProvider
+except ImportError:
+    SQLAProvider = None  # type: ignore[misc, assignment]
+from flask_admin.tests.conftest import SQLAProviderProtocol
+from flask_admin.tests.conftest import T_LITERAL_SESSION_OR_DB
+from flask_admin.tests.pagination import check_page_sizes
 
 
 class CustomModelView(ModelView):
     def __init__(
         self,
-        model,
-        session,
-        name=None,
-        category=None,
-        endpoint=None,
-        url=None,
-        **kwargs,
-    ):
+        model: type,
+        session: t.Any,
+        name: str | None = None,
+        category: str | None = None,
+        endpoint: str | None = None,
+        url: str | None = None,
+        static_folder: str | None = None,
+        menu_class_name: str | None = None,
+        menu_icon_type: str | None = None,
+        menu_icon_value: str | None = None,
+        **kwargs: t.Any,
+    ) -> None:
         for k, v in iteritems(kwargs):
             setattr(self, k, v)
 
-        super().__init__(model, session, name, category, endpoint, url)
+        super().__init__(
+            model,
+            session,
+            name,
+            category,
+            endpoint,
+            url,
+            static_folder,
+            menu_class_name,
+            menu_icon_type,
+            menu_icon_value,
+        )
 
     form_choices = {"choice_field": [("choice-1", "One"), ("choice-2", "Two")]}
 
 
-def create_models(db):
-    class Model1(db.Model):
-        def __init__(
-            self,
-            test1=None,
-            test2=None,
-            test3=None,
-            test4=None,
-            bool_field=False,
-            date_field=None,
-            time_field=None,
-            datetime_field=None,
-            email_field=None,
-            choice_field=None,
-            enum_field=None,
-            enum_type_field=None,
-        ):
-            self.test1 = test1
-            self.test2 = test2
-            self.test3 = test3
-            self.test4 = test4
-            self.bool_field = bool_field
-            self.date_field = date_field
-            self.time_field = time_field
-            self.datetime_field = datetime_field
-            self.email_field = email_field
-            self.choice_field = choice_field
-            self.enum_field = enum_field
-            self.enum_type_field = enum_type_field
+def create_models(sqla_db_ext: SQLAProviderProtocol) -> tuple[type, type]:
+    class Model1(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+        __tablename__ = "model1"
 
         class EnumChoices(enum.Enum):
             first = 1
             second = 2
 
-        id = db.Column(db.Integer, primary_key=True)
-        test1 = db.Column(db.String(20))
-        test2 = db.Column(db.Unicode(20))
-        test3 = db.Column(db.Text)
-        test4 = db.Column(db.UnicodeText)
-        bool_field = db.Column(db.Boolean)
-        date_field = db.Column(db.Date)
-        time_field = db.Column(db.Time)
-        datetime_field = db.Column(db.DateTime)
-        email_field = db.Column(EmailType)
-        enum_field = db.Column(db.Enum("model1_v1", "model1_v2"), nullable=True)
-        enum_type_field = db.Column(db.Enum(EnumChoices), nullable=True)
-        choice_field = db.Column(db.String, nullable=True)
-        sqla_utils_choice = db.Column(
+        id = Column(Integer, primary_key=True)
+        test1 = Column(String(20))
+        test2 = Column(String(20))
+        test3 = Column(Text)
+        test4 = Column(Text)
+        bool_field = Column(Boolean, default=False)
+        date_field = Column(Date)
+        time_field = Column(Time)
+        datetime_field = Column(DateTime)
+        email_field = Column(EmailType)
+        enum_field = Column(Enum("model1_v1", "model1_v2"), nullable=True)  # type: ignore[var-annotated]
+        enum_type_field = Column(Enum(EnumChoices), nullable=True)  # type: ignore[var-annotated]
+        choice_field = Column(String, nullable=True)
+        sqla_utils_choice = Column(
             ChoiceType([("choice-1", "First choice"), ("choice-2", "Second choice")])
         )
-        sqla_utils_enum = db.Column(ChoiceType(EnumChoices, impl=db.Integer()))
-        sqla_utils_arrow = db.Column(ArrowType, default=arrow.utcnow())
-        sqla_utils_uuid = db.Column(UUIDType(binary=False), default=uuid.uuid4)
-        sqla_utils_url = db.Column(URLType)
-        sqla_utils_ip_address = db.Column(IPAddressType)
-        sqla_utils_currency = db.Column(CurrencyType)
-        sqla_utils_color = db.Column(ColorType)
+        sqla_utils_enum = Column(ChoiceType(EnumChoices, impl=Integer()))
+        sqla_utils_arrow = Column(ArrowType, default=arrow.utcnow())
+        sqla_utils_uuid = Column(UUIDType(binary=False), default=uuid.uuid4)
+        sqla_utils_url = Column(URLType)
+        sqla_utils_ip_address = Column(IPAddressType)
+        sqla_utils_currency = Column(CurrencyType)
+        sqla_utils_color = Column(ColorType)
 
-        def __unicode__(self):
-            return self.test1
+        def __str__(self) -> str:
+            return self.test1  # type: ignore[return-value]
 
-        def __str__(self):
-            return self.test1
+    class Model2(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+        __tablename__ = "model2"
 
-    class Model2(db.Model):
-        def __init__(
-            self,
-            string_field=None,
-            int_field=None,
-            bool_field=None,
-            model1=None,
-            float_field=None,
-            string_field_default=None,
-            string_field_empty_default=None,
-        ):
-            self.string_field = string_field
-            self.int_field = int_field
-            self.bool_field = bool_field
-            self.model1 = model1
-            self.float_field = float_field
-            self.string_field_default = string_field_default
-            self.string_field_empty_default = string_field_empty_default
-
-        id = db.Column(db.Integer, primary_key=True)
-        string_field = db.Column(db.String)
-        string_field_default = db.Column(db.Text, nullable=False, default="")
-        string_field_empty_default = db.Column(db.Text, nullable=False, default="")
-        int_field = db.Column(db.Integer)
-        bool_field = db.Column(db.Boolean)
-        enum_field = db.Column(db.Enum("model2_v1", "model2_v2"), nullable=True)
-        float_field = db.Column(db.Float)
+        id = Column(Integer, primary_key=True)
+        string_field = Column(String)
+        string_field_default = Column(Text, nullable=False, default="")
+        string_field_empty_default = Column(Text, nullable=False, default="")
+        int_field = Column(Integer)
+        bool_field = Column(Boolean)
+        enum_field: t.Any = Column(Enum("model2_v1", "model2_v2"), nullable=True)
+        float_field = Column(Float)
 
         # Relation
-        model1_id = db.Column(db.Integer, db.ForeignKey(Model1.id))
-        model1 = db.relationship(lambda: Model1, backref="model2")
+        model1_id = Column(Integer, ForeignKey(Model1.id))
+        model1 = relationship(lambda: Model1, backref="model2")
 
-    db.create_all()
+    sqla_db_ext.create_all()
 
     return Model1, Model2
 
 
-def fill_db(db, Model1, Model2):
-    model1_obj1 = Model1("test1_val_1", "test2_val_1", bool_field=True)
-    model1_obj2 = Model1("test1_val_2", "test2_val_2", bool_field=False)
-    model1_obj3 = Model1("test1_val_3", "test2_val_3")
+def fill_db(sqla_db_ext: SQLAProviderProtocol, Model1: type, Model2: type) -> None:
+    model1_obj1 = Model1(test1="test1_val_1", test2="test2_val_1", bool_field=True)
+    model1_obj2 = Model1(test1="test1_val_2", test2="test2_val_2", bool_field=False)
+    model1_obj3 = Model1(test1="test1_val_3", test2="test2_val_3")
     model1_obj4 = Model1(
-        "test1_val_4",
-        "test2_val_4",
+        test1="test1_val_4",
+        test2="test2_val_4",
         email_field="test@test.com",
         choice_field="choice-1",
     )
 
-    model2_obj1 = Model2("test2_val_1", model1=model1_obj1, float_field=None)
-    model2_obj2 = Model2("test2_val_2", model1=model1_obj2, float_field=None)
-    model2_obj3 = Model2("test2_val_3", int_field=5000, float_field=25.9)
-    model2_obj4 = Model2("test2_val_4", int_field=9000, float_field=75.5)
-    model2_obj5 = Model2("test2_val_5", int_field=6169453081680413441)
+    model2_obj1 = Model2(
+        string_field="test2_val_1", model1=model1_obj1, float_field=None
+    )
+    model2_obj2 = Model2(
+        string_field="test2_val_2", model1=model1_obj2, float_field=None
+    )
+    model2_obj3 = Model2(string_field="test2_val_3", int_field=5000, float_field=25.9)
+    model2_obj4 = Model2(string_field="test2_val_4", int_field=9000, float_field=75.5)
+    model2_obj5 = Model2(string_field="test2_val_5", int_field=6169453081680413441)
 
-    date_obj1 = Model1("date_obj1", date_field=date(2014, 11, 17))
-    date_obj2 = Model1("date_obj2", date_field=date(2013, 10, 16))
-    timeonly_obj1 = Model1("timeonly_obj1", time_field=time(11, 10, 9))
-    timeonly_obj2 = Model1("timeonly_obj2", time_field=time(10, 9, 8))
+    date_obj1 = Model1(test1="date_obj1", date_field=date(2014, 11, 17))
+    date_obj2 = Model1(test1="date_obj2", date_field=date(2013, 10, 16))
+    timeonly_obj1 = Model1(test1="timeonly_obj1", time_field=time(11, 10, 9))
+    timeonly_obj2 = Model1(test1="timeonly_obj2", time_field=time(10, 9, 8))
     datetime_obj1 = Model1(
-        "datetime_obj1", datetime_field=datetime(2014, 4, 3, 1, 9, 0)
+        test1="datetime_obj1", datetime_field=datetime(2014, 4, 3, 1, 9, 0)
     )
     datetime_obj2 = Model1(
-        "datetime_obj2", datetime_field=datetime(2013, 3, 2, 0, 8, 0)
+        test1="datetime_obj2", datetime_field=datetime(2013, 3, 2, 0, 8, 0)
     )
 
-    enum_obj1 = Model1("enum_obj1", enum_field="model1_v1")
-    enum_obj2 = Model1("enum_obj2", enum_field="model1_v2")
+    enum_obj1 = Model1(test1="enum_obj1", enum_field="model1_v1")
+    enum_obj2 = Model1(test1="enum_obj2", enum_field="model1_v2")
 
-    enum_type_obj1 = Model1("enum_type_obj1", enum_type_field=Model1.EnumChoices.first)
-    enum_type_obj2 = Model1("enum_type_obj2", enum_type_field=Model1.EnumChoices.second)
+    enum_type_obj1 = Model1(
+        test1="enum_type_obj1",
+        enum_type_field=Model1.EnumChoices.first,  # type: ignore[attr-defined]
+    )
+    enum_type_obj2 = Model1(
+        test1="enum_type_obj2",
+        enum_type_field=Model1.EnumChoices.second,  # type: ignore[attr-defined]
+    )
 
     empty_obj = Model1(test2="empty_obj")
 
-    db.session.add_all(
+    sqla_db_ext.db.session.add_all(
         [
             model1_obj1,
             model1_obj2,
@@ -210,18 +227,24 @@ def fill_db(db, Model1, Model2):
             empty_obj,
         ]
     )
-    db.session.commit()
+    sqla_db_ext.db.session.commit()
 
 
 @pytest.mark.filterwarnings(
     "ignore:'iter_groups' is expected to return 4 items tuple since wtforms 3.1, this "
     "will be mandatory in wtforms 3.2:DeprecationWarning",
 )
-def test_model(app, db, admin):
+def test_model(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
     with app.app_context():
-        Model1, Model2 = create_models(db)
+        Model1, Model2 = create_models(sqla_db_ext)
 
-        view = CustomModelView(Model1, db.session)
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+        view = CustomModelView(Model1, param)
 
         admin.add_view(view)
 
@@ -242,28 +265,28 @@ def test_model(app, db, admin):
         assert view._filters is None
 
         # Verify form
-        assert view._create_form_class.test1.field_class == fields.StringField
-        assert view._create_form_class.test2.field_class == fields.StringField
-        assert view._create_form_class.test3.field_class == fields.TextAreaField
-        assert view._create_form_class.test4.field_class == fields.TextAreaField
-        assert view._create_form_class.email_field.field_class == fields.StringField
-        assert view._create_form_class.choice_field.field_class == Select2Field
-        assert view._create_form_class.enum_field.field_class == Select2Field
-        assert view._create_form_class.sqla_utils_choice.field_class == Select2Field
-        assert view._create_form_class.sqla_utils_enum.field_class == Select2Field
-        assert view._create_form_class.sqla_utils_arrow.field_class == DateTimeField
-        assert view._create_form_class.sqla_utils_uuid.field_class == fields.StringField
-        assert view._create_form_class.sqla_utils_url.field_class == fields.StringField
+        assert view._create_form_class.test1.field_class == fields.StringField  # type: ignore[attr-defined]
+        assert view._create_form_class.test2.field_class == fields.StringField  # type: ignore[attr-defined]
+        assert view._create_form_class.test3.field_class == fields.TextAreaField  # type: ignore[attr-defined]
+        assert view._create_form_class.test4.field_class == fields.TextAreaField  # type: ignore[attr-defined]
+        assert view._create_form_class.email_field.field_class == fields.StringField  # type: ignore[attr-defined]
+        assert view._create_form_class.choice_field.field_class == Select2Field  # type: ignore[attr-defined]
+        assert view._create_form_class.enum_field.field_class == Select2Field  # type: ignore[attr-defined]
+        assert view._create_form_class.sqla_utils_choice.field_class == Select2Field  # type: ignore[attr-defined]
+        assert view._create_form_class.sqla_utils_enum.field_class == Select2Field  # type: ignore[attr-defined]
+        assert view._create_form_class.sqla_utils_arrow.field_class == DateTimeField  # type: ignore[attr-defined]
+        assert view._create_form_class.sqla_utils_uuid.field_class == fields.StringField  # type: ignore[attr-defined]
+        assert view._create_form_class.sqla_utils_url.field_class == fields.StringField  # type: ignore[attr-defined]
         assert (
-            view._create_form_class.sqla_utils_ip_address.field_class
+            view._create_form_class.sqla_utils_ip_address.field_class  # type: ignore[attr-defined]
             == fields.StringField
         )
         assert (
-            view._create_form_class.sqla_utils_currency.field_class
+            view._create_form_class.sqla_utils_currency.field_class  # type: ignore[attr-defined]
             == fields.StringField
         )
         assert (
-            view._create_form_class.sqla_utils_color.field_class == fields.StringField
+            view._create_form_class.sqla_utils_color.field_class == fields.StringField  # type: ignore[attr-defined]
         )
 
         # Make some test clients
@@ -301,7 +324,8 @@ def test_model(app, db, admin):
         assert rv.status_code == 302
 
         # check that the new record was persisted
-        model = db.session.query(Model1).first()
+        model = sqla_db_ext.db.session.query(Model1).first()
+        assert model
         assert model.test1 == "test1large"
         assert model.test2 == "test2"
         assert model.test3 is None
@@ -354,7 +378,8 @@ def test_model(app, db, admin):
         assert rv.status_code == 302
 
         # check that the changes were persisted
-        model = db.session.query(Model1).first()
+        model = sqla_db_ext.db.session.query(Model1).first()
+        assert model
         assert model.test1 == "test1small"
         assert model.test2 == "test2large"
         assert model.test3 is None
@@ -375,26 +400,39 @@ def test_model(app, db, admin):
         url = f"/admin/model1/delete/?id={model.id}"
         rv = client.post(url)
         assert rv.status_code == 302
-        assert db.session.query(Model1).count() == 0
+        assert sqla_db_ext.db.session.query(Model1).count() == 0
 
 
 @pytest.mark.xfail(raises=Exception)
-def test_no_pk(app, db, admin):
-    class Model(db.Model):
-        test = db.Column(db.Integer)
+def test_no_pk(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
+    class Model(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+        __tablename__ = "model"
+        test = Column(Integer)
 
-    view = CustomModelView(Model)
+    param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+    view = CustomModelView(Model, param)
     admin.add_view(view)
 
 
-def test_list_columns(app, db, admin):
+def test_list_columns(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
     with app.app_context():
-        Model1, Model2 = create_models(db)
+        Model1, Model2 = create_models(sqla_db_ext)
 
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
         # test column_list with a list of strings
         view = CustomModelView(
             Model1,
-            db.session,
+            param,
             column_list=["test1", "test3"],
             column_labels=dict(test1="Column1"),
         )
@@ -403,9 +441,9 @@ def test_list_columns(app, db, admin):
         # test column_list with a list of SQLAlchemy columns
         view2 = CustomModelView(
             Model1,
-            db.session,
+            param,
             endpoint="model1_2",
-            column_list=[Model1.test1, Model1.test3],
+            column_list=[Model1.test1, Model1.test3],  # type: ignore[attr-defined]
             column_labels=dict(test1="Column1"),
         )
         admin.add_view(view2)
@@ -429,18 +467,24 @@ def test_list_columns(app, db, admin):
         assert "Test2" not in data
 
 
-def test_complex_list_columns(app, db, admin):
+def test_complex_list_columns(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
     with app.app_context():
-        M1, M2 = create_models(db)
+        M1, M2 = create_models(sqla_db_ext)
 
-        m1 = M1("model1_val1")
-        db.session.add(m1)
-        db.session.add(M2("model2_val1", model1=m1))
+        m1 = M1(test1="model1_val1")
+        sqla_db_ext.db.session.add(m1)
+        sqla_db_ext.db.session.add(M2(string_field="model2_val1", model1=m1))
 
-        db.session.commit()
+        sqla_db_ext.db.session.commit()
 
         # test column_list with a list of strings on a relation
-        view = CustomModelView(M2, db.session, column_list=["model1.test1"])
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+        view = CustomModelView(M2, param, column_list=["model1.test1"])
         admin.add_view(view)
 
         client = app.test_client()
@@ -451,13 +495,19 @@ def test_complex_list_columns(app, db, admin):
         assert "model1_val1" in data
 
 
-def test_exclude_columns(app, db, admin):
+def test_exclude_columns(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
     with app.app_context():
-        Model1, Model2 = create_models(db)
+        Model1, Model2 = create_models(sqla_db_ext)
 
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
         view = CustomModelView(
             Model1,
-            db.session,
+            param,
             column_exclude_list=[
                 "test2",
                 "test4",
@@ -494,26 +544,33 @@ def test_exclude_columns(app, db, admin):
         assert "Test2" not in data
 
 
-def test_column_searchable_list(app, db, admin):
+def test_column_searchable_list(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
     with app.app_context():
-        Model1, Model2 = create_models(db)
+        Model1, Model2 = create_models(sqla_db_ext)
 
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
         view = CustomModelView(
-            Model2, db.session, column_searchable_list=["string_field", "int_field"]
+            Model2, param, column_searchable_list=["string_field", "int_field"]
         )
         admin.add_view(view)
 
         assert view._search_supported
+        assert view._search_fields
         assert len(view._search_fields) == 2
 
-        assert isinstance(view._search_fields[0][0], db.Column)
-        assert isinstance(view._search_fields[1][0], db.Column)
+        assert isinstance(view._search_fields[0][0], Column)
+        assert isinstance(view._search_fields[1][0], Column)
         assert view._search_fields[0][0].name == "string_field"
         assert view._search_fields[1][0].name == "int_field"
 
-        db.session.add(Model2("model1-test", 5000))
-        db.session.add(Model2("model2-test", 9000))
-        db.session.commit()
+        sqla_db_ext.db.session.add(Model2(string_field="model1-test", int_field=5000))
+        sqla_db_ext.db.session.add(Model2(string_field="model2-test", int_field=9000))
+        sqla_db_ext.db.session.commit()
 
         client = app.test_client()
 
@@ -528,13 +585,19 @@ def test_column_searchable_list(app, db, admin):
         assert "model2-test" in data
 
 
-def test_extra_args_search(app, db, admin):
+def test_extra_args_search(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
     with app.app_context():
-        Model1, Model2 = create_models(db)
+        Model1, Model2 = create_models(sqla_db_ext)
 
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
         view1 = CustomModelView(
             Model1,
-            db.session,
+            param,
             column_searchable_list=[
                 "test1",
             ],
@@ -542,12 +605,12 @@ def test_extra_args_search(app, db, admin):
 
         admin.add_view(view1)
 
-        db.session.add(
+        sqla_db_ext.db.session.add(
             Model2(
-                "model1-test",
+                string_field="model1-test",
             )
         )
-        db.session.commit()
+        sqla_db_ext.db.session.commit()
 
         client = app.test_client()
 
@@ -558,21 +621,27 @@ def test_extra_args_search(app, db, admin):
         assert '<input type="hidden" name="foo" value="bar">' in data
 
 
-def test_extra_args_filter(app, db, admin):
+def test_extra_args_filter(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
     with app.app_context():
-        Model1, Model2 = create_models(db)
+        Model1, Model2 = create_models(sqla_db_ext)
 
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
         view2 = CustomModelView(
             Model2,
-            db.session,
+            param,
             column_filters=[
                 "int_field",
             ],
         )
         admin.add_view(view2)
 
-        db.session.add(Model2("model2-test", 5000))
-        db.session.commit()
+        sqla_db_ext.db.session.add(Model2(string_field="model2-test", int_field=5000))
+        sqla_db_ext.db.session.commit()
 
         client = app.test_client()
 
@@ -582,26 +651,32 @@ def test_extra_args_filter(app, db, admin):
         assert '<input type="hidden" name="foo" value="bar">' in data
 
 
-def test_complex_searchable_list(app, db, admin):
+def test_complex_searchable_list(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
     with app.app_context():
-        Model1, Model2 = create_models(db)
+        Model1, Model2 = create_models(sqla_db_ext)
 
-        view = CustomModelView(
-            Model2, db.session, column_searchable_list=["model1.test1"]
-        )
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+        view = CustomModelView(Model2, param, column_searchable_list=["model1.test1"])
         admin.add_view(view)
         view2 = CustomModelView(
-            Model1, db.session, column_searchable_list=[Model2.string_field]
+            Model1,
+            param,
+            column_searchable_list=[Model2.string_field],  # type: ignore[attr-defined]
         )
         admin.add_view(view2)
 
-        m1 = Model1("model1-test1-val")
-        m2 = Model1("model1-test2-val")
-        db.session.add(m1)
-        db.session.add(m2)
-        db.session.add(Model2("model2-test1-val", model1=m1))
-        db.session.add(Model2("model2-test2-val", model1=m2))
-        db.session.commit()
+        m1 = Model1(test1="model1-test1-val")
+        m2 = Model1(test1="model1-test2-val")
+        sqla_db_ext.db.session.add(m1)
+        sqla_db_ext.db.session.add(m2)
+        sqla_db_ext.db.session.add(Model2(string_field="model2-test1-val", model1=m1))
+        sqla_db_ext.db.session.add(Model2(string_field="model2-test2-val", model1=m2))
+        sqla_db_ext.db.session.commit()
 
         client = app.test_client()
 
@@ -618,17 +693,23 @@ def test_complex_searchable_list(app, db, admin):
         assert "model1-test2-val" not in data
 
 
-def test_complex_searchable_list_missing_children(app, db, admin):
+def test_complex_searchable_list_missing_children(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
     with app.app_context():
-        Model1, Model2 = create_models(db)
+        Model1, Model2 = create_models(sqla_db_ext)
 
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
         view = CustomModelView(
-            Model1, db.session, column_searchable_list=["test1", "model2.string_field"]
+            Model1, param, column_searchable_list=["test1", "model2.string_field"]
         )
         admin.add_view(view)
 
-        db.session.add(Model1("magic string"))
-        db.session.commit()
+        sqla_db_ext.db.session.add(Model1(test1="magic string"))
+        sqla_db_ext.db.session.commit()
 
         client = app.test_client()
 
@@ -637,20 +718,26 @@ def test_complex_searchable_list_missing_children(app, db, admin):
         assert "magic string" in data
 
 
-def test_column_editable_list(app, db, admin):
+def test_column_editable_list(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
     with app.app_context():
-        Model1, Model2 = create_models(db)
+        Model1, Model2 = create_models(sqla_db_ext)
 
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
         view = CustomModelView(
-            Model1, db.session, column_editable_list=["test1", "enum_field"]
+            Model1, param, column_editable_list=["test1", "enum_field"]
         )
         admin.add_view(view)
 
         # Test in-line editing for relations
-        view = CustomModelView(Model2, db.session, column_editable_list=["model1"])
+        view = CustomModelView(Model2, param, column_editable_list=["model1"])
         admin.add_view(view)
 
-        fill_db(db, Model1, Model2)
+        fill_db(sqla_db_ext, Model1, Model2)
 
         client = app.test_client()
 
@@ -723,28 +810,34 @@ def test_column_editable_list(app, db, admin):
         assert "test1_val_3" in data
 
 
-def test_details_view(app, db, admin):
+def test_details_view(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
     with app.app_context():
-        Model1, Model2 = create_models(db)
+        Model1, Model2 = create_models(sqla_db_ext)
 
-        view_no_details = CustomModelView(Model1, db.session)
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+        view_no_details = CustomModelView(Model1, param)
         admin.add_view(view_no_details)
 
         # fields are scaffolded
-        view_w_details = CustomModelView(Model2, db.session, can_view_details=True)
+        view_w_details = CustomModelView(Model2, param, can_view_details=True)
         admin.add_view(view_w_details)
 
         # show only specific fields in details w/ column_details_list
         string_field_view = CustomModelView(
             Model2,
-            db.session,
+            param,
             can_view_details=True,
             column_details_list=["string_field"],
             endpoint="sf_view",
         )
         admin.add_view(string_field_view)
 
-        fill_db(db, Model1, Model2)
+        fill_db(sqla_db_ext, Model1, Model2)
 
         client = app.test_client()
 
@@ -777,26 +870,83 @@ def test_details_view(app, db, admin):
         assert "test1_val_1" not in data
 
 
-def test_editable_list_special_pks(app, db, admin):
+def test_single_pk_multiple_ids_in_query(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
+    with app.app_context():
+        Model1, Model2 = create_models(sqla_db_ext)
+
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+        view_no_details = CustomModelView(Model1, param)
+        admin.add_view(view_no_details)
+
+        # fields are scaffolded
+        view_w_details = CustomModelView(Model2, param, can_view_details=True)
+        admin.add_view(view_w_details)
+
+        # show only specific fields in details w/ column_details_list
+        string_field_view = CustomModelView(
+            Model2,
+            param,
+            can_view_details=True,
+            column_details_list=["string_field"],
+            endpoint="sf_view",
+        )
+        admin.add_view(string_field_view)
+
+        fill_db(sqla_db_ext, Model1, Model2)
+
+        client = app.test_client()
+
+        # test single-PK query string
+        rv = client.get("/admin/model2/details/?id=1")
+        data = rv.data.decode("utf-8")
+        assert "String Field" in data
+        assert "test2_val_1" in data
+        assert "test1_val_1" in data
+
+        # test single-PK with multiple IDs in query string
+        rv = client.get("/admin/model2/details/?id=1,2", follow_redirects=True)
+        data = rv.data.decode("utf-8")
+        assert "Record does not exist" in data
+
+        # test single-PK with multiple IDs in query string
+        rv = client.get("/admin/model2/edit/?id=1,2", follow_redirects=True)
+        data = rv.data.decode("utf-8")
+        assert "Record does not exist" in data
+
+
+def test_editable_list_special_pks(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
     """Tests editable list view + a primary key with special characters"""
     with app.app_context():
 
-        class Model1(db.Model):
-            def __init__(self, id=None, val1=None):
+        class Model1(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+            __tablename__ = "model1"
+
+            def __init__(self, id: t.Any = None, val1: t.Any = None) -> None:
                 self.id = id
                 self.val1 = val1
 
-            id = db.Column(db.String(20), primary_key=True)
-            val1 = db.Column(db.String(20))
+            id = Column(String(20), primary_key=True)  # type: ignore[assignment]
+            val1 = Column(String(20))
 
-        db.create_all()
+        sqla_db_ext.create_all()
 
-        view = CustomModelView(Model1, db.session, column_editable_list=["val1"])
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+        view = CustomModelView(Model1, param, column_editable_list=["val1"])
         admin.add_view(view)
 
-        db.session.add(Model1("1-1", "test1"))
-        db.session.add(Model1("1-5", "test2"))
-        db.session.commit()
+        sqla_db_ext.db.session.add(Model1("1-1", "test1"))
+        sqla_db_ext.db.session.add(Model1("1-5", "test2"))
+        sqla_db_ext.db.session.commit()
 
         client = app.test_client()
 
@@ -817,41 +967,47 @@ def test_editable_list_special_pks(app, db, admin):
         assert "change-success-1" in data
 
 
-def test_column_filters(app, db, admin):
+def test_column_filters(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
     with app.app_context():
-        Model1, Model2 = create_models(db)
+        Model1, Model2 = create_models(sqla_db_ext)
 
-        view1 = CustomModelView(Model1, db.session, column_filters=["test1"])
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+        view1 = CustomModelView(Model1, param, column_filters=["test1"])
         admin.add_view(view1)
 
         client = app.test_client()
-
+        assert view1._filters
         assert len(view1._filters) == 7
 
         # Generate views
-        view2 = CustomModelView(Model2, db.session, column_filters=["model1"])
+        view2 = CustomModelView(Model2, param, column_filters=["model1"])
 
         view5 = CustomModelView(
-            Model1, db.session, column_filters=["test1"], endpoint="_strings"
+            Model1, param, column_filters=["test1"], endpoint="_strings"
         )
         admin.add_view(view5)
 
-        view6 = CustomModelView(Model2, db.session, column_filters=["int_field"])
+        view6 = CustomModelView(Model2, param, column_filters=["int_field"])
         admin.add_view(view6)
 
         view7 = CustomModelView(
-            Model1, db.session, column_filters=["bool_field"], endpoint="_bools"
+            Model1, param, column_filters=["bool_field"], endpoint="_bools"
         )
         admin.add_view(view7)
 
         view8 = CustomModelView(
-            Model2, db.session, column_filters=["float_field"], endpoint="_float"
+            Model2, param, column_filters=["float_field"], endpoint="_float"
         )
         admin.add_view(view8)
 
         view9 = CustomModelView(
             Model2,
-            db.session,
+            param,
             endpoint="_model2",
             column_filters=["model1.bool_field"],
             column_list=[
@@ -864,7 +1020,7 @@ def test_column_filters(app, db, admin):
 
         view10 = CustomModelView(
             Model1,
-            db.session,
+            param,
             column_filters=["test1"],
             endpoint="_model3",
             named_filter_urls=True,
@@ -873,34 +1029,34 @@ def test_column_filters(app, db, admin):
 
         view11 = CustomModelView(
             Model1,
-            db.session,
+            param,
             column_filters=["date_field", "datetime_field", "time_field"],
             endpoint="_datetime",
         )
         admin.add_view(view11)
 
         view12 = CustomModelView(
-            Model1, db.session, column_filters=["enum_field"], endpoint="_enumfield"
+            Model1, param, column_filters=["enum_field"], endpoint="_enumfield"
         )
         admin.add_view(view12)
 
         view13 = CustomModelView(
             Model2,
-            db.session,
-            column_filters=[filters.FilterEqual(Model1.test1, "Test1")],
+            param,
+            column_filters=[filters.FilterEqual(Model1.test1, "Test1")],  # type: ignore[attr-defined]
             endpoint="_relation_test",
         )
         admin.add_view(view13)
 
         view14 = CustomModelView(
             Model1,
-            db.session,
+            param,
             column_filters=["enum_type_field"],
             endpoint="_enumtypefield",
         )
         admin.add_view(view14)
-
         # Test views
+        assert view1._filter_groups
         assert [
             (f["index"], f["operation"]) for f in view1._filter_groups["Test1"]
         ] == [
@@ -912,7 +1068,7 @@ def test_column_filters(app, db, admin):
             (5, "in list"),
             (6, "not in list"),
         ]
-
+        assert view2._filter_groups
         # Test filter that references property0
         assert [
             (f["index"], f["operation"]) for f in view2._filter_groups["Model1 / Test1"]
@@ -1080,10 +1236,8 @@ def test_column_filters(app, db, admin):
         ]
 
         # Test filter with a dot
-        view3 = CustomModelView(
-            Model2, db.session, column_filters=["model1.bool_field"]
-        )
-
+        view3 = CustomModelView(Model2, param, column_filters=["model1.bool_field"])
+        assert view3._filter_groups
         assert [
             (f["index"], f["operation"])
             for f in view3._filter_groups["model1 / Model1 / Bool Field"]
@@ -1095,17 +1249,17 @@ def test_column_filters(app, db, admin):
         # Test column_labels on filters
         view4 = CustomModelView(
             Model2,
-            db.session,
+            param,
             column_filters=["model1.bool_field", "string_field"],
             column_labels={
                 "model1.bool_field": "Test Filter #1",
                 "string_field": "Test Filter #2",
             },
         )
-
+        assert view4._filter_groups
         assert list(view4._filter_groups.keys()) == ["Test Filter #1", "Test Filter #2"]
 
-        fill_db(db, Model1, Model2)
+        fill_db(sqla_db_ext, Model1, Model2)
 
         # Test equals
         rv = client.get("/admin/model1/?flt0_0=test1_val_1")
@@ -1124,8 +1278,8 @@ def test_column_filters(app, db, admin):
 
         assert "test1_val_2" in data
         assert "test2_val_1" not in data
-
         # Test string filter
+        assert view5._filter_groups
         assert [
             (f["index"], f["operation"]) for f in view5._filter_groups["Test1"]
         ] == [
@@ -1199,8 +1353,8 @@ def test_column_filters(app, db, admin):
         assert "test2_val_2" not in data
         assert "test1_val_3" in data
         assert "test1_val_4" in data
-
         # Test integer filter
+        assert view6._filter_groups
         assert [
             (f["index"], f["operation"]) for f in view6._filter_groups["Int Field"]
         ] == [
@@ -1302,8 +1456,8 @@ def test_column_filters(app, db, admin):
         assert "test2_val_2" in data
         assert "test2_val_3" not in data
         assert "test2_val_4" not in data
-
         # Test boolean filter
+        assert view7._filter_groups
         assert [
             (f["index"], f["operation"]) for f in view7._filter_groups["Bool Field"]
         ] == [
@@ -1342,8 +1496,8 @@ def test_column_filters(app, db, admin):
         assert "test2_val_1" in data
         assert "test2_val_2" not in data
         assert "test2_val_3" not in data
-
         # Test float filter
+        assert view8._filter_groups
         assert [
             (f["index"], f["operation"]) for f in view8._filter_groups["Float Field"]
         ] == [
@@ -1447,8 +1601,8 @@ def test_column_filters(app, db, admin):
         data = rv.data.decode("utf-8")
         assert "test1_val_1" in data
         assert "test1_val_2" not in data
-
         # Test date, time, and datetime filters
+        assert view11._filter_groups
         assert [
             (f["index"], f["operation"]) for f in view11._filter_groups["Date Field"]
         ] == [
@@ -1768,56 +1922,284 @@ def test_column_filters(app, db, admin):
         assert "test1_val_2" not in data
 
 
-def test_column_filters_sqla_obj(app, db, admin):
+def test_column_filters_sqla_obj(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
     with app.app_context():
-        Model1, Model2 = create_models(db)
+        Model1, Model2 = create_models(sqla_db_ext)
 
-        view = CustomModelView(Model1, db.session, column_filters=[Model1.test1])
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+        view = CustomModelView(Model1, param, column_filters=[Model1.test1])  # type: ignore[attr-defined]
         admin.add_view(view)
-
+        assert view._filters
         assert len(view._filters) == 7
 
 
-def test_hybrid_property(app, db, admin):
+def test_column_filters_dotted_path(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
+    with app.app_context():
+        Model1, Model2 = create_models(sqla_db_ext)
+        fill_db(sqla_db_ext, Model1, Model2)
+
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+
+        # FilterInList with a dotted path traverses Model2 -> model1 -> test1.
+        flt = filters.FilterInList(column="model1.test1", name="Model1 Test1")
+        view = CustomModelView(
+            Model2, param, column_filters=[flt], endpoint="_dotted_path"
+        )
+        admin.add_view(view)
+
+        # Binding resolves the string into the real attribute and records joins.
+        assert flt._bound is True
+        assert flt.column is Model1.test1  # type: ignore[attr-defined]
+        assert flt._joins  # at least one relationship to traverse
+        assert flt.key_name == "model1.test1"
+        assert "model1.test1" in view._filter_joins
+
+        client = app.test_client()
+        rv = client.get("/admin/_dotted_path/?flt0_0=test1_val_1")
+        assert rv.status_code == 200
+        data = rv.data.decode("utf-8")
+        assert "test2_val_1" in data  # joined row matches
+        assert "test2_val_2" not in data  # joined row excluded
+
+
+def test_column_filters_dotted_path_unresolvable(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
+    with app.app_context():
+        Model1, Model2 = create_models(sqla_db_ext)
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+
+        flt = filters.FilterInList(column="does_not_exist", name="Missing")
+        # Path is unresolved until the view binds it.
+        assert flt._bound is False
+        assert flt.column == "does_not_exist"
+
+        with pytest.raises(ValueError, match="Could not resolve filter path"):
+            CustomModelView(
+                Model2, param, column_filters=[flt], endpoint="_dotted_path_bad"
+            )
+
+
+def test_column_filters_dotted_path_relationship_raises(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
+    """A path that resolves to a relationship (not a column) is rejected."""
+    with app.app_context():
+        Model1, Model2 = create_models(sqla_db_ext)
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+
+        # `model1` on Model2 is the relationship itself, not a column.
+        flt = filters.FilterEqual(column="model1", name="Model1")
+
+        with pytest.raises(ValueError, match="Cannot filter on relationship"):
+            CustomModelView(
+                Model2, param, column_filters=[flt], endpoint="_dotted_path_rel"
+            )
+
+
+def test_column_filters_dotted_path_reuse_same_model(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
+    """A string-path filter can be reused across views over the same model."""
+    with app.app_context():
+        Model1, Model2 = create_models(sqla_db_ext)
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+
+        flt = filters.FilterInList(column="model1.test1", name="Model1 Test1")
+
+        view1 = CustomModelView(
+            Model2, param, column_filters=[flt], endpoint="_reuse_same_1"
+        )
+        view2 = CustomModelView(
+            Model2, param, column_filters=[flt], endpoint="_reuse_same_2"
+        )
+
+        # Both views resolved against the same model; rebind is a no-op.
+        assert flt._bound_model is Model2
+        assert "model1.test1" in view1._filter_joins
+        assert "model1.test1" in view2._filter_joins
+
+
+def test_column_filters_dotted_path_rebind_different_model_raises(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
+    """A string-path filter cannot be reused across views with different models."""
+    with app.app_context():
+        Model1, Model2 = create_models(sqla_db_ext)
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+
+        flt = filters.FilterInList(column="model1.test1", name="Model1 Test1")
+        # First view binds the filter to Model2.
+        CustomModelView(Model2, param, column_filters=[flt], endpoint="_rebind_first")
+        assert flt._bound_model is Model2
+
+        # Re-using the same filter against a different model raises loudly.
+        with pytest.raises(RuntimeError, match="cannot rebind to"):
+            CustomModelView(
+                Model1,
+                param,
+                column_filters=[flt],
+                endpoint="_rebind_second",
+            )
+
+
+def test_enum_filter_dotted_path(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
+    """Verify _on_column_resolved hook fires for Enum filters with string columns."""
+    with app.app_context():
+        Model1, Model2 = create_models(sqla_db_ext)
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+
+        flt = filters.EnumEqualFilter(
+            column="model1.enum_type_field", name="Model1 Enum"
+        )
+        # Before binding, enum_class is unset because column was a string.
+        assert flt.enum_class is None
+
+        view = CustomModelView(
+            Model2, param, column_filters=[flt], endpoint="_dotted_enum"
+        )
+        admin.add_view(view)
+
+        # Binding ran the hook, which populated enum_class from the resolved column.
+        assert flt._bound is True
+        assert flt.enum_class is Model1.EnumChoices  # type: ignore[attr-defined]
+        assert flt.column is Model1.enum_type_field  # type: ignore[attr-defined]
+
+
+@pytest.mark.parametrize("column_name", ["listed", "enumerated", "blank"])
+def test_choice_type_filter_falsy_value(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+    column_name: str,
+) -> None:
+    """Choices stored as ``0`` or ``""`` can be filtered like any other choice."""
+
+    class Status(enum.Enum):
+        Inactive = 0
+        Active = 1
+
     with app.app_context():
 
-        class Model1(db.Model):
-            id = db.Column(db.Integer, primary_key=True)
-            name = db.Column(db.String)
-            width = db.Column(db.Integer)
-            height = db.Column(db.Integer)
+        class Account(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+            __tablename__ = "account"
+            id = Column(Integer, primary_key=True)
+            name = Column(String)
+            listed = Column(
+                ChoiceType([(0, "Inactive"), (1, "Active")], impl=Integer())
+            )
+            enumerated = Column(ChoiceType(Status, impl=Integer()))
+            blank = Column(ChoiceType([("", "Inactive"), ("active", "Active")]))
+
+        sqla_db_ext.create_all()
+        sqla_db_ext.db.session.add_all(
+            [
+                Account(name="off", listed=0, enumerated=Status.Inactive, blank=""),
+                Account(name="on", listed=1, enumerated=Status.Active, blank="active"),
+                Account(name="unset"),
+            ]
+        )
+        sqla_db_ext.db.session.commit()
+
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+        view = CustomModelView(
+            Account,
+            param,
+            column_list=["name"],
+            column_filters=[
+                filters.ChoiceTypeEqualFilter(getattr(Account, column_name), "Status"),
+                filters.ChoiceTypeNotEqualFilter(
+                    getattr(Account, column_name), "Status"
+                ),
+            ],
+        )
+        admin.add_view(view)
+
+        def names(flt: int) -> list[str]:
+            _, rows = view.get_list(
+                0, "name", False, None, [(flt, "Status", "Inactive")]
+            )
+            return [row.name for row in t.cast(list[t.Any], rows)]
+
+        assert names(0) == ["off"]
+        assert names(1) == ["on", "unset"]
+
+
+def test_hybrid_property(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
+    with app.app_context():
+
+        class Model1(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+            __tablename__ = "model1"
+            id = Column(Integer, primary_key=True)
+            name = Column(String)
+            width = Column(Integer)
+            height = Column(Integer)
 
             @hybrid_property
-            def number_of_pixels(self):
-                return self.width * self.height
+            def number_of_pixels(self) -> int:
+                return self.width * self.height  # type: ignore[return-value]
 
             @hybrid_property
-            def number_of_pixels_str(self):
+            def number_of_pixels_str(self) -> str:
                 return str(self.number_of_pixels())
 
-            @number_of_pixels_str.expression
-            def number_of_pixels_str(cls):
-                return cast(cls.width * cls.height, db.String)
+            @number_of_pixels_str.expression  # type: ignore[no-redef]
+            def number_of_pixels_str(cls) -> str:
+                return cast(cls.width * cls.height, String)
 
-        db.create_all()
+        sqla_db_ext.create_all()
 
         assert tools.is_hybrid_property(Model1, "number_of_pixels")
         assert tools.is_hybrid_property(Model1, "number_of_pixels_str")
         assert not tools.is_hybrid_property(Model1, "height")
         assert not tools.is_hybrid_property(Model1, "width")
 
-        db.session.add(Model1(id=1, name="test_row_1", width=25, height=25))
-        db.session.add(Model1(id=2, name="test_row_2", width=10, height=10))
-        db.session.commit()
+        sqla_db_ext.db.session.add(Model1(id=1, name="test_row_1", width=25, height=25))
+        sqla_db_ext.db.session.add(Model1(id=2, name="test_row_2", width=10, height=10))
+        sqla_db_ext.db.session.commit()
 
         client = app.test_client()
 
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
         view = CustomModelView(
             Model1,
-            db.session,
+            param,
             column_default_sort="number_of_pixels",
             column_filters=[
-                filters.IntGreaterFilter(Model1.number_of_pixels, "Number of Pixels")
+                filters.IntGreaterFilter(Model1.number_of_pixels, "Number of Pixels")  # type: ignore[arg-type]
             ],
             column_searchable_list=[
                 "number_of_pixels_str",
@@ -1836,11 +2218,11 @@ def test_hybrid_property(app, db, admin):
         rv = client.get("/admin/model1/?sort=0")
         assert rv.status_code == 200
 
-        _, data = view.get_list(0, None, None, None, None)
+        _, data = view.get_list(0, None, False, None, None)
 
         assert len(data) == 2
-        assert data[0].name == "test_row_2"
-        assert data[1].name == "test_row_1"
+        assert data[0].name == "test_row_2"  # type: ignore[union-attr]
+        assert data[1].name == "test_row_1"  # type: ignore[union-attr]
 
         # searching
         rv = client.get("/admin/model1/?search=100")
@@ -1850,45 +2232,49 @@ def test_hybrid_property(app, db, admin):
         assert "test_row_1" not in data
 
 
-def test_hybrid_property_nested(app, db, admin):
+def test_hybrid_property_nested(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
     with app.app_context():
 
-        class Model1(db.Model):
-            id = db.Column(db.Integer, primary_key=True)
-            firstname = db.Column(db.String)
-            lastname = db.Column(db.String)
+        class Model1(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+            __tablename__ = "model1"
+            id = Column(Integer, primary_key=True)
+            firstname = Column(String)
+            lastname = Column(String)
 
             @hybrid_property
-            def fullname(self):
+            def fullname(self) -> str:
                 return f"{self.firstname} {self.lastname}"
 
-        class Model2(db.Model):
-            id = db.Column(db.Integer, primary_key=True)
-            name = db.Column(db.String)
-            owner_id = db.Column(
-                db.Integer, db.ForeignKey("model1.id", ondelete="CASCADE")
-            )
-            owner = db.relationship(
-                "Model1", backref=db.backref("tiles"), uselist=False
-            )
+        class Model2(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+            __tablename__ = "model2"
+            id = Column(Integer, primary_key=True)
+            name = Column(String)
+            owner_id = Column(Integer, ForeignKey("model1.id", ondelete="CASCADE"))
+            owner = relationship("Model1", backref=backref("tiles"), uselist=False)
 
-        db.create_all()
+        sqla_db_ext.create_all()
 
         assert tools.is_hybrid_property(Model2, "owner.fullname")
         assert not tools.is_hybrid_property(Model2, "owner.firstname")
 
-        db.session.add(Model1(id=1, firstname="John", lastname="Dow"))
-        db.session.add(Model1(id=2, firstname="Jim", lastname="Smith"))
-        db.session.add(Model2(id=1, name="pencil", owner_id=1))
-        db.session.add(Model2(id=2, name="key", owner_id=1))
-        db.session.add(Model2(id=3, name="map", owner_id=2))
-        db.session.commit()
+        sqla_db_ext.db.session.add(Model1(id=1, firstname="John", lastname="Dow"))
+        sqla_db_ext.db.session.add(Model1(id=2, firstname="Jim", lastname="Smith"))
+        sqla_db_ext.db.session.add(Model2(id=1, name="pencil", owner_id=1))
+        sqla_db_ext.db.session.add(Model2(id=2, name="key", owner_id=1))
+        sqla_db_ext.db.session.add(Model2(id=3, name="map", owner_id=2))
+        sqla_db_ext.db.session.commit()
 
         client = app.test_client()
 
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
         view = CustomModelView(
             Model2,
-            db.session,
+            param,
             column_list=("id", "name", "owner.fullname"),
             column_default_sort="id",
         )
@@ -1901,24 +2287,30 @@ def test_hybrid_property_nested(app, db, admin):
         assert "Jim Smith" in data
 
 
-def test_url_args(app, db, admin):
+def test_url_args(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
     with app.app_context():
-        Model1, Model2 = create_models(db)
+        Model1, Model2 = create_models(sqla_db_ext)
 
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
         view = CustomModelView(
             Model1,
-            db.session,
+            param,
             page_size=2,
             column_searchable_list=["test1"],
             column_filters=["test1"],
         )
         admin.add_view(view)
 
-        db.session.add(Model1("data1"))
-        db.session.add(Model1("data2"))
-        db.session.add(Model1("data3"))
-        db.session.add(Model1("data4"))
-        db.session.commit()
+        sqla_db_ext.db.session.add(Model1(test1="data1"))
+        sqla_db_ext.db.session.add(Model1(test1="data2"))
+        sqla_db_ext.db.session.add(Model1(test1="data3"))
+        sqla_db_ext.db.session.add(Model1(test1="data4"))
+        sqla_db_ext.db.session.commit()
 
         client = app.test_client()
 
@@ -1961,16 +2353,23 @@ def test_url_args(app, db, admin):
         assert "data2" in data
 
 
-def test_non_int_pk(app, db, admin):
+def test_non_int_pk(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
     with app.app_context():
 
-        class Model(db.Model):
-            id = db.Column(db.String, primary_key=True)
-            test = db.Column(db.String)
+        class Model(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+            __tablename__ = "model"
+            id = Column(String, primary_key=True)
+            test = Column(String)
 
-        db.create_all()
+        sqla_db_ext.create_all()
 
-        view = CustomModelView(Model, db.session, form_columns=["id", "test"])
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+        view = CustomModelView(Model, param, form_columns=["id", "test"])
         admin.add_view(view)
 
         client = app.test_client()
@@ -1992,48 +2391,57 @@ def test_non_int_pk(app, db, admin):
         assert "test2" in data
 
 
-def test_form_columns(app, db, admin):
+def test_form_columns(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
     with app.app_context():
 
-        class Model(db.Model):
-            id = db.Column(db.String, primary_key=True)
-            int_field = db.Column(db.Integer)
-            datetime_field = db.Column(db.DateTime)
-            text_field = db.Column(db.UnicodeText)
-            excluded_column = db.Column(db.String)
+        class Model(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+            __tablename__ = "model"
+            id = Column(String, primary_key=True)
+            int_field = Column(Integer)
+            datetime_field = Column(DateTime)
+            text_field = Column(Text)
+            excluded_column = Column(String)
 
-        class ChildModel(db.Model):
+        class ChildModel(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+            __tablename__ = "child_model"
+
             class EnumChoices(enum.Enum):
                 first = 1
                 second = 2
 
-            id = db.Column(db.String, primary_key=True)
-            model_id = db.Column(db.Integer, db.ForeignKey(Model.id))
-            model = db.relationship(Model, backref="backref")
-            enum_field = db.Column(db.Enum("model1_v1", "model1_v2"), nullable=True)
-            choice_field = db.Column(db.String, nullable=True)
-            sqla_utils_choice = db.Column(
+            id = Column(String, primary_key=True)
+            model_id = Column(Integer, ForeignKey(Model.id))
+            model = relationship(Model, backref="backref")
+            enum_field = Column(Enum("model1_v1", "model1_v2"), nullable=True)  # type: ignore[var-annotated]
+            choice_field = Column(String, nullable=True)
+            sqla_utils_choice = Column(
                 ChoiceType(
                     [("choice-1", "First choice"), ("choice-2", "Second choice")]
                 )
             )
-            sqla_utils_enum = db.Column(ChoiceType(EnumChoices, impl=db.Integer()))
+            sqla_utils_enum = Column(ChoiceType(EnumChoices, impl=Integer()))
 
-        db.create_all()
+        sqla_db_ext.create_all()
 
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
         view1 = CustomModelView(
             Model,
-            db.session,
+            param,
             endpoint="view1",
             form_columns=("int_field", "text_field"),
         )
         view2 = CustomModelView(
             Model,
-            db.session,
+            param,
             endpoint="view2",
             form_excluded_columns=("excluded_column",),
         )
-        view3 = CustomModelView(ChildModel, db.session, endpoint="view3")
+        view3 = CustomModelView(ChildModel, param, endpoint="view3")
 
         form1 = view1.create_form()
         form2 = view2.create_form()
@@ -2045,146 +2453,218 @@ def test_form_columns(app, db, admin):
         assert "excluded_column" not in form2._fields
 
         # check that relation shows up as a query select
-        assert type(form3.model).__name__ == "QuerySelectField"
+        assert type(form3.model).__name__ == "QuerySelectField"  # type: ignore[attr-defined]
 
         # check that select field is rendered if form_choices were specified
-        assert type(form3.choice_field).__name__ == "Select2Field"
+        assert type(form3.choice_field).__name__ == "Select2Field"  # type: ignore[attr-defined]
 
         # check that select field is rendered for enum fields
-        assert type(form3.enum_field).__name__ == "Select2Field"
+        assert type(form3.enum_field).__name__ == "Select2Field"  # type: ignore[attr-defined]
 
         # check that sqlalchemy_utils field types are handled appropriately
-        assert type(form3.sqla_utils_choice).__name__ == "Select2Field"
-        assert type(form3.sqla_utils_enum).__name__ == "Select2Field"
+        assert type(form3.sqla_utils_choice).__name__ == "Select2Field"  # type: ignore[attr-defined]
+        assert type(form3.sqla_utils_enum).__name__ == "Select2Field"  # type: ignore[attr-defined]
 
         # test form_columns with model objects
         view4 = CustomModelView(
-            Model, db.session, endpoint="view1", form_columns=[Model.int_field]
+            Model, param, endpoint="view1", form_columns=[Model.int_field]
         )
         form4 = view4.create_form()
         assert "int_field" in form4._fields
 
 
-@pytest.mark.xfail(raises=Exception)
-def test_complex_form_columns(app, db, admin):
+def test_form_columns_order_with_extra_fields(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
     with app.app_context():
-        M1, M2 = create_models(db)
 
+        class Model(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+            __tablename__ = "model"
+            id = Column(Integer, primary_key=True)
+            int_field = Column(Integer)
+            datetime_field = Column(DateTime)
+            text_field = Column(Text)
+            secret = Column(String)
+
+        class ExtraFieldModelView(CustomModelView):
+            form_columns = ["secret", "text_field", "int_field", "datetime_field"]
+            form_extra_fields = {"secret": fields.PasswordField("secret")}
+
+        sqla_db_ext.create_all()
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+        view = ExtraFieldModelView(Model, param)
+        generated_form = view.create_form()
+
+        assert isinstance(generated_form._fields["secret"], PasswordField)
+        assert list(generated_form._fields) == [
+            "secret",
+            "text_field",
+            "int_field",
+            "datetime_field",
+        ]
+
+
+@pytest.mark.xfail(raises=Exception)
+def test_complex_form_columns(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
+    with app.app_context():
+        M1, M2 = create_models(sqla_db_ext)
+
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
         # test using a form column in another table
-        view = CustomModelView(M2, db.session, form_columns=["model1.test1"])
+        view = CustomModelView(M2, param, form_columns=["model1.test1"])
         view.create_form()
 
 
-def test_form_args(app, db, admin):
+def test_form_args(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
     with app.app_context():
 
-        class Model(db.Model):
-            id = db.Column(db.String, primary_key=True)
-            test = db.Column(db.String, nullable=False)
+        class Model(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+            __tablename__ = "model"
+            id = Column(String, primary_key=True)
+            test = Column(String, nullable=False)
 
-        db.create_all()
+        sqla_db_ext.create_all()
 
         shared_form_args = {"test": {"validators": [validators.Regexp("test")]}}
 
-        view = CustomModelView(Model, db.session, form_args=shared_form_args)
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+        view = CustomModelView(Model, param, form_args=shared_form_args)
         admin.add_view(view)
 
         create_form = view.create_form()
-        assert len(create_form.test.validators) == 2
+        assert len(create_form.test.validators) == 2  # type: ignore[attr-defined]
 
         # ensure shared field_args don't create duplicate validators
         edit_form = view.edit_form()
-        assert len(edit_form.test.validators) == 2
+        assert len(edit_form.test.validators) == 2  # type: ignore[attr-defined]
 
 
-def test_form_override(app, db, admin):
+def test_form_override(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
     with app.app_context():
 
-        class Model(db.Model):
-            id = db.Column(db.String, primary_key=True)
-            test = db.Column(db.String)
+        class Model(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+            __tablename__ = "model"
+            id = Column(String, primary_key=True)
+            test = Column(String)
 
-        db.create_all()
+        sqla_db_ext.create_all()
 
-        view1 = CustomModelView(Model, db.session, endpoint="view1")
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+        view1 = CustomModelView(Model, param, endpoint="view1")
         view2 = CustomModelView(
             Model,
-            db.session,
+            param,
             endpoint="view2",
             form_overrides=dict(test=fields.FileField),
         )
         admin.add_view(view1)
         admin.add_view(view2)
 
-        assert view1._create_form_class.test.field_class == fields.StringField
-        assert view2._create_form_class.test.field_class == fields.FileField
+        assert view1._create_form_class.test.field_class == fields.StringField  # type: ignore[attr-defined]
+        assert view2._create_form_class.test.field_class == fields.FileField  # type: ignore[attr-defined]
 
 
-def test_form_onetoone(app, db, admin):
+def test_form_onetoone(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
     with app.app_context():
 
-        class Model1(db.Model):
-            id = db.Column(db.Integer, primary_key=True)
-            test = db.Column(db.String)
+        class Model1(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+            __tablename__ = "model1"
+            id = Column(Integer, primary_key=True)
+            test = Column(String)
 
-        class Model2(db.Model):
-            id = db.Column(db.Integer, primary_key=True)
+        class Model2(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+            __tablename__ = "model2"
+            id = Column(Integer, primary_key=True)
 
-            model1_id = db.Column(db.Integer, db.ForeignKey(Model1.id))
-            model1 = db.relationship(
-                Model1, backref=db.backref("model2", uselist=False)
-            )
+            model1_id = Column(Integer, ForeignKey(Model1.id))
+            model1 = relationship(Model1, backref=backref("model2", uselist=False))
 
-        db.create_all()
+        sqla_db_ext.create_all()
 
-        view1 = CustomModelView(Model1, db.session, endpoint="view1")
-        view2 = CustomModelView(Model2, db.session, endpoint="view2")
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+        view1 = CustomModelView(Model1, param, endpoint="view1")
+        view2 = CustomModelView(Model2, param, endpoint="view2")
         admin.add_view(view1)
         admin.add_view(view2)
 
         model1 = Model1(test="test")
         model2 = Model2(model1=model1)
-        db.session.add(model1)
-        db.session.add(model2)
-        db.session.commit()
+        sqla_db_ext.db.session.add(model1)
+        sqla_db_ext.db.session.add(model2)
+        sqla_db_ext.db.session.commit()
 
         assert model1.model2 == model2
         assert model2.model1 == model1
 
-        assert not view1._create_form_class.model2.field_class.widget.multiple
-        assert not view2._create_form_class.model1.field_class.widget.multiple
+        assert not view1._create_form_class.model2.field_class.widget.multiple  # type: ignore[attr-defined]
+        assert not view2._create_form_class.model1.field_class.widget.multiple  # type: ignore[attr-defined]
 
 
-def test_relations():
+def test_relations() -> None:
     # TODO: test relations
     pass
 
 
-def test_on_model_change_delete(app, db, admin):
+def test_on_model_change_delete(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
     with app.app_context():
-        Model1, _ = create_models(db)
+        Model1, _ = create_models(sqla_db_ext)
 
         class ModelView(CustomModelView):
-            def on_model_change(self, form, model, is_created):
-                model.test1 = model.test1.upper()
+            def on_model_change(
+                self,
+                form: Form,
+                model: type,  # type: ignore[override]
+                is_created: bool,
+            ) -> None:
+                model.test1 = model.test1.upper()  # type: ignore[attr-defined]
 
-            def on_model_delete(self, model):
+            def on_model_delete(self, model: type) -> None:  # type: ignore[override]
                 self.deleted = True
 
-        view = ModelView(Model1, db.session)
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+        view = ModelView(Model1, param)
         admin.add_view(view)
 
         client = app.test_client()
 
         client.post("/admin/model1/new/", data=dict(test1="test1large", test2="test2"))
 
-        model = db.session.query(Model1).first()
+        model = sqla_db_ext.db.session.query(Model1).first()
+        assert model
         assert model.test1 == "TEST1LARGE"
 
         url = f"/admin/model1/edit/?id={model.id}"
         client.post(url, data=dict(test1="test1small", test2="test2large"))
 
-        model = db.session.query(Model1).first()
+        model = sqla_db_ext.db.session.query(Model1).first()
         assert model.test1 == "TEST1SMALL"
 
         url = f"/admin/model1/delete/?id={model.id}"
@@ -2192,15 +2672,21 @@ def test_on_model_change_delete(app, db, admin):
         assert view.deleted
 
 
-def test_multiple_delete(app, db, admin):
+def test_multiple_delete(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
     with app.app_context():
-        M1, _ = create_models(db)
+        M1, _ = create_models(sqla_db_ext)
 
-        db.session.add_all([M1("a"), M1("b"), M1("c")])
-        db.session.commit()
-        assert M1.query.count() == 3
+        sqla_db_ext.db.session.add_all([M1(test1="a"), M1(test1="b"), M1(test1="c")])
+        sqla_db_ext.db.session.commit()
+        assert sqla_db_ext.db.session.query(M1).count() == 3
 
-        view = ModelView(M1, db.session)
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+        view = ModelView(M1, param)
         admin.add_view(view)
 
         client = app.test_client()
@@ -2209,48 +2695,59 @@ def test_multiple_delete(app, db, admin):
             "/admin/model1/action/", data=dict(action="delete", rowid=[1, 2, 3])
         )
         assert rv.status_code == 302
-        assert M1.query.count() == 0
+        assert sqla_db_ext.db.session.query(M1).count() == 0
 
 
-def test_default_sort(app, db, admin):
+def test_default_sort(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
     with app.app_context():
-        M1, _ = create_models(db)
+        M1, _ = create_models(sqla_db_ext)
 
-        db.session.add_all([M1("c", "x"), M1("b", "x"), M1("a", "y")])
-        db.session.commit()
-        assert M1.query.count() == 3
+        sqla_db_ext.db.session.add_all(
+            [
+                M1(test1="c", test2="x"),
+                M1(test1="b", test2="x"),
+                M1(test1="a", test2="y"),
+            ]
+        )
+        sqla_db_ext.db.session.commit()
+        assert sqla_db_ext.db.session.query(M1).count() == 3
 
-        view = CustomModelView(M1, db.session, column_default_sort="test1")
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+        view = CustomModelView(M1, param, column_default_sort="test1")
         admin.add_view(view)
 
-        _, data = view.get_list(0, None, None, None, None)
-
+        _, data = view.get_list(0, None, False, None, None)
         assert len(data) == 3
-        assert data[0].test1 == "a"
-        assert data[1].test1 == "b"
-        assert data[2].test1 == "c"
+        assert data[0].test1 == "a"  # type: ignore[union-attr]
+        assert data[1].test1 == "b"  # type: ignore[union-attr]
+        assert data[2].test1 == "c"  # type: ignore[union-attr]
 
         # test default sort on renamed columns - with column_list scaffolding
         view2 = CustomModelView(
             M1,
-            db.session,
+            param,
             column_default_sort="test1",
             column_labels={"test1": "blah"},
             endpoint="m1_2",
         )
         admin.add_view(view2)
 
-        _, data = view2.get_list(0, None, None, None, None)
+        _, data = view2.get_list(0, None, False, None, None)
 
         assert len(data) == 3
-        assert data[0].test1 == "a"
-        assert data[1].test1 == "b"
-        assert data[2].test1 == "c"
+        assert data[0].test1 == "a"  # type: ignore[union-attr]
+        assert data[1].test1 == "b"  # type: ignore[union-attr]
+        assert data[2].test1 == "c"  # type: ignore[union-attr]
 
         # test default sort on renamed columns - without column_list scaffolding
         view3 = CustomModelView(
             M1,
-            db.session,
+            param,
             column_default_sort="test1",
             column_labels={"test1": "blah"},
             endpoint="m1_3",
@@ -2258,57 +2755,61 @@ def test_default_sort(app, db, admin):
         )
         admin.add_view(view3)
 
-        _, data = view3.get_list(0, None, None, None, None)
+        _, data = view3.get_list(0, None, False, None, None)
 
         assert len(data) == 3
-        assert data[0].test1 == "a"
-        assert data[1].test1 == "b"
-        assert data[2].test1 == "c"
+        assert data[0].test1 == "a"  # type: ignore[union-attr]
+        assert data[1].test1 == "b"  # type: ignore[union-attr]
+        assert data[2].test1 == "c"  # type: ignore[union-attr]
 
         # test default sort with multiple columns
         order = [("test2", False), ("test1", False)]
-        view4 = CustomModelView(
-            M1, db.session, column_default_sort=order, endpoint="m1_4"
-        )
+        view4 = CustomModelView(M1, param, column_default_sort=order, endpoint="m1_4")
         admin.add_view(view4)
 
-        _, data = view4.get_list(0, None, None, None, None)
+        _, data = view4.get_list(0, None, False, None, None)
 
         assert len(data) == 3
-        assert data[0].test1 == "b"
-        assert data[1].test1 == "c"
-        assert data[2].test1 == "a"
+        assert data[0].test1 == "b"  # type: ignore[union-attr]
+        assert data[1].test1 == "c"  # type: ignore[union-attr]
+        assert data[2].test1 == "a"  # type: ignore[union-attr]
 
 
-def test_complex_sort(app, db, admin):
+def test_complex_sort(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
     with app.app_context():
-        M1, M2 = create_models(db)
+        M1, M2 = create_models(sqla_db_ext)
 
         m1 = M1(test1="c", test2="x")
-        db.session.add(m1)
-        db.session.add(M2("c", model1=m1))
+        sqla_db_ext.db.session.add(m1)
+        sqla_db_ext.db.session.add(M2(string_field="c", model1=m1))
 
         m2 = M1(test1="b", test2="x")
-        db.session.add(m2)
-        db.session.add(M2("b", model1=m2))
+        sqla_db_ext.db.session.add(m2)
+        sqla_db_ext.db.session.add(M2(string_field="b", model1=m2))
 
         m3 = M1(test1="a", test2="y")
-        db.session.add(m3)
-        db.session.add(M2("a", model1=m3))
+        sqla_db_ext.db.session.add(m3)
+        sqla_db_ext.db.session.add(M2(string_field="a", model1=m3))
 
-        db.session.commit()
+        sqla_db_ext.db.session.commit()
 
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
         # test sorting on relation string - 'model1.test1'
         view = CustomModelView(
             M2,
-            db.session,
+            param,
             column_list=["string_field", "model1.test1"],
             column_sortable_list=["model1.test1"],
         )
         admin.add_view(view)
         view2 = CustomModelView(
             M2,
-            db.session,
+            param,
             column_list=["string_field", "model1"],
             column_sortable_list=[("model1", ("model1.test2", "model1.test1"))],
             endpoint="m1_2",
@@ -2322,9 +2823,9 @@ def test_complex_sort(app, db, admin):
 
         _, data = view.get_list(0, "model1.test1", False, None, None)
 
-        assert data[0].model1.test1 == "a"
-        assert data[1].model1.test1 == "b"
-        assert data[2].model1.test1 == "c"
+        assert data[0].model1.test1 == "a"  # type: ignore[union-attr]
+        assert data[1].model1.test1 == "b"  # type: ignore[union-attr]
+        assert data[2].model1.test1 == "c"  # type: ignore[union-attr]
 
         # test sorting on multiple columns in related model
         rv = client.get("/admin/m1_2/?sort=0")
@@ -2332,77 +2833,104 @@ def test_complex_sort(app, db, admin):
 
         _, data = view2.get_list(0, "model1", False, None, None)
 
-        assert data[0].model1.test1 == "b"
-        assert data[1].model1.test1 == "c"
-        assert data[2].model1.test1 == "a"
+        assert data[0].model1.test1 == "b"  # type: ignore[union-attr]
+        assert data[1].model1.test1 == "c"  # type: ignore[union-attr]
+        assert data[1].model1.test1 == "c"  # type: ignore[union-attr]
+        assert data[2].model1.test1 == "a"  # type: ignore[union-attr]
 
 
 @pytest.mark.xfail(raises=Exception)
-def test_complex_sort_exception(app, db, admin):
+def test_complex_sort_exception(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
     with app.app_context():
-        M1, M2 = create_models(db)
+        M1, M2 = create_models(sqla_db_ext)
 
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
         # test column_sortable_list on a related table's column object
         view = CustomModelView(
-            M2, db.session, endpoint="model2_3", column_sortable_list=[M1.test1]
+            M2,
+            param,
+            endpoint="model2_3",
+            column_sortable_list=[M1.test1],  # type: ignore[attr-defined]
         )
         admin.add_view(view)
 
-        sort_column = view._get_column_by_idx(0)[0]
+        sort_column = view._get_column_by_idx(0)[0]  # type: ignore[index]
         _, data = view.get_list(0, sort_column, False, None, None)
 
         assert len(data) == 2
-        assert data[0].model1.test1 == "a"
-        assert data[1].model1.test1 == "b"
+        print(type(data[0]))
+        print(type(data[0].model1))  # type: ignore[union-attr]
+        assert data[0].model1.test1 == "a"  # type: ignore[union-attr]
+        assert data[1].model1.test1 == "b"  # type: ignore[union-attr]
 
 
-def test_default_complex_sort(app, db, admin):
+def test_default_complex_sort(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
     with app.app_context():
-        M1, M2 = create_models(db)
+        M1, M2 = create_models(sqla_db_ext)
 
-        m1 = M1("b")
-        db.session.add(m1)
-        db.session.add(M2("c", model1=m1))
+        m1 = M1(test1="b")
+        sqla_db_ext.db.session.add(m1)
+        sqla_db_ext.db.session.add(M2(string_field="c", model1=m1))
 
-        m2 = M1("a")
-        db.session.add(m2)
-        db.session.add(M2("c", model1=m2))
+        m2 = M1(test1="a")
+        sqla_db_ext.db.session.add(m2)
+        sqla_db_ext.db.session.add(M2(string_field="c", model1=m2))
 
-        db.session.commit()
+        sqla_db_ext.db.session.commit()
 
-        view = CustomModelView(M2, db.session, column_default_sort="model1.test1")
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+        view = CustomModelView(M2, param, column_default_sort="model1.test1")
         admin.add_view(view)
 
-        _, data = view.get_list(0, None, None, None, None)
+        _, data = view.get_list(0, None, False, None, None)
 
         assert len(data) == 2
-        assert data[0].model1.test1 == "a"
-        assert data[1].model1.test1 == "b"
+        assert data[0].model1.test1 == "a"  # type: ignore[union-attr]
+        assert data[1].model1.test1 == "b"  # type: ignore[union-attr]
 
         # test column_default_sort on a related table's column object
         view2 = CustomModelView(
-            M2, db.session, endpoint="model2_2", column_default_sort=(M1.test1, False)
+            M2,
+            param,
+            endpoint="model2_2",
+            column_default_sort=(M1.test1, False),  # type: ignore[attr-defined]
         )
         admin.add_view(view2)
 
-        _, data = view2.get_list(0, None, None, None, None)
+        _, data = view2.get_list(0, None, False, None, None)
 
         assert len(data) == 2
-        assert data[0].model1.test1 == "a"
-        assert data[1].model1.test1 == "b"
+        assert data[0].model1.test1 == "a"  # type: ignore[union-attr]
+        assert data[1].model1.test1 == "b"  # type: ignore[union-attr]
 
 
 @pytest.mark.filterwarnings(
     "ignore:'iter_groups' is expected to return 4 items tuple since wtforms 3.1, this "
     "will be mandatory in wtforms 3.2:DeprecationWarning",
 )
-def test_extra_fields(app, db, admin):
+def test_extra_fields(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
     with app.app_context():
-        Model1, _ = create_models(db)
+        Model1, _ = create_models(sqla_db_ext)
 
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
         view = CustomModelView(
             Model1,
-            db.session,
+            param,
             form_extra_fields={"extra_field": fields.StringField("Extra Field")},
         )
         admin.add_view(view)
@@ -2420,13 +2948,19 @@ def test_extra_fields(app, db, admin):
         assert pos2 < pos1
 
 
-def test_extra_field_order(app, db, admin):
+def test_extra_field_order(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
     with app.app_context():
-        Model1, _ = create_models(db)
+        Model1, _ = create_models(sqla_db_ext)
 
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
         view = CustomModelView(
             Model1,
-            db.session,
+            param,
             form_columns=("extra_field", "test1"),
             form_extra_fields={"extra_field": fields.StringField("Extra Field")},
         )
@@ -2444,9 +2978,12 @@ def test_extra_field_order(app, db, admin):
         assert pos2 > pos1
 
 
-@pytest.mark.parametrize(
-    "locale, expect_text",
-    (
+def _make_params() -> list[ParameterSet]:
+    """
+    Return 12 test cases: one testing the deprecated session API with English, and the
+    rest testing the new db API with all locales.
+    """
+    locales = [
         ("en", "Home"),
         ("cs", "Domů"),
         ("de", "Start"),
@@ -2458,28 +2995,50 @@ def test_extra_field_order(app, db, admin):
         ("pa", "ਹੋਮ"),
         ("zh_CN", "首页"),
         ("zh_TW", "首頁"),
-    ),
-)
+    ]
+
+    # Test deprecated session API once with English
+    params = [pytest.param("session", "en", "Home", id="session-en")]
+
+    # Test new db API with all locales
+    params.extend(
+        [
+            pytest.param("sqla_db_ext", locale, text, id=f"sqla_db_ext-{locale}")
+            for locale, text in locales
+        ]
+    )
+
+    return params
+
+
+@pytest.mark.parametrize("session_or_db, locale, expect_text", _make_params())
 @pytest.mark.filterwarnings(
     "ignore:'iter_groups' is expected to return 4 items tuple since wtforms 3.1, this "
     "will be mandatory in wtforms 3.2:DeprecationWarning",
 )
 @flask_babel_test_decorator
-def test_modelview_localization(request, app, locale, expect_text):
+def test_modelview_localization(
+    request: pytest.FixtureRequest,
+    app: Flask,
+    locale: str,
+    expect_text: str,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+    sqla_db_ext: SQLAProviderProtocol,
+) -> None:
     # We need to configure the default Babel locale _before_ the `babel` fixture is
     # initialised, so we have to use `request.getfixturevalue` to pull the fixture
     # within the test function rather than the test signature. The `admin` fixture
     # pulls in the `babel` fixture, which will then use the configuration here.
     app.config["BABEL_DEFAULT_LOCALE"] = locale
-    db = request.getfixturevalue("db")
     admin = request.getfixturevalue("admin")
 
     with app.app_context():
-        Model1, _ = create_models(db)
+        Model1, _ = create_models(sqla_db_ext)
 
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
         view = CustomModelView(
             Model1,
-            db.session,
+            param,
             column_filters=[
                 "test1",
                 "bool_field",
@@ -2502,41 +3061,52 @@ def test_modelview_localization(request, app, locale, expect_text):
 
 
 @flask_babel_test_decorator
-def test_modelview_named_filter_localization(request, app):
+def test_modelview_named_filter_localization(
+    request: pytest.FixtureRequest,
+    app: Flask,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+    sqla_db_ext: SQLAProviderProtocol,
+) -> None:
     # We need to configure the default Babel locale _before_ the `babel` fixture is
     # initialised, so we have to use `request.getfixturevalue` to pull the fixture
     # within the test function rather than the test signature. The `admin` fixture
     # pulls in the `babel` fixture, which will then use the configuration here.
     app.config["BABEL_DEFAULT_LOCALE"] = "de"
-    db = request.getfixturevalue("db")
     _ = request.getfixturevalue("admin")
 
     with app.app_context():
-        Model1, _ = create_models(db)
+        Model1, _ = create_models(sqla_db_ext)
 
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
         view = CustomModelView(
             Model1,
-            db.session,
+            param,
             named_filter_urls=True,
             column_filters=["test1"],
         )
-
         filters = view.get_filters()
+        assert filters
         flt = filters[2]
         with app.test_request_context():
             flt_name = view.get_filter_arg(2, flt)
         assert "test1_equals" == flt_name
 
 
-def test_custom_form_base(app, db, admin):
+def test_custom_form_base(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
     with app.app_context():
 
         class TestForm(form.BaseForm):
             pass
 
-        Model1, _ = create_models(db)
+        Model1, _ = create_models(sqla_db_ext)
 
-        view = CustomModelView(Model1, db.session, form_base_class=TestForm)
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+        view = CustomModelView(Model1, param, form_base_class=TestForm)
         admin.add_view(view)
 
         assert hasattr(view._create_form_class, "test1")
@@ -2545,13 +3115,19 @@ def test_custom_form_base(app, db, admin):
         assert isinstance(create_form, TestForm)
 
 
-def test_ajax_fk(app, db, admin):
+def test_ajax_fk(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
     with app.app_context():
-        Model1, Model2 = create_models(db)
+        Model1, Model2 = create_models(sqla_db_ext)
 
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
         view = CustomModelView(
             Model2,
-            db.session,
+            param,
             url="view",
             form_ajax_refs={"model1": {"fields": ("test1", "test2")}},
         )
@@ -2559,10 +3135,10 @@ def test_ajax_fk(app, db, admin):
 
         assert "model1" in view._form_ajax_refs
 
-        model = Model1("first")
-        model2 = Model1("foo", "bar")
-        db.session.add_all([model, model2])
-        db.session.commit()
+        model = Model1(test1="first")
+        model2 = Model1(test1="foo", test2="bar")
+        sqla_db_ext.db.session.add_all([model, model2])
+        sqla_db_ext.db.session.commit()
 
         # Check loader
         loader = view._form_ajax_refs["model1"]
@@ -2571,25 +3147,25 @@ def test_ajax_fk(app, db, admin):
 
         items = loader.get_list("fir")
         assert len(items) == 1
-        assert items[0].id == model.id
+        assert items[0].id == model.id  # type: ignore[union-attr]
 
         items = loader.get_list("bar")
         assert len(items) == 1
-        assert items[0].test1 == "foo"
+        assert items[0].test1 == "foo"  # type: ignore[union-attr]
 
         # Check form generation
         form = view.create_form()
-        assert form.model1.__class__.__name__ == "AjaxSelectField"
+        assert form.model1.__class__.__name__ == "AjaxSelectField"  # type: ignore[attr-defined]
 
         with app.test_request_context("/admin/view/"):
-            assert 'value=""' not in form.model1()
+            assert 'value=""' not in form.model1()  # type: ignore[attr-defined]
 
-            form.model1.data = model
+            form.model1.data = model  # type: ignore[attr-defined]
             assert (
-                f'data-json="[{model.id}, &quot;first&quot;]"' in form.model1()
-                or f'data-json="[{model.id}, &#34;first&#34;]"' in form.model1()
+                f'data-json="[{model.id}, &quot;first&quot;]"' in form.model1()  # type: ignore[attr-defined]
+                or f'data-json="[{model.id}, &#34;first&#34;]"' in form.model1()  # type: ignore[attr-defined]
             )
-            assert 'value="1"' in form.model1()
+            assert 'value="1"' in form.model1()  # type: ignore[attr-defined]
 
         # Check querying
         client = app.test_client()
@@ -2599,7 +3175,7 @@ def test_ajax_fk(app, db, admin):
 
         # Check submitting
         req = client.post("/admin/view/new/", data={"model1": as_unicode(model.id)})
-        mdl = db.session.query(Model2).first()
+        mdl = sqla_db_ext.db.session.query(Model2).first()
 
         assert mdl is not None
         assert mdl.model1 is not None
@@ -2607,39 +3183,45 @@ def test_ajax_fk(app, db, admin):
         assert mdl.model1.test1 == "first"
 
 
-def test_ajax_fk_multi(app, db, admin):
+def test_ajax_fk_multi(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
     with app.app_context():
 
-        class Model1(db.Model):
+        class Model1(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
             __tablename__ = "model1"
 
-            id = db.Column(db.Integer, primary_key=True)
-            name = db.Column(db.String(20))
+            id = Column(Integer, primary_key=True)
+            name = Column(String(20))
 
-            def __str__(self):
-                return self.name
+            def __str__(self) -> str:
+                return self.name  # type: ignore[return-value]
 
-        table = db.Table(
+        table = Table(
             "m2m",
-            db.Model.metadata,
-            db.Column("model1_id", db.Integer, db.ForeignKey("model1.id")),
-            db.Column("model2_id", db.Integer, db.ForeignKey("model2.id")),
+            sqla_db_ext.Base.metadata,
+            Column("model1_id", Integer, ForeignKey("model1.id")),
+            Column("model2_id", Integer, ForeignKey("model2.id")),
         )
 
-        class Model2(db.Model):
+        class Model2(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
             __tablename__ = "model2"
 
-            id = db.Column(db.Integer, primary_key=True)
-            name = db.Column(db.String(20))
+            id = Column(Integer, primary_key=True)
+            name = Column(String(20))
 
-            model1_id = db.Column(db.Integer(), db.ForeignKey(Model1.id))
-            model1 = db.relationship(Model1, backref="models2", secondary=table)
+            model1_id = Column(Integer(), ForeignKey(Model1.id))
+            model1 = relationship(Model1, backref="models2", secondary=table)
 
-        db.create_all()
+        sqla_db_ext.create_all()
 
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
         view = CustomModelView(
             Model2,
-            db.session,
+            param,
             url="view",
             form_ajax_refs={"model1": {"fields": ["name"]}},
         )
@@ -2648,37 +3230,43 @@ def test_ajax_fk_multi(app, db, admin):
         assert "model1" in view._form_ajax_refs
 
         model = Model1(name="first")
-        db.session.add_all([model, Model1(name="foo")])
-        db.session.commit()
+        sqla_db_ext.db.session.add_all([model, Model1(name="foo")])
+        sqla_db_ext.db.session.commit()
 
         # Check form generation
         form = view.create_form()
-        assert form.model1.__class__.__name__ == "AjaxSelectMultipleField"
+        assert form.model1.__class__.__name__ == "AjaxSelectMultipleField"  # type: ignore[attr-defined]
 
         with app.test_request_context("/admin/view/"):
-            assert 'data-json="[]"' in form.model1()
+            assert 'data-json="[]"' in form.model1()  # type: ignore[attr-defined]
 
-            form.model1.data = [model]
+            form.model1.data = [model]  # type: ignore[attr-defined]
             assert (
-                'data-json="[[1, &quot;first&quot;]]"' in form.model1()
-                or 'data-json="[[1, &#34;first&#34;]]"' in form.model1()
+                'data-json="[[1, &quot;first&quot;]]"' in form.model1()  # type: ignore[attr-defined]
+                or 'data-json="[[1, &#34;first&#34;]]"' in form.model1()  # type: ignore[attr-defined]
             )
 
         # Check submitting
         client = app.test_client()
         client.post("/admin/view/new/", data={"model1": as_unicode(model.id)})
-        mdl = db.session.query(Model2).first()
+        mdl = sqla_db_ext.db.session.query(Model2).first()
 
         assert mdl is not None
         assert mdl.model1 is not None
         assert len(mdl.model1) == 1
 
 
-def test_safe_redirect(app, db, admin):
+def test_safe_redirect(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
     with app.app_context():
-        Model1, _ = create_models(db)
+        Model1, _ = create_models(sqla_db_ext)
 
-        view = CustomModelView(Model1, db.session)
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+        view = CustomModelView(Model1, param)
         admin.add_view(view)
 
         client = app.test_client()
@@ -2724,179 +3312,176 @@ def test_safe_redirect(app, db, admin):
         assert "id=2" in rv.location
 
 
-def test_simple_list_pager(app, db, admin):
+def test_relative_redirect_on_save_and_add_another(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
+    """
+    Test that redirect URL after "Save and Add Another" is relative
+    """
     with app.app_context():
-        Model1, _ = create_models(db)
+        Model1, _ = create_models(sqla_db_ext)
+
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+        view = CustomModelView(Model1, param)
+        admin.add_view(view)
+
+        client = app.test_client()
+
+        rv = client.post(
+            "/admin/model1/new/?url=http://localhost/admin/model2view/",
+            data=dict(
+                test1="test",
+                _add_another="Save and Add Another",
+            ),
+        )
+
+        assert rv.status_code == 302
+
+        # werkzeug 2.1.0+ now returns *relative* redirect/location by default.
+        expected = "/admin/model1/new/"
+
+        # handle old werkzeug (or if relative location is disabled via
+        # `autocorrect_location_header=True`)
+        if (
+            not hasattr(rv, "autocorrect_location_header")
+            or rv.autocorrect_location_header
+        ):
+            expected = "http://localhost" + expected
+
+        assert rv.location.startswith(expected)
+        assert "url=http://localhost/admin/model2view/" in rv.location
+
+
+def test_simple_list_pager(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
+    with app.app_context():
+        Model1, _ = create_models(sqla_db_ext)
 
         class TestModelView(CustomModelView):
             simple_list_pager = True
 
-            def get_count_query(self):
+            def get_count_query(self) -> t.NoReturn:
                 raise AssertionError()
 
-        view = TestModelView(Model1, db.session)
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+        view = TestModelView(Model1, param)
         admin.add_view(view)
 
-        count, data = view.get_list(0, None, None, None, None)
+        count, data = view.get_list(0, None, False, None, None)
         assert count is None
 
 
-def test_customising_page_size(app, db, admin):
+def test_customising_page_size(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
     with app.app_context():
-        M1, _ = create_models(db)
+        M1, _ = create_models(sqla_db_ext)
 
-        db.session.add_all([M1(str(f"instance-{x+1:03d}")) for x in range(101)])
-
-        view1 = CustomModelView(
-            M1, db.session, endpoint="view1", page_size=20, can_set_page_size=False
+        sqla_db_ext.db.session.add_all(
+            [M1(test1=str(f"instance-{x+1:03d}")) for x in range(101)]
         )
-        admin.add_view(view1)
 
-        view2 = CustomModelView(
-            M1, db.session, endpoint="view2", page_size=5, can_set_page_size=False
-        )
-        admin.add_view(view2)
-
-        view3 = CustomModelView(
-            M1, db.session, endpoint="view3", page_size=20, can_set_page_size=True
-        )
-        admin.add_view(view3)
-
-        view4 = CustomModelView(
-            M1,
-            db.session,
-            endpoint="view4",
-            page_size=5,
-            page_size_options=(5, 10, 15),
-            can_set_page_size=True,
-        )
-        admin.add_view(view4)
-
-        client = app.test_client()
-
-        rv = client.get("/admin/view1/")
-        assert "instance-020" in rv.text
-        assert "instance-021" not in rv.text
-
-        # `can_set_page_size=False`, so only the default of 20 is available.
-        rv = client.get("/admin/view1/?page_size=50")
-        assert "instance-020" in rv.text
-        assert "instance-021" not in rv.text
-
-        # Check view2, which has `page_size=5` to change the default page size
-        rv = client.get("/admin/view2/")
-        assert "instance-005" in rv.text
-        assert "instance-006" not in rv.text
-
-        # Check view3, which has `can_set_page_size=True`
-        rv = client.get("/admin/view3/")
-        assert "instance-020" in rv.text
-        assert "instance-021" not in rv.text
-
-        rv = client.get("/admin/view3/?page_size=50")
-        assert "instance-050" in rv.text
-        assert "instance-051" not in rv.text
-
-        rv = client.get("/admin/view3/?page_size=100")
-        assert "instance-100" in rv.text
-        assert "instance-101" not in rv.text
-
-        # Invalid page sizes are reset to the default
-        rv = client.get("/admin/view3/?page_size=1")
-        assert "instance-020" in rv.text
-        assert "instance-021" not in rv.text
-
-        # Check view4, which has custom `page_size_options`
-        rv = client.get("/admin/view4/")
-        assert "instance-005" in rv.text
-        assert "instance-006" not in rv.text
-
-        # Invalid page sizes are reset to the default
-        rv = client.get("/admin/view4/?page_size=1")
-        assert "instance-005" in rv.text
-        assert "instance-006" not in rv.text
-
-        rv = client.get("/admin/view4/?page_size=10")
-        assert "instance-010" in rv.text
-        assert "instance-011" not in rv.text
-
-        rv = client.get("/admin/view4/?page_size=15")
-        assert "instance-015" in rv.text
-        assert "instance-016" not in rv.text
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+        check_page_sizes(app, admin, partial(CustomModelView, M1, param))
 
 
-def test_unlimited_page_size(app, db, admin):
+def test_unlimited_page_size(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
     with app.app_context():
-        M1, _ = create_models(db)
+        M1, _ = create_models(sqla_db_ext)
 
-        db.session.add_all(
+        sqla_db_ext.db.session.add_all(
             [
-                M1("1"),
-                M1("2"),
-                M1("3"),
-                M1("4"),
-                M1("5"),
-                M1("6"),
-                M1("7"),
-                M1("8"),
-                M1("9"),
-                M1("10"),
-                M1("11"),
-                M1("12"),
-                M1("13"),
-                M1("14"),
-                M1("15"),
-                M1("16"),
-                M1("17"),
-                M1("18"),
-                M1("19"),
-                M1("20"),
-                M1("21"),
+                M1(test1="1"),
+                M1(test1="2"),
+                M1(test1="3"),
+                M1(test1="4"),
+                M1(test1="5"),
+                M1(test1="6"),
+                M1(test1="7"),
+                M1(test1="8"),
+                M1(test1="9"),
+                M1(test1="10"),
+                M1(test1="11"),
+                M1(test1="12"),
+                M1(test1="13"),
+                M1(test1="14"),
+                M1(test1="15"),
+                M1(test1="16"),
+                M1(test1="17"),
+                M1(test1="18"),
+                M1(test1="19"),
+                M1(test1="20"),
+                M1(test1="21"),
             ]
         )
 
-        view = CustomModelView(M1, db.session)
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+        view = CustomModelView(M1, param)
 
         # test 0 as page_size
-        _, data = view.get_list(0, None, None, None, None, execute=True, page_size=0)
+        _, data = view.get_list(0, None, False, None, None, execute=True, page_size=0)
         assert len(data) == 21
 
         # test False as page_size
         _, data = view.get_list(
-            0, None, None, None, None, execute=True, page_size=False
+            0, None, False, None, None, execute=True, page_size=False
         )
         assert len(data) == 21
 
 
-def test_advanced_joins(app, db, admin):
+def test_advanced_joins(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
     with app.app_context():
 
-        class Model1(db.Model):
-            id = db.Column(db.Integer, primary_key=True)
-            val1 = db.Column(db.String(20))
-            test = db.Column(db.String(20))
+        class Model1(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+            __tablename__ = "model1"
+            id = Column(Integer, primary_key=True)
+            val1 = Column(String(20))
+            test = Column(String(20))
 
-        class Model2(db.Model):
-            id = db.Column(db.Integer, primary_key=True)
-            val2 = db.Column(db.String(20))
+        class Model2(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+            __tablename__ = "model2"
+            id = Column(Integer, primary_key=True)
+            val2 = Column(String(20))
 
-            model1_id = db.Column(db.Integer, db.ForeignKey(Model1.id))
-            model1 = db.relationship(Model1, backref="model2")
+            model1_id = Column(Integer, ForeignKey(Model1.id))
+            model1 = relationship(Model1, backref="model2")
 
-        class Model3(db.Model):
-            id = db.Column(db.Integer, primary_key=True)
-            val2 = db.Column(db.String(20))
+        class Model3(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+            __tablename__ = "model3"
+            id = Column(Integer, primary_key=True)
+            val2 = Column(String(20))
 
-            model2_id = db.Column(db.Integer, db.ForeignKey(Model2.id))
-            model2 = db.relationship(Model2, backref="model3")
+            model2_id = Column(Integer, ForeignKey(Model2.id))
+            model2 = relationship(Model2, backref="model3")
 
-        view1 = CustomModelView(Model1, db.session)
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+        view1 = CustomModelView(Model1, param)
         admin.add_view(view1)
 
-        view2 = CustomModelView(Model2, db.session)
+        view2 = CustomModelView(Model2, param)
         admin.add_view(view2)
 
-        view3 = CustomModelView(Model3, db.session)
+        view3 = CustomModelView(Model3, param)
         admin.add_view(view3)
 
         # Test joins
@@ -2915,7 +3500,7 @@ def test_advanced_joins(app, db, admin):
         # Test how joins are applied
         query = view3.get_query()
 
-        joins = {}
+        joins: dict[tuple[bool, t.Any], t.Any] = {}
         q1, joins, alias = view3._apply_path_joins(query, joins, path)
         assert (True, Model3.model2) in joins
         assert (True, Model2.model1) in joins
@@ -2929,7 +3514,7 @@ def test_advanced_joins(app, db, admin):
 
         if hasattr(q2, "_join_entities"):
             for p in q2._join_entities:
-                assert p in q1._join_entities
+                assert p in q1._join_entities  # type: ignore[attr-defined]
 
         assert alias is not None
 
@@ -2943,27 +3528,35 @@ def test_advanced_joins(app, db, admin):
         assert alias is None
 
 
-def test_multipath_joins(app, db, admin):
+def test_multipath_joins(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
     with app.app_context():
 
-        class Model1(db.Model):
-            id = db.Column(db.Integer, primary_key=True)
-            val1 = db.Column(db.String(20))
-            test = db.Column(db.String(20))
+        class Model1(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+            __tablename__ = "model1"
+            id = Column(Integer, primary_key=True)
+            val1 = Column(String(20))
+            test = Column(String(20))
 
-        class Model2(db.Model):
-            id = db.Column(db.Integer, primary_key=True)
-            val2 = db.Column(db.String(20))
+        class Model2(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+            __tablename__ = "model2"
+            id = Column(Integer, primary_key=True)
+            val2 = Column(String(20))
 
-            first_id = db.Column(db.Integer, db.ForeignKey(Model1.id))
-            first = db.relationship(Model1, backref="first", foreign_keys=[first_id])
+            first_id = Column(Integer, ForeignKey(Model1.id))
+            first = relationship(Model1, backref="first", foreign_keys=[first_id])
 
-            second_id = db.Column(db.Integer, db.ForeignKey(Model1.id))
-            second = db.relationship(Model1, backref="second", foreign_keys=[second_id])
+            second_id = Column(Integer, ForeignKey(Model1.id))
+            second = relationship(Model1, backref="second", foreign_keys=[second_id])
 
-        db.create_all()
+        sqla_db_ext.create_all()
 
-        view = CustomModelView(Model2, db.session, filters=["first.test"])
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+        view = CustomModelView(Model2, param, filters=["first.test"])
         admin.add_view(view)
 
         client = app.test_client()
@@ -2972,44 +3565,55 @@ def test_multipath_joins(app, db, admin):
         assert rv.status_code == 200
 
 
-def test_different_bind_joins(request, app):
-    app.config["SQLALCHEMY_BINDS"] = {"other": "sqlite:///"}
+def test_different_bind_joins(
+    babel: object | None,
+    app_with_binds: Flask,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+    sqla_db_ext_with_binds: SQLAProviderProtocol,
+) -> None:
+    admin = Admin(app_with_binds)
 
-    db = request.getfixturevalue("db")
-    admin = request.getfixturevalue("admin")
+    class Model1(sqla_db_ext_with_binds.Base):  # type: ignore[misc,name-defined]
+        __tablename__ = "model1"
+        id = Column(Integer, primary_key=True)
+        val1 = Column(String(20))
 
+    class Model2(sqla_db_ext_with_binds.Base):  # type: ignore[name-defined, misc]
+        __tablename__ = "model2"
+        __bind_key__ = "other"
+        id = Column(Integer, primary_key=True)
+        val1 = Column(String(20))
+        first_id = Column(Integer, ForeignKey(Model1.id))
+        first = relationship(Model1)
+
+    with app_with_binds.app_context():
+        sqla_db_ext_with_binds.create_all()
+
+    param = skip_or_return_session_or_db(sqla_db_ext_with_binds, session_or_db)
+
+    view = CustomModelView(Model2, param)
+    admin.add_view(view)
+
+    client = app_with_binds.test_client()
+
+    rv = client.get("/admin/model2/")
+    assert rv.status_code == 200
+
+
+def test_model_default(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
     with app.app_context():
-
-        class Model1(db.Model):
-            id = db.Column(db.Integer, primary_key=True)
-            val1 = db.Column(db.String(20))
-
-        class Model2(db.Model):
-            __bind_key__ = "other"
-            id = db.Column(db.Integer, primary_key=True)
-            val1 = db.Column(db.String(20))
-            first_id = db.Column(db.Integer, db.ForeignKey(Model1.id))
-            first = db.relationship(Model1)
-
-        db.create_all()
-
-        view = CustomModelView(Model2, db.session)
-        admin.add_view(view)
-
-        client = app.test_client()
-
-        rv = client.get("/admin/model2/")
-        assert rv.status_code == 200
-
-
-def test_model_default(app, db, admin):
-    with app.app_context():
-        _, Model2 = create_models(db)
+        _, Model2 = create_models(sqla_db_ext)
 
         class ModelView(CustomModelView):
             pass
 
-        view = ModelView(Model2, db.session)
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+        view = ModelView(Model2, param)
         admin.add_view(view)
 
         client = app.test_client()
@@ -3017,16 +3621,22 @@ def test_model_default(app, db, admin):
         assert b"This field is required" not in rv.data
 
 
-def test_export_csv(app, db, admin):
+def test_export_csv(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
     with app.app_context():
-        Model1, Model2 = create_models(db)
+        Model1, Model2 = create_models(sqla_db_ext)
 
         for _x in range(5):
-            fill_db(db, Model1, Model2)
+            fill_db(sqla_db_ext, Model1, Model2)
 
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
         view1 = CustomModelView(
             Model1,
-            db.session,
+            param,
             can_export=True,
             column_list=["test1", "test2"],
             export_max_rows=2,
@@ -3035,7 +3645,7 @@ def test_export_csv(app, db, admin):
         admin.add_view(view1)
         view2 = CustomModelView(
             Model1,
-            db.session,
+            param,
             can_export=True,
             column_list=["test1", "test2"],
             endpoint="no_row_limit",
@@ -3065,24 +3675,29 @@ def test_export_csv(app, db, admin):
 STRING_CONSTANT = "Anyway, here's Wonderwall"
 
 
-def test_string_null_behavior(app, db, admin):
+def test_string_null_behavior(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
     with app.app_context():
 
-        class StringTestModel(db.Model):
-            id = db.Column(db.Integer, primary_key=True)
-            test_no = db.Column(db.Integer, nullable=False)
-            string_field = db.Column(db.String)
-            string_field_nonull = db.Column(db.String, nullable=False)
-            string_field_nonull_default = db.Column(
-                db.String, nullable=False, default=""
-            )
-            text_field = db.Column(db.Text)
-            text_field_nonull = db.Column(db.Text, nullable=False)
-            text_field_nonull_default = db.Column(db.Text, nullable=False, default="")
+        class StringTestModel(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+            __tablename__ = "string_test_model"
+            id = Column(Integer, primary_key=True)
+            test_no = Column(Integer, nullable=False)
+            string_field = Column(String)
+            string_field_nonull = Column(String, nullable=False)
+            string_field_nonull_default = Column(String, nullable=False, default="")
+            text_field = Column(Text)
+            text_field_nonull = Column(Text, nullable=False)
+            text_field_nonull_default = Column(Text, nullable=False, default="")
 
-        db.create_all()
+        sqla_db_ext.create_all()
 
-        view = CustomModelView(StringTestModel, db.session)
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+        view = CustomModelView(StringTestModel, param)
         admin.add_view(view)
 
         client = app.test_client()
@@ -3097,7 +3712,9 @@ def test_string_null_behavior(app, db, admin):
 
         # Assert on defaults
         valid_inst = (
-            db.session.query(StringTestModel).filter(StringTestModel.test_no == 1).one()
+            sqla_db_ext.db.session.query(StringTestModel)
+            .filter(StringTestModel.test_no == 1)
+            .one()
         )
         assert valid_inst.string_field is None
         assert valid_inst.string_field_nonull == STRING_CONSTANT
@@ -3116,7 +3733,9 @@ def test_string_null_behavior(app, db, admin):
         assert rv.status_code == 200
         assert b"This field is required." in rv.data
         assert (
-            db.session.query(StringTestModel).filter(StringTestModel.test_no == 2).all()
+            sqla_db_ext.db.session.query(StringTestModel)
+            .filter(StringTestModel.test_no == 2)
+            .all()
             == []
         )
 
@@ -3129,7 +3748,9 @@ def test_string_null_behavior(app, db, admin):
         assert rv.status_code == 200
         assert b"This field is required." in rv.data
         assert (
-            db.session.query(StringTestModel).filter(StringTestModel.test_no == 3).all()
+            sqla_db_ext.db.session.query(StringTestModel)
+            .filter(StringTestModel.test_no == 3)
+            .all()
             == []
         )
 
@@ -3144,7 +3765,348 @@ def test_string_null_behavior(app, db, admin):
         rv = client.post("/admin/stringtestmodel/new/", data=empty_strings)
         assert rv.status_code == 302
         empty_string_inst = (
-            db.session.query(StringTestModel).filter(StringTestModel.test_no == 4).one()
+            sqla_db_ext.db.session.query(StringTestModel)
+            .filter(StringTestModel.test_no == 4)
+            .one()
         )
         assert empty_string_inst.string_field is None
         assert empty_string_inst.text_field is None
+
+
+def test_form_overrides(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
+    with app.app_context():
+
+        class UserModel(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+            __tablename__ = "user_model"
+            id = Column(Integer, primary_key=True)
+            text = Column(String)
+
+    class UserView(ModelView):
+        form_overrides = {
+            "text": PasswordField,
+        }
+
+    param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+    admin.add_view(UserView(UserModel, param))
+    client = app.test_client()
+    # Test that the create form uses <input type="password">
+    rv = client.get("/admin/usermodel/new/")
+    data = rv.data.decode("utf-8")
+
+    # Check that the password input is of type password
+    assert (
+        '<input class="form-control" id="text" name="text" type="password" value="">'
+        in data
+    )
+
+
+def match_page_title_and_icon(data: str, title: str, icon_html: str) -> bool:
+    # Regex to match the given HTML block with possible whitespace/newlines
+    pattern = re.compile(rf'<h4 class="mb-4">.*?{re.escape(title)}.*?</h4>', re.DOTALL)
+    title_match = pattern.search(data)
+
+    pattern = re.compile(
+        rf'<h4 class="mb-4">.*?{re.escape(icon_html)}.*?</h4>', re.DOTALL
+    )
+    icon_match = pattern.search(data)
+
+    return bool(title_match and icon_match)
+
+
+def test_page_title(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
+    with app.app_context():
+        Model1, Model2 = create_models(sqla_db_ext)
+        sqla_db_ext.db.session.add_all(
+            [
+                Model1(test1="1"),
+                Model1(test1="2"),
+            ]
+        )
+        sqla_db_ext.db.session.commit()
+
+        class MyModelView(CustomModelView):
+            can_view_details = True
+
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+        # test column_list with a list of strings
+        view = MyModelView(
+            Model1,
+            param,
+            name="My Model1",
+            menu_icon_type="fa",
+            menu_icon_value="fa-user",
+        )
+        admin.add_view(view)
+        admin.add_view(
+            FileAdmin(
+                os.path.dirname(__file__),
+                "/files/",
+                name="Local Files",
+                menu_icon_type="fa",
+                menu_icon_value="fa-folder",
+            )
+        )
+
+        client = app.test_client()
+
+        rv = client.get("/admin/model1/")
+        data = rv.data.decode("utf-8")
+        assert match_page_title_and_icon(
+            data, "My Model1", '<i class="fa fa-user"></i>'
+        )
+
+        rv = client.get("/admin/model1/edit/?id=1")
+        data = rv.data.decode("utf-8")
+        assert match_page_title_and_icon(
+            data, "My Model1", '<i class="fa fa-user"></i>'
+        )
+
+        rv = client.get("/admin/model1/new/?id=1")
+        data = rv.data.decode("utf-8")
+        assert match_page_title_and_icon(
+            data, "My Model1", '<i class="fa fa-user"></i>'
+        )
+
+        rv = client.get("/admin/model1/details/?id=1")
+        data = rv.data.decode("utf-8")
+        assert match_page_title_and_icon(
+            data, "My Model1", '<i class="fa fa-user"></i>'
+        )
+
+        rv = client.get("/admin/fileadmin/")
+        data = rv.data.decode("utf-8")
+        assert match_page_title_and_icon(
+            data, "Local Files", '<i class="fa fa-folder"></i>'
+        )
+
+
+@pytest.mark.xfail(
+    reason="SQLALiteProvider does not support passing db.session directly",
+    raises=TypeError,
+    strict=True,
+)
+def test_sqlalite_session_raises(app: Flask, sqla_db_ext: SQLAProviderProtocol) -> None:
+    if sqla_db_ext.__class__.__name__ != "SQLALiteProvider":
+        pytest.skip("Only relevant for SQLALiteProvider")
+
+    with app.app_context():
+        Model, _ = create_models(sqla_db_ext)
+
+        ModelView(Model, sqla_db_ext.db.session)
+
+
+def _current_session(sqla_db_ext: SQLAProviderProtocol) -> Session:
+    """Return the concrete ``Session`` bound to the current app context."""
+    session = sqla_db_ext.db.session
+    if isinstance(session, scoped_session):
+        return session()
+    return session
+
+
+def test_unique_validator_uses_request_scoped_session(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
+    """``Unique`` must resolve its session when it runs, not when the form is
+    scaffolded.
+    """
+
+    class UniqueTable(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+        __tablename__ = "uniquetable"
+        id = Column(Integer, primary_key=True)
+        value = Column(String, unique=True)
+
+    with app.app_context():
+        sqla_db_ext.create_all()
+
+        # The ``sqla_db_ext`` fixture has already pushed an app context; this is the
+        # "startup" session that the validator must not hold on to.
+        scaffold_session = _current_session(sqla_db_ext)
+
+    param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+    view = ModelView(UniqueTable, param)
+    admin.add_view(view)
+
+    unique_validators = [
+        v
+        for v in view._create_form_class()["value"].validators
+        if isinstance(v, Unique)
+    ]
+    assert unique_validators
+    for validator in unique_validators:
+        assert not isinstance(
+            validator.db_session, Session
+        ), "Unique captured a concrete Session at form scaffold time"
+
+    seen_sessions: list[Session] = []
+
+    def _capture(orm_execute_state: t.Any) -> None:
+        seen_sessions.append(orm_execute_state.session)
+
+    event.listen(Session, "do_orm_execute", _capture)
+    try:
+        # A fresh app context stands in for a later request: it gets its own
+        # session, which is closed again when the context is torn down.
+        with app.app_context(), app.test_request_context("/"):
+            request_session = _current_session(sqla_db_ext)
+            assert request_session is not scaffold_session
+
+            form = view.create_form()
+            field = form["value"]
+            field.data = "hello"
+            for validator in unique_validators:
+                validator(form, field)
+    finally:
+        event.remove(Session, "do_orm_execute", _capture)
+
+    assert seen_sessions
+    assert all(session is request_session for session in seen_sessions)
+
+    # Nothing is left holding a connection open after the request ends.
+    assert not request_session.in_transaction()
+    assert not scaffold_session.in_transaction()
+
+
+def test_context_sensitive_column_defaults(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
+    """Context-sensitive SQLAlchemy column defaults must not crash form rendering
+    and should still be evaluated by SQLAlchemy on insert when left blank."""
+
+    def add_mr(context: t.Any) -> str:
+        name: str = context.get_current_parameters().get("first_name") or ""
+        return f"Mr. {name}" if name else name
+
+    def plus_12(context: t.Any) -> int:
+        counter: int = context.get_current_parameters()["counter"]
+        return counter + 12
+
+    def guarded_context(context: t.Any) -> str:
+        if context is None:
+            return "preview"
+        return f"ctx:{context.get_current_parameters().get('first_name', '')}"
+
+    class CallableContextDefault:
+        def __call__(self, context: t.Any) -> str:
+            return f"obj:{context.get_current_parameters().get('first_name', '')}"
+
+    class ContextDefaultModel(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+        __tablename__ = "context_default_model"
+        id = Column(Integer, primary_key=True)
+        first_name = Column(String(100), nullable=False)
+        counter = Column(Integer, nullable=False)
+        greeting = Column(String(100), nullable=True, default=add_mr)
+        computed_int = Column(Integer, nullable=True, default=plus_12)
+        callable_obj = Column(
+            String(100), nullable=True, default=CallableContextDefault()
+        )
+        guarded = Column(String(100), nullable=True, default=guarded_context)
+        zero_arg = Column(String(100), nullable=True, default=lambda: "zero-val")
+
+    with app.app_context():
+        sqla_db_ext.create_all()
+
+    param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+    view = CustomModelView(ContextDefaultModel, param)
+    admin.add_view(view)
+
+    client = app.test_client()
+
+    rv = client.get("/admin/contextdefaultmodel/new/")
+    assert rv.status_code == 200
+    assert b'value="zero-val"' in rv.data
+    assert b'value="preview"' in rv.data
+
+    rv = client.post(
+        "/admin/contextdefaultmodel/new/",
+        data={
+            "first_name": "John",
+            "counter": "30",
+            "greeting": "",
+            "computed_int": "",
+            "callable_obj": "",
+            "guarded": "",
+            "zero_arg": "zero-val",
+        },
+    )
+    assert rv.status_code == 302
+
+    with app.app_context():
+        created = _current_session(sqla_db_ext).query(ContextDefaultModel).one()
+    assert created.greeting == "Mr. John"
+    assert created.computed_int == 42
+    assert created.callable_obj == "obj:John"
+    assert created.guarded == "ctx:John"
+    assert created.zero_arg == "zero-val"
+
+    rv = client.post(
+        "/admin/contextdefaultmodel/new/",
+        data={
+            "first_name": "Jane",
+            "counter": "10",
+            "greeting": "Dr. Jane",
+            "computed_int": "99",
+            "callable_obj": "custom",
+            "guarded": "manual",
+            "zero_arg": "override",
+        },
+    )
+    assert rv.status_code == 302
+
+    with app.app_context():
+        overridden = (
+            _current_session(sqla_db_ext)
+            .query(ContextDefaultModel)
+            .filter_by(first_name="Jane")
+            .one()
+        )
+    assert overridden.greeting == "Dr. Jane"
+    assert overridden.computed_int == 99
+    assert overridden.callable_obj == "custom"
+    assert overridden.guarded == "manual"
+    assert overridden.zero_arg == "override"
+
+
+def test_zero_arg_default_attribute_error_is_not_swallowed(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
+    """AttributeError from a zero-arg column default must propagate rather than
+    being mistaken for a context-sensitive default."""
+
+    def broken_default() -> str:
+        none_val: t.Any = None
+        return str(none_val.missing_attribute)
+
+    class BrokenDefaultModel(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+        __tablename__ = "broken_default_model"
+        id = Column(Integer, primary_key=True)
+        name = Column(String(100), nullable=True, default=broken_default)
+
+    with app.app_context():
+        sqla_db_ext.create_all()
+
+    param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+    view = CustomModelView(BrokenDefaultModel, param)
+    admin.add_view(view)
+
+    with app.test_request_context("/"):
+        with pytest.raises(AttributeError):
+            view.create_form()

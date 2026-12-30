@@ -83,15 +83,15 @@
                     {% endblock %}
                     {% for c, name in list_columns %}
                     {% set column = loop.index0 %}
-                    <th class="column-header col-{{c}}">
+                    <th class="column-header col-{{c | replace('.', '-') }}">
                         {% if admin_view.is_sortable(c) %}
                             {% if sort_column == column %}
                                 <a href="{{ sort_url(column, True) }}" title="{{ _gettext('Sort by %(name)s', name=name) }}">
                                     {{ name }}
                                     {% if sort_desc %}
-                                        <span class="fa fa-chevron-up glyphicon glyphicon-chevron-up"></span>
-                                    {% else %}
                                         <span class="fa fa-chevron-down glyphicon glyphicon-chevron-down"></span>
+                                    {% else %}
+                                        <span class="fa fa-chevron-up glyphicon glyphicon-chevron-up"></span>
                                     {% endif %}
                                 </a>
                             {% else %}
@@ -135,9 +135,9 @@
                     <td class="col-{{c}}">
                     {% if admin_view.is_editable(c) %}
                         {% set form = list_forms[get_pk_value(row)] %}
-                        {% if form.csrf_token %}
+                        {% if form.csrf_token is defined and form.csrf_token %}
                         {{ form[c](pk=get_pk_value(row), display_value=get_value(row, c), csrf=form.csrf_token._value()) }}
-                        {% elif csrf_token %}
+                        {% elif csrf_token is defined and csrf_token %}
                         {{ form[c](pk=get_pk_value(row), display_value=get_value(row, c), csrf=csrf_token()) }}
                         {% else %}
                         {{ form[c](pk=get_pk_value(row), display_value=get_value(row, c)) }}
