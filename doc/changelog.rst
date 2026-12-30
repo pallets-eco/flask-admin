@@ -1,6 +1,39 @@
 Changelog
 =========
 
+[unreleased]
+------------------
+Breaking changes:
+
+* XEditableWidget has been replaced by HTMXEditableWidget, which removes the dependency on the unmaintained
+  x-editable library. XEditableWidget remains as a deprecated alias, but HTMXEditableWidget should be used for any new
+  development and existing code should be migrated accordingly.
+  Subsequently, the ``get_kwargs`` method on ``XEditableWidget`` no
+  longer has any effect. It existed solely to produce x-editable data
+  attributes which are not used in the new implementation. To customise
+  inline edit rendering, override ``HTMXEditableWidget.__call__`` instead::
+
+      from flask_admin.model.widgets import HTMXEditableWidget
+
+      class CustomWidget(HTMXEditableWidget):
+          def __call__(self, field, **kwargs):
+              # custom rendering logic
+              return super().__call__(field, **kwargs)
+
+  The list view now edits values through the new ``ajax/edit/`` endpoint, which returns HTML fragments. The
+  ``ajax/update/`` endpoint and its plain text responses are unchanged. Custom list templates that render editable
+  cells themselves need the ``id`` from ``get_editable_cell_id()`` on the ``<td>`` and the ``#editable-popover``
+  element, see ``admin/model/list.html``.
+
+Bugfixes:
+
+* ``ajax/update/`` now returns 404 when ``can_edit`` is ``False``. The list view was already read-only in that case.
+* Form validation errors containing Flask-Babel's LazyString are now correctly detected and displayed (closes #3021).
+* SQLAlchemy backend: the ``ChoiceType`` "equals" and "not equal" filters now work for falsy choices such as ``0`` or an empty string. Previously "equals" returned no rows and "not equal" returned every row (closes #3043).
+* ``JSONField`` now renders falsy JSON values such as ``0``, ``false`` and ``[]`` as themselves instead of ``{}``, so editing a record no longer silently replaces such a value with an empty object on save.
+* SQLAlchemy backend: ``Float`` and ``Double`` columns are no longer missing from forms with SQLAlchemy 2.1.
+* Corrected the Vietnamese translations.
+
 2.2.2
 ------------------
 

@@ -7,6 +7,11 @@ from dataclasses import field
 class Theme:
     folder: str  # The templates folder name to use
     base_template: str
+    # What `column_editable_list` uses to edit values in the list view. With "htmx",
+    # the theme has to provide the `admin/model/editable_cell*.html` templates.
+    inline_editing: typing.Literal["x-editable", "htmx"] = field(
+        default="x-editable", kw_only=True
+    )
 
 
 @dataclass

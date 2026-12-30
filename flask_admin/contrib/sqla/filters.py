@@ -623,7 +623,7 @@ class ChoiceTypeEqualFilter(FilterEqual):
                 if value == user_query:
                     choice_type = type
                     break
-        if choice_type:
+        if choice_type is not None:
             return query.filter(column == choice_type)
         else:
             return query.filter(column.in_([]))
@@ -655,7 +655,7 @@ class ChoiceTypeNotEqualFilter(FilterNotEqual):
                 if value == user_query:
                     choice_type = type
                     break
-        if choice_type:
+        if choice_type is not None:
             # != can exclude NULL values, so "or_ == None" needed to be added
             return query.filter(or_(column != choice_type, column == None))  # noqa: E711
         else:
