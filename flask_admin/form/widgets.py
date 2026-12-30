@@ -114,6 +114,7 @@ class RenderTemplateWidget:
                 "_gettext": gettext,
                 "_ngettext": ngettext,
                 "h": h,
+                # Rendered outside the page's context, so pass the theme explicitly
                 "theme": view.admin.theme if view else None,
             }
         )
