@@ -44,3 +44,23 @@ class TestAzureFileAdmin(Base.FileAdminTests):
         self,
     ) -> tuple[tuple[BlobServiceClient, str], dict[t.Any, t.Any]]:
         return (self._client, self._container_name), {}
+
+    def test_folder_operations_leave_name_prefix_siblings(self) -> None:
+        storage = azure.AzureStorage(self._client, self._container_name)
+        for name in ("img/.dir", "img/a.png", "img.png", "img2/b.png"):
+            storage.write_file(name, b"data")
+
+        def names() -> list[str]:
+            container = self._client.get_container_client(self._container_name)
+            return sorted(n for n in container.list_blob_names() if n != "dummy.txt")
+
+        assert not storage.path_exists("im")
+        assert not storage.is_dir("im")
+        assert [f[1] for f in storage.get_files("img", "img")] == ["img/a.png"]
+
+        storage.rename_path("img", "pics")
+        assert names() == ["img.png", "img2/b.png", "pics/.dir", "pics/a.png"]
+
+        storage.write_file("pics.png", b"data")
+        storage.delete_tree("pics")
+        assert names() == ["img.png", "img2/b.png", "pics.png"]

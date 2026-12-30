@@ -10,6 +10,7 @@ Bugfixes:
 * SQLAlchemy backend: the ``ChoiceType`` "equals" and "not equal" filters now work for falsy choices such as ``0`` or an empty string. Previously "equals" returned no rows and "not equal" returned every row (closes #3043).
 * ``JSONField`` now renders falsy JSON values such as ``0``, ``false`` and ``[]`` as themselves instead of ``{}``, so editing a record no longer silently replaces such a value with an empty object on save.
 * Corrected the Vietnamese translations.
+* ``AzureFileAdmin``: deleting or renaming a folder no longer also affects files and folders whose names merely start with the folder's name (closes #3050).
 
 2.2.2
 ------------------
