@@ -10,6 +10,9 @@ New functionality:
   instance of a ``flask_admin.model.widgets.HTMXEditableWidget`` subclass to ``scaffold_list_form()``. Other themes can
   opt in with ``Theme.inline_editing``. The Bootstrap 4 theme still uses x-editable, and ``XEditableWidget`` and
   ``ajax/update/`` keep working as before.
+* The Tabler theme also uses htmx for modal windows and for the list view. A form with errors stays in its modal, and
+  sorting, paging, searching and filtering replace the list without reloading the page.
+* The ``widget`` parameter of ``scaffold_list_form()`` is now typed as a widget instance, which it already had to be.
 
 Bugfixes:
 

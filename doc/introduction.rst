@@ -752,6 +752,14 @@ body           Content (that's where your view will be displayed)
 tail           Empty area below content
 ============== ========================================================================
 
+With the Tabler theme, the `admin/model/list.html` template replaces the element with ``id="fa_list"`` when the list is
+sorted, paged, searched or filtered. Scripts that need the elements inside of it should use event delegation, or run
+again on the ``adminFormReady`` event::
+
+    $(document).on('adminFormReady', function() {
+        // set up the elements of the list
+    });
+
 In addition to all of the blocks that are inherited from `admin/master.html`, the `admin/model/list.html` template
 also contains the following blocks:
 
@@ -785,6 +793,7 @@ To use htmx in your own theme, set it in the theme class::
 
     from dataclasses import dataclass
     from pathlib import Path
+    from typing import Literal
 
     from flask_admin.theme import Theme
 
@@ -793,7 +802,7 @@ To use htmx in your own theme, set it in the theme class::
         # contains admin/base.html, admin/model/list.html and so on
         folder: str = str(Path(__file__).parent / "templates")
         base_template: str = "admin/base.html"
-        inline_editing: str = "htmx"
+        inline_editing: Literal["x-editable", "htmx"] = "htmx"
 
 The theme then needs these templates inside its `admin` folder. The ones in `flask_admin/templates/tabler/admin`
 are a good starting point:
@@ -804,8 +813,10 @@ are a good starting point:
 - `model/list.html` needs ``id="{{ get_editable_cell_id(get_pk_value(row), c) }}"`` on the ``<td>`` of editable
   cells, and an empty ``<div id="editable-popover">`` before the scripts. Its ``data-server-error`` and
   ``data-network-error`` attributes are the messages for failed requests.
-- `lib.html` has to load `vendor/htmx/htmx.min.js` and `admin/js/editable.js`, and set the ``htmx-config`` meta tag
-  so that htmx also shows forms returned with status code 422.
+- `lib.html` has to load jQuery, the libraries of the form widgets (Select2, Moment.js and the date range picker),
+  `admin/js/form.js`, `vendor/htmx/htmx.min.js`, `admin/js/tabler_htmx.js` and `admin/js/editable.js`, in this order.
+  It also sets the ``htmx-config`` meta tag so that htmx shows forms returned with status code 422.
+- `admin/css/tabler/editable.css` positions and styles the popover.
 
 To change how a cell looks, subclass ``HTMXEditableWidget`` and pass an instance to ``scaffold_list_form()``::
 
@@ -818,8 +829,8 @@ To change how a cell looks, subclass ``HTMXEditableWidget`` and pass an instance
             return Markup('<i class="fa fa-pencil"></i> ') + super().__call__(field, **kwargs)
 
     class MyModelView(ModelView):
-        def get_list_form(self):
-            return self.scaffold_list_form(widget=CustomWidget())
+        def scaffold_list_form(self, widget=None, validators=None):
+            return super().scaffold_list_form(widget=CustomWidget(), validators=validators)
 
 Template Context Variables
 --------------------------
