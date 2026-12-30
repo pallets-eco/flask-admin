@@ -620,6 +620,22 @@ msgstr "Vælg post"
 msgid "Please select at least one record."
 msgstr "Vælg mindst én post."
 
+#: ../flask_admin/model/widgets.py:248
+msgid "Empty"
+msgstr "Tom"
+
+#: ../flask_admin/model/widgets.py:255
+msgid "Click to edit"
+msgstr "Klik for at redigere"
+
+#: ../flask_admin/templates/tabler/admin/model/list.html:212
+msgid "Something went wrong. Please try again."
+msgstr "Noget gik galt. Prøv igen."
+
+#: ../flask_admin/templates/tabler/admin/model/list.html:213
+msgid "Network error. Please try again."
+msgstr "Netværksfejl. Prøv igen."
+
 #: ../flask_admin/tests/test_compat.py:123
 msgid "Alpha"
 msgstr ""

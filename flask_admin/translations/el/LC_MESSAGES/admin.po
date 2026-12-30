@@ -620,6 +620,22 @@ msgstr "Επιλέξτε εγγραφή"
 msgid "Please select at least one record."
 msgstr "Παρακαλώ επιλέξτε τουλάχιστον μία εγγραφή."
 
+#: ../flask_admin/model/widgets.py:248
+msgid "Empty"
+msgstr "Κενό"
+
+#: ../flask_admin/model/widgets.py:255
+msgid "Click to edit"
+msgstr "Κάντε κλικ για επεξεργασία"
+
+#: ../flask_admin/templates/tabler/admin/model/list.html:212
+msgid "Something went wrong. Please try again."
+msgstr "Κάτι πήγε στραβά. Δοκιμάστε ξανά."
+
+#: ../flask_admin/templates/tabler/admin/model/list.html:213
+msgid "Network error. Please try again."
+msgstr "Σφάλμα δικτύου. Δοκιμάστε ξανά."
+
 #: ../flask_admin/tests/test_compat.py:123
 msgid "Alpha"
 msgstr ""

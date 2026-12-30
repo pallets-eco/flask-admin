@@ -623,6 +623,22 @@ msgstr "Zaznacz rekord"
 msgid "Please select at least one record."
 msgstr "Wybierz co najmniej jeden rekord."
 
+#: ../flask_admin/model/widgets.py:248
+msgid "Empty"
+msgstr "Puste"
+
+#: ../flask_admin/model/widgets.py:255
+msgid "Click to edit"
+msgstr "Kliknij, aby edytować"
+
+#: ../flask_admin/templates/tabler/admin/model/list.html:212
+msgid "Something went wrong. Please try again."
+msgstr "Coś poszło nie tak. Spróbuj ponownie."
+
+#: ../flask_admin/templates/tabler/admin/model/list.html:213
+msgid "Network error. Please try again."
+msgstr "Błąd sieci. Spróbuj ponownie."
+
 #: ../flask_admin/tests/test_compat.py:123
 msgid "Alpha"
 msgstr ""

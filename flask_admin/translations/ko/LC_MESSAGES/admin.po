@@ -618,6 +618,22 @@ msgstr "레코드 선택"
 msgid "Please select at least one record."
 msgstr "최소한 하나 이상의 레코드를 선택하십시오."
 
+#: ../flask_admin/model/widgets.py:248
+msgid "Empty"
+msgstr "비어 있음"
+
+#: ../flask_admin/model/widgets.py:255
+msgid "Click to edit"
+msgstr "클릭하여 편집"
+
+#: ../flask_admin/templates/tabler/admin/model/list.html:212
+msgid "Something went wrong. Please try again."
+msgstr "문제가 발생했습니다. 다시 시도해 주세요."
+
+#: ../flask_admin/templates/tabler/admin/model/list.html:213
+msgid "Network error. Please try again."
+msgstr "네트워크 오류입니다. 다시 시도해 주세요."
+
 #: ../flask_admin/tests/test_compat.py:123
 msgid "Alpha"
 msgstr ""

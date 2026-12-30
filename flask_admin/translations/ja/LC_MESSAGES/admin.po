@@ -618,6 +618,22 @@ msgstr "レコードを選択"
 msgid "Please select at least one record."
 msgstr "少なくとも1つのレコードを選択してください。"
 
+#: ../flask_admin/model/widgets.py:248
+msgid "Empty"
+msgstr "空"
+
+#: ../flask_admin/model/widgets.py:255
+msgid "Click to edit"
+msgstr "クリックして編集"
+
+#: ../flask_admin/templates/tabler/admin/model/list.html:212
+msgid "Something went wrong. Please try again."
+msgstr "問題が発生しました。もう一度お試しください。"
+
+#: ../flask_admin/templates/tabler/admin/model/list.html:213
+msgid "Network error. Please try again."
+msgstr "ネットワークエラーです。もう一度お試しください。"
+
 #: ../flask_admin/tests/test_compat.py:123
 msgid "Alpha"
 msgstr ""

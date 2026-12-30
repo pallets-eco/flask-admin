@@ -620,6 +620,22 @@ msgstr "Vali kirje"
 msgid "Please select at least one record."
 msgstr "Palun valige vähemalt üks kirje."
 
+#: ../flask_admin/model/widgets.py:248
+msgid "Empty"
+msgstr "Tühi"
+
+#: ../flask_admin/model/widgets.py:255
+msgid "Click to edit"
+msgstr "Muutmiseks klõpsake"
+
+#: ../flask_admin/templates/tabler/admin/model/list.html:212
+msgid "Something went wrong. Please try again."
+msgstr "Midagi läks valesti. Palun proovige uuesti."
+
+#: ../flask_admin/templates/tabler/admin/model/list.html:213
+msgid "Network error. Please try again."
+msgstr "Võrgu viga. Palun proovige uuesti."
+
 #: ../flask_admin/tests/test_compat.py:123
 msgid "Alpha"
 msgstr ""

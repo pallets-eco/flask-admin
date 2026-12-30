@@ -620,6 +620,22 @@ msgstr "Valitse tietue"
 msgid "Please select at least one record."
 msgstr "Valitse vähintään yksi tietue."
 
+#: ../flask_admin/model/widgets.py:248
+msgid "Empty"
+msgstr "Tyhjä"
+
+#: ../flask_admin/model/widgets.py:255
+msgid "Click to edit"
+msgstr "Muokkaa napsauttamalla"
+
+#: ../flask_admin/templates/tabler/admin/model/list.html:212
+msgid "Something went wrong. Please try again."
+msgstr "Jokin meni pieleen. Yritä uudelleen."
+
+#: ../flask_admin/templates/tabler/admin/model/list.html:213
+msgid "Network error. Please try again."
+msgstr "Verkkovirhe. Yritä uudelleen."
+
 #: ../flask_admin/tests/test_compat.py:123
 msgid "Alpha"
 msgstr ""

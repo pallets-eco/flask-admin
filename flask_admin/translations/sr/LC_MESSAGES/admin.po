@@ -619,6 +619,22 @@ msgstr "Izaberi zapis"
 msgid "Please select at least one record."
 msgstr "Odaberi najmanje jedan zapis."
 
+#: ../flask_admin/model/widgets.py:248
+msgid "Empty"
+msgstr "Prazno"
+
+#: ../flask_admin/model/widgets.py:255
+msgid "Click to edit"
+msgstr "Kliknite da izmenite"
+
+#: ../flask_admin/templates/tabler/admin/model/list.html:212
+msgid "Something went wrong. Please try again."
+msgstr "Nešto nije u redu. Pokušajte ponovo."
+
+#: ../flask_admin/templates/tabler/admin/model/list.html:213
+msgid "Network error. Please try again."
+msgstr "Greška na mreži. Pokušajte ponovo."
+
 #: ../flask_admin/tests/test_compat.py:123
 msgid "Alpha"
 msgstr ""
