@@ -811,10 +811,14 @@ def test_column_editable_list(
         assert "test1_val_3" in data
 
 
-@pytest.mark.parametrize("column_type", [Float, sqltypes.FLOAT, sqltypes.REAL])
+@pytest.mark.parametrize("type_name", ["Float", "FLOAT", "REAL", "Double"])
 def test_float_columns_are_in_forms(
-    app: Flask, sqla_db_ext: SQLAProviderProtocol, admin: Admin, column_type: t.Any
+    app: Flask, sqla_db_ext: SQLAProviderProtocol, admin: Admin, type_name: str
 ) -> None:
+    column_type = getattr(sqltypes, type_name, None)
+    if column_type is None:
+        pytest.skip(f"{type_name} requires SQLAlchemy 2")
+
     # Float is not a subclass of Numeric on SQLAlchemy >= 2.1
     with app.app_context():
 
