@@ -1,0 +1,121 @@
+name: Tests
+on:
+  push:
+    branches:
+      - master
+      - '*.x'
+    paths-ignore:
+      - 'docs/**'
+      - '*.md'
+      - '*.rst'
+  pull_request:
+    paths-ignore:
+      - 'docs/**'
+      - '*.md'
+      - '*.rst'
+  schedule:
+    - cron: '0 3 * * 1'
+jobs:
+  tests:
+    name: ${{ matrix.tox == 'normal' && format('py{0}', matrix.python) || matrix.tox }}
+    runs-on: ${{ matrix.os || 'ubuntu-latest' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.12', '3.13', '3.14', '3.15']
+        tox: ['normal']
+        include:
+          - python: '3.11'
+            tox: 'py311-min'
+          - python: '3.15'
+            tox: 'py315-noflaskbabel'
+          - python: '3.11'
+            tox: 'py311-sqlalchemy1'
+          - python: '3.15'
+            tox: 'py315-sqlalchemy1'
+          - python: '3.15'
+            tox: 'py315-flask-sqlalchemy-lite'
+    services:
+      # Label used to access the service container
+      postgres:
+        # Docker Hub image
+        image: postgis/postgis:16-3.4  # postgres with postgis installed
+        # Provide the password for postgres
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: flask_admin_test
+        ports:
+          - 5432:5432
+          # Set health checks to wait until postgres has started
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      mongo:
+        image: mongo:5.0.14-focal
+        ports:
+          - 27017:27017
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: true
+          prune-cache: false
+          cache-dependency-glob: |
+            **/uv.lock
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+          allow-prereleases: true
+      - name: Install Ubuntu packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgeos-c1v5
+      - name: Check out repository code
+        uses: actions/checkout@v7
+      - name: Start Azurite service
+        run: |
+          docker run -d \
+            --name azurite \
+            --network host \
+            -p 10000:10000 \
+            mcr.microsoft.com/azure-storage/azurite:latest \
+            azurite --skipApiVersionCheck --blobHost 0.0.0.0
+      - name: Set up PostgreSQL hstore module
+        env:
+          PGPASSWORD: postgres
+        run: psql -U postgres -h localhost -c 'CREATE EXTENSION hstore;' flask_admin_test
+      - name: Set tox env name
+        id: tox_env
+        run: |
+            if [ "${{ matrix.tox }}" = "normal" ]; then
+            echo "name=py$(echo '${{ matrix.python }}' | tr -d '.')" >> $GITHUB_OUTPUT
+            else
+            echo "name=${{ matrix.tox }}" >> $GITHUB_OUTPUT
+            fi
+      - run: uv run --locked tox run -e ${{ steps.tox_env.outputs.name }}
+  not_tests:
+    name: ${{ matrix.tox }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        tox: ['docs', 'typing', 'style']
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: true
+          prune-cache: false
+          cache-dependency-glob: |
+            **/uv.lock
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: pyproject.toml
+      - name: cache mypy
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ./.mypy_cache
+          key: mypy|${{ hashFiles('pyproject.toml') }}
+      - run: uv run --locked tox run -e ${{ matrix.tox }}
