@@ -665,6 +665,11 @@ Exception handling               To show exceptions on the output rather than
 **Note:** The ``FLASK_ADMIN_SWATCH``, ``FLASK_ADMIN_FLUID_LAYOUT`` variables are
 deprecated and moved to :class:`~flask_admin.theme.BootstrapTheme`
 
+To show form labels next to their fields instead of above them, pass
+``horizontal=True`` to the theme::
+
+    admin = Admin(app, theme=Bootstrap4Theme(horizontal=True))
+
 
 
 Working With the Built-in Templates

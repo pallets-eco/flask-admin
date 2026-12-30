@@ -4,6 +4,10 @@ Changelog
 [unreleased]
 ------------------
 
+New functionality:
+
+* ``Bootstrap4Theme`` now accepts ``horizontal=True`` to show form labels next to their fields instead of above them (closes #2363).
+
 Bugfixes:
 
 * Form validation errors containing Flask-Babel's LazyString are now correctly detected and displayed (closes #3021).

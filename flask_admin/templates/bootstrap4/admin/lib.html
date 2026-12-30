@@ -119,23 +119,29 @@
   {% set direct_error = h.is_field_error(field.errors) %}
   {% set prepend = kwargs.pop('prepend', None) %}
   {% set append = kwargs.pop('append', None) %}
-  <div class="form-group {% if theme.horizontal %}row {% endif %}{{ kwargs.get('column_class', '') }}">
-    <label for="{{ field.id }}" class="col-form-label {% if theme.horizontal %}col-sm-2  {% endif %}{% if field.widget.input_type is defined and field.widget.input_type == 'checkbox' %}d-block mb-0{% endif %}">{{ field.label.text }}
+  {# Fields inside a Row rule already have a column width, so they stay vertical #}
+  {% set horizontal = theme is defined and theme.horizontal is defined and theme.horizontal and not kwargs.get('column_class') %}
+  {% set is_checkbox = field.widget.input_type is defined and field.widget.input_type == 'checkbox' %}
+  <div class="form-group {% if horizontal %}row{% else %}{{ kwargs.get('column_class', '') }}{% endif %}">
+    <label for="{{ field.id }}" class="col-form-label {% if horizontal %}col-sm-2{% elif is_checkbox %}d-block mb-0{% endif %}">{{ field.label.text }}
         {% if h.is_required_form_field(field) %}
           <strong class="text-danger">&#42;</strong>
         {%- else -%}
           &nbsp;
         {%- endif %}
     </label>
-    {% if prepend or append or theme.horizontal %}
-    <div class="{% if prepend or append %}input-group {% endif %}{% if theme.horizontal %}col-sm-10{% endif %}">
+    {% if horizontal %}
+    <div class="col-sm-10{% if is_checkbox %} pt-2{% endif %}">
+    {% endif %}
+    {% if prepend or append %}
+    <div class="input-group">
       {%- if prepend -%}
       <div class="input-group-prepend">
         {{ prepend }}
       </div>
       {%- endif -%}
     {% endif %}
-      {% if field.widget.input_type is defined and field.widget.input_type == 'checkbox' %}
+      {% if is_checkbox %}
         {% set _class = kwargs.setdefault('class', '') %}
       {% elif field.widget.input_type is defined and field.widget.input_type == 'file' %}
         {% set _class = kwargs.setdefault('class', 'form-control-file') %}
@@ -162,11 +168,14 @@
             {{ field.description|safe }}
         </small>
       {% endif %}
-    {% if prepend or append or theme.horizontal %}
+    {% if prepend or append %}
     </div>
     {% endif %}
     {% if caller %}
       {{ caller(form, field, direct_error, kwargs) }}
+    {% endif %}
+    {% if horizontal %}
+    </div>
     {% endif %}
   </div>
 {% endmacro %}
