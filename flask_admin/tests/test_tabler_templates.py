@@ -1,13 +1,19 @@
 from pathlib import Path
 
 import pytest
+from bs4 import BeautifulSoup
 from flask import Flask
 from jinja2 import StrictUndefined
 from wtforms import fields
 
 from flask_admin import Admin
 from flask_admin import form
+from flask_admin.contrib.fileadmin import FileAdmin
+from flask_admin.menu import MenuDivider
+from flask_admin.menu import MenuLink
 from flask_admin.model.form import create_editable_list_form
+from flask_admin.model.template import macro
+from flask_admin.model.widgets import XEditableWidget
 from flask_admin.tests.test_model import MockModelView
 from flask_admin.tests.test_model import Model
 from flask_admin.theme import Bootstrap4Theme
@@ -34,15 +40,24 @@ def _make_app(template_folder: Path | None = None) -> Flask:
     return app
 
 
-class EditableForm(form.BaseForm):
-    col1 = fields.StringField()
+def _get(app: Flask, path: str) -> BeautifulSoup:
+    rv = app.test_client().get(path)
+    assert rv.status_code == 200
+    return BeautifulSoup(rv.data, "html.parser")
 
 
 class EditableMockModelView(MockModelView):
+    list_form_base_class: type[form.BaseForm] = form.BaseForm
+
     def scaffold_list_form(self, widget=None, validators=None):  # type: ignore[no-untyped-def]
         # create_editable_list_form swaps the widget on the form's unbound fields,
-        # so it gets its own form instead of test_model's shared one.
-        return create_editable_list_form(form.BaseForm, EditableForm, widget)
+        # so every view gets its own form.
+        class EditableForm(form.BaseForm):
+            col1 = fields.StringField()
+
+        return create_editable_list_form(
+            self.list_form_base_class, EditableForm, widget
+        )
 
     def get_list(self, *args, **kwargs):  # type: ignore[no-untyped-def]
         # The list view goes over the rows twice when columns are editable
@@ -112,9 +127,11 @@ def test_tabler_list_keeps_create_action_in_header() -> None:
     admin = Admin(app, theme=TablerTheme())
     admin.add_view(MockModelView(Model))
 
-    data = app.test_client().get("/admin/model/").get_data(as_text=True)
+    soup = _get(app, "/admin/model/")
 
-    assert 'title="Create New Record"' in data
+    link = soup.select_one('.page-header a[title="Create New Record"]')
+    assert link is not None
+    assert str(link["href"]).startswith("/admin/model/new/?url=")
 
 
 @pytest.mark.filterwarnings("ignore:unclosed file:ResourceWarning")
@@ -222,15 +239,36 @@ def test_tabler_theme_script_runs_before_body() -> None:
 
 
 @pytest.mark.filterwarnings("ignore:unclosed file:ResourceWarning")
-def test_tabler_has_no_inline_style_block() -> None:
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/admin/",
+        "/admin/model/",
+        "/admin/model/new/",
+        "/admin/model/new/?modal=True",
+        "/admin/model/edit/?id=1",
+        "/admin/model/details/?id=1",
+        "/admin/files/",
+    ],
+)
+def test_tabler_works_with_a_strict_csp(tmp_path: Path, path: str) -> None:
     app = _make_app()
     admin = Admin(app, theme=TablerTheme(), csp_nonce_generator=lambda: "n0nce")
-    admin.add_view(MockModelView(Model))
+    admin.add_view(
+        EditableMockModelView(
+            Model,
+            column_editable_list=["col1"],
+            column_filters=["col1"],
+            can_view_details=True,
+        )
+    )
+    admin.add_view(FileAdmin(str(tmp_path), name="Files", endpoint="files"))
 
-    data = app.test_client().get("/admin/model/new/").get_data(as_text=True)
+    soup = _get(app, path)
 
-    assert "<style" not in data
-    assert "<script>" not in data
+    assert soup.select("script:not([nonce=n0nce])") == []
+    assert soup.select("style") == []
+    assert soup.select("[style]") == []
 
 
 @pytest.mark.filterwarnings("ignore:unclosed file:ResourceWarning")
@@ -257,3 +295,210 @@ def test_tabler_prepend_and_append_use_input_group_text() -> None:
     assert '<span class="input-group-text">AFTER</span>' in data
     assert "input-group-prepend" not in data
     assert "input-group-append" not in data
+
+
+@pytest.mark.filterwarnings("ignore:unclosed file:ResourceWarning")
+def test_tabler_list_controls() -> None:
+    app = _make_app()
+    admin = Admin(app, theme=TablerTheme())
+    admin.add_view(
+        MockModelView(
+            Model,
+            column_filters=["col1"],
+            can_set_page_size=True,
+            page_size=5,
+            page_size_options=(5, 25),
+        )
+    )
+
+    soup = _get(app, "/admin/model/?sort=0&custom=kept")
+    page_sizes = soup.select(".card-header a.dropdown-item[href*=page_size]")
+    assert [link.get_text() for link in page_sizes] == ["5 items", "25 items"]
+    # Arguments of the application are not lost when filtering
+    custom = soup.select_one("#filter_form input[name=custom]")
+    assert custom is not None
+    assert custom["value"] == "kept"
+
+    # Same icons as in the Bootstrap 4 theme
+    for url, icon in [
+        ("?sort=0", "fa-chevron-up"),
+        ("?sort=0&desc=1", "fa-chevron-down"),
+    ]:
+        chevron = _get(app, f"/admin/model/{url}").select_one("th.col-col1 span")
+        assert chevron is not None
+        assert chevron["class"] == ["fa", icon]
+
+
+@pytest.mark.filterwarnings("ignore:unclosed file:ResourceWarning")
+def test_tabler_menu_divider_and_link_target() -> None:
+    app = _make_app()
+    admin = Admin(app, theme=TablerTheme())
+    admin.add_view(MockModelView(Model, category="Models"))
+    admin.add_menu_item(MenuDivider(), target_category="Models")
+    admin.add_menu_item(MenuLink(name="Docs", url="/docs", target="_blank"))
+
+    soup = _get(app, "/admin/")
+
+    divider = soup.select_one(".dropdown-menu .dropdown-divider")
+    assert divider is not None
+    assert divider.name == "div"
+    link = soup.select_one('a[href="/docs"]')
+    assert link is not None
+    assert link["target"] == "_blank"
+
+
+@pytest.mark.filterwarnings("ignore:unclosed file:ResourceWarning")
+def test_tabler_modal_form_responses() -> None:
+    class RejectingView(MockModelView):
+        def validate_form(self, form):  # type: ignore[no-untyped-def]
+            return False
+
+    app = _make_app()
+    admin = Admin(app, theme=TablerTheme())
+    admin.add_view(MockModelView(Model, create_modal=True))
+    admin.add_view(RejectingView(Model, create_modal=True, endpoint="rejecting"))
+    client = app.test_client()
+    htmx = {"HX-Request": "true"}
+    data = {"col1": "a", "col2": "b", "col3": "c"}
+
+    rv = client.post("/admin/rejecting/new/?modal=True", data=data, headers=htmx)
+    assert rv.status_code == 422
+    soup = BeautifulSoup(rv.data, "html.parser")
+    alert = soup.select_one(".modal-body .alert")
+    assert alert is not None
+    assert "Failed to create record." in alert.get_text()
+
+    rv = client.post("/admin/model/new/?modal=True", data=data, headers=htmx)
+    assert rv.status_code == 204
+    assert rv.headers["HX-Redirect"] == "/admin/model/"
+    assert "Location" not in rv.headers
+
+    # Without htmx nothing changes
+    rv = client.post("/admin/model/new/?modal=True", data=data)
+    assert rv.status_code == 302
+    assert rv.location == "/admin/model/"
+
+
+EDIT_URL = "/admin/model/ajax/edit/?pk=1&field=col1"
+
+
+@pytest.mark.filterwarnings("ignore:unclosed file:ResourceWarning")
+def test_saved_cell_is_formatted_by_a_template_macro(tmp_path: Path) -> None:
+    (tmp_path / "my_list.html").write_text(
+        "{% extends 'admin/model/list.html' %}"
+        "{% macro shout(model, column) %}"
+        "<b>{{ model[column]|upper }}!</b>"
+        "{% endmacro %}"
+    )
+    app = _make_app(tmp_path)
+    admin = Admin(app, theme=TablerTheme())
+    admin.add_view(
+        EditableMockModelView(
+            Model,
+            data={1: Model(1, "a")},
+            column_editable_list=["col1"],
+            column_formatters={"col1": macro("shout")},
+            list_template="my_list.html",
+        )
+    )
+
+    rv = app.test_client().post(EDIT_URL, data={"col1": "saved"})
+
+    assert rv.status_code == 200
+    cell = BeautifulSoup(rv.data, "html.parser").select_one("button.editable-cell")
+    assert cell is not None
+    assert cell.get_text(strip=True) == "SAVED!"
+
+
+@pytest.mark.filterwarnings("ignore:unclosed file:ResourceWarning")
+def test_saved_cell_of_a_record_that_left_the_query() -> None:
+    class DraftsView(EditableMockModelView):
+        def get_one(self, id):  # type: ignore[no-untyped-def]
+            model = super().get_one(id)
+            return model if model and model.col1 == "draft" else None
+
+    app = _make_app()
+    admin = Admin(app, theme=TablerTheme())
+    admin.add_view(
+        DraftsView(Model, data={1: Model(1, "draft")}, column_editable_list=["col1"])
+    )
+
+    rv = app.test_client().post(EDIT_URL, data={"col1": "published"})
+
+    cell = BeautifulSoup(rv.data, "html.parser").select_one("button.editable-cell")
+    assert cell is not None
+    assert cell.get_text() == "published"
+
+
+@pytest.mark.filterwarnings("ignore:unclosed file:ResourceWarning")
+def test_changing_the_primary_key_refreshes_the_list() -> None:
+    class PkView(EditableMockModelView):
+        def get_pk_value(self, model):  # type: ignore[no-untyped-def]
+            return model.col1
+
+    app = _make_app()
+    admin = Admin(app, theme=TablerTheme())
+    admin.add_view(
+        PkView(Model, data={1: Model(1, "1")}, column_editable_list=["col1"])
+    )
+    client = app.test_client()
+
+    assert "HX-Refresh" not in client.post(EDIT_URL, data={"col1": "1"}).headers
+    assert client.post(EDIT_URL, data={"col1": "2"}).headers["HX-Refresh"] == "true"
+
+
+@pytest.mark.filterwarnings("ignore:unclosed file:ResourceWarning")
+def test_inline_editor_with_a_custom_csrf_field_name() -> None:
+    class CustomSecureForm(form.SecureForm):
+        class Meta(form.SecureForm.Meta):
+            csrf_field_name = "my_token"
+
+    app = _make_app()
+    admin = Admin(app, theme=TablerTheme())
+    view = EditableMockModelView(
+        Model,
+        data={1: Model(1, "a")},
+        column_editable_list=["col1"],
+        list_form_base_class=CustomSecureForm,
+    )
+    admin.add_view(view)
+    client = app.test_client()
+
+    rv = client.post(EDIT_URL, data={"col1": "forged"})
+    assert rv.status_code == 422
+    assert view.updated_models == []
+
+    token = BeautifulSoup(client.get(EDIT_URL).data, "html.parser").select_one(
+        "input[name=my_token]"
+    )
+    assert token is not None
+    rv = client.post(EDIT_URL, data={"col1": "b", "my_token": token["value"]})
+    assert rv.status_code == 200
+    assert [model.col1 for model in view.updated_models] == ["b"]
+
+
+@pytest.mark.filterwarnings("ignore:unclosed file:ResourceWarning")
+def test_inline_editor_respects_is_editable() -> None:
+    class ReadOnlyView(EditableMockModelView):
+        def is_editable(self, name: str) -> bool:
+            return False
+
+    app = _make_app()
+    admin = Admin(app, theme=TablerTheme())
+    admin.add_view(ReadOnlyView(Model, column_editable_list=["col1"]))
+
+    assert app.test_client().get(EDIT_URL).status_code == 404
+
+
+@pytest.mark.filterwarnings("ignore:unclosed file:ResourceWarning")
+def test_x_editable_widget_warns_when_the_theme_uses_htmx() -> None:
+    class XEditableView(EditableMockModelView):
+        def get_list_form(self):  # type: ignore[no-untyped-def]
+            return super().scaffold_list_form(widget=XEditableWidget())  # type: ignore[no-untyped-call]
+
+    app = _make_app()
+    admin = Admin(app, theme=TablerTheme())
+    admin.add_view(XEditableView(Model, column_editable_list=["col1"]))
+
+    with pytest.warns(UserWarning, match="Subclass HTMXEditableWidget instead"):
+        app.test_client().get("/admin/model/")

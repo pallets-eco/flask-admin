@@ -1,5 +1,7 @@
-{% import "admin/static.html" as admin_static with context %}
 {% import "admin/lib.html" as lib with context %}
+{% import "admin/layout.html" as layout with context %}
+{# store the jinja2 context for form_rules rendering logic #}
+{% set render_ctx = h.resolve_ctx() %}
 {% block body %}
     <div class="modal-header">
         {% block header_text %}
@@ -22,16 +24,13 @@
                 data-bs-dismiss="modal"
                 aria-label="{{ _gettext("Cancel") }}"></button>
     </div>
-    {% call lib.form_tag(action=url_for('.create_view', url=return_url)) %}
-        <div class="modal-body">{{ lib.render_form_fields(form, form_opts=form_opts) }}</div>
+    {% call lib.form_tag(action=url_for('.create_view', url=return_url, modal=True), is_modal=True) %}
+        <div class="modal-body">
+            {{ layout.messages() }}
+            {{ lib.render_form_fields(form, form_opts=form_opts) }}
+        </div>
         <div class="modal-footer">{{ lib.render_form_buttons(return_url, extra=None, is_modal=True) }}</div>
     {% endcall %}
 {% endblock body %}
 {% block tail %}
-    <script {{ admin_csp_nonce_attribute }}>
-        $(function() {
-            // Apply flask-admin form styles after the modal is loaded
-            window.faForm.applyGlobalStyles(document);
-        });
-    </script>
 {% endblock tail %}

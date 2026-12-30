@@ -22,6 +22,8 @@
                   rel="stylesheet" {{ admin_csp_nonce_attribute }}>
             <link href="{{ admin_static.url(filename='vendor/fontawesome/css/solid.min.css') }}"
                   rel="stylesheet" {{ admin_csp_nonce_attribute }}>
+            <link href="{{ admin_static.url(filename='admin/css/tabler/admin.css', v='1.0.0') }}"
+                  rel="stylesheet" {{ admin_csp_nonce_attribute }}>
             {% if admin_view.extra_css %}
                 {% for css_url in admin_view.extra_css %}<link href="{{ css_url }}" rel="stylesheet" {{ admin_csp_nonce_attribute }}>{% endfor %}
             {% endif %}
@@ -77,51 +79,38 @@
                     </aside>
                 {% endblock sidebar %}
                 {% block navbar %}
-                    <header class="navbar navbar-expand-md d-none d-lg-flex d-print-none">
+                    <header class="navbar navbar-expand d-print-none">
                         <div class="container{% if theme.fluid %}-fluid{% else %}-xl{% endif %}">
-                            <button class="navbar-toggler"
-                                    type="button"
-                                    data-bs-toggle="collapse"
-                                    data-bs-target="#navbar-menu"
-                                    aria-controls="navbar-menu"
-                                    aria-expanded="false"
-                                    aria-label="{{ _gettext("Toggle navigation") }}">
-                                <span class="navbar-toggler-icon"></span>
-                            </button>
-                            <div class="navbar-nav flex-row order-md-last">
-                                <div class="d-none d-md-flex">
-                                    {% block theme_switcher %}
-                                        <a href="?theme=dark"
-                                           class="nav-link px-0 hide-theme-dark"
-                                           data-bs-toggle="tooltip"
-                                           data-bs-placement="bottom"
-                                           aria-label="{{ _gettext("Enable dark mode") }}"
-                                           data-bs-original-title="{{ _gettext("Enable dark mode") }}">
-                                             <i class="fa-solid fa-moon" aria-hidden="true"></i>
-                                        </a>
-                                        <a href="?theme=light"
-                                           class="nav-link px-0 hide-theme-light"
-                                           data-bs-toggle="tooltip"
-                                           data-bs-placement="bottom"
-                                           aria-label="{{ _gettext("Enable light mode") }}"
-                                           data-bs-original-title="{{ _gettext("Enable light mode") }}">
-                                             <i class="fa-solid fa-sun" aria-hidden="true"></i>
-                                        </a>
-                                    {% endblock theme_switcher %}
-                                    {% block navbar_control %}
-                                    {% endblock navbar_control %}
-                                    {% block access_control %}
-                                    {% endblock access_control %}
-                                </div>
+                            <div class="navbar-nav flex-row ms-auto">
+                                {% block theme_switcher %}
+                                    <button type="button"
+                                            class="nav-link px-0 hide-theme-dark"
+                                            data-fa-theme="dark"
+                                            title="{{ _gettext("Enable dark mode") }}"
+                                            aria-label="{{ _gettext("Enable dark mode") }}">
+                                        <i class="fa-solid fa-moon" aria-hidden="true"></i>
+                                    </button>
+                                    <button type="button"
+                                            class="nav-link px-0 hide-theme-light"
+                                            data-fa-theme="light"
+                                            title="{{ _gettext("Enable light mode") }}"
+                                            aria-label="{{ _gettext("Enable light mode") }}">
+                                        <i class="fa-solid fa-sun" aria-hidden="true"></i>
+                                    </button>
+                                {% endblock theme_switcher %}
+                                {% block navbar_control %}
+                                {% endblock navbar_control %}
+                                {% block access_control %}
+                                {% endblock access_control %}
                             </div>
-                            <div class="collapse navbar-collapse" id="navbar-menu"></div>
                         </div>
                     </header>
                 {% endblock navbar %}
                 <div class="page-wrapper">
                     <div class="container{% if theme.fluid %}-fluid{% else %}-xl{% endif %}">
                         <div class="page-header d-print-none">
-                            {% block header %}
+                            {# not named `header`: the file forms already have a block with that name #}
+                            {% block page_header %}
                                 <div class="row align-items-center">
                                     <div class="col">
                                         {% block page_title %}
@@ -132,14 +121,14 @@
                                     {% block page_actions %}
                                     {% endblock page_actions %}
                                 </div>
-                            {% endblock header %}
+                            {% endblock page_header %}
                         </div>
                     </div>
                     <div class="page-body flex-grow-1">
                         <div class="container{% if theme.fluid %}-fluid{% else %}-xl{% endif %}">
                             <div class="row row-deck row-cards" id="body">
                                 {% block messages %}
-                                    {{ layout.messages() }}
+                                    <div id="fa_messages" class="col-12" aria-live="polite">{{ layout.messages()|trim }}</div>
                                 {% endblock messages %}
                                 {# store the jinja2 context for form_rules rendering logic #}
                                 {% set render_ctx = h.resolve_ctx() %}

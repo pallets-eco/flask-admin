@@ -44,6 +44,12 @@
   transform: rotate(45deg);
 }
 
+.editable-popover-above::before {
+  top: auto;
+  bottom: -6px;
+  transform: rotate(225deg);
+}
+
 .editable-form {
   gap: .5rem;
 }

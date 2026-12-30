@@ -36,6 +36,8 @@
                             {%- for child in children -%}
                                 {%- if child.is_category() -%}
                                     {{ menu(menu_root=[child]) }}
+                                {% elif 'dropdown-divider' in (child.get_class_name() or '') %}
+                                    <div class="{{ child.get_class_name() }}"></div>
                                 {% else %}
                                     <a class="dropdown-item {% if child.is_active(admin_view) %}active{% endif %} {{ child.get_class_name() }} filterable"
                                        href="{{ child.get_url() }}"
@@ -52,7 +54,8 @@
             {%- if item.is_accessible() and item.is_visible() -%}
                 <div class="nav-item">
                     <a class="nav-link {% if item.is_active(admin_view) %}active{% endif %} {{ item.get_class_name() }} filterable"
-                       href="{{ item.get_url() }}">{{ item_block(item) }}</a>
+                       href="{{ item.get_url() }}"
+                       {% if item.target %}target="{{ item.target }}"{% endif %}>{{ item_block(item) }}</a>
                 </div>
             {%- endif -%}
         {% endif -%}
@@ -76,7 +79,7 @@
     {% with messages = get_flashed_messages(with_categories=True) %}
         {% if messages %}
             {% set mapping = {"message": "success", "error": "danger"} %}
-            {% set icon_mapping = {"message": "check", "error": "circle-exclamation", "info": "circle-info", "warning": "circle-exclamation"} %}
+            {% set icon_mapping = {"message": "check", "success": "check", "error": "circle-exclamation", "danger": "circle-exclamation", "info": "circle-info", "warning": "circle-exclamation"} %}
             {% for category, m in messages %}
                 <div class="alert alert-dismissible {% if category %}alert-{{ mapping.get(category, category) }}{% endif %}"
                      role="alert">

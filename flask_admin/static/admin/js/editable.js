@@ -32,23 +32,23 @@
         var rect = cell.getBoundingClientRect();
         var maxLeft = document.documentElement.clientWidth - popover.offsetWidth - 8;
         popover.style.left = Math.max(8, Math.min(rect.left, maxLeft)) + 'px';
-        popover.style.top = (rect.bottom + 8) + 'px';
-    }
-
-    // Pickers append their dropdown to <body>, so it has to be removed separately
-    function destroyPickers() {
-        $(':input', container).each(function() {
-            var picker = $(this).data('daterangepicker');
-            if (picker) picker.remove();
-            if ($(this).data('select2')) $(this).select2('destroy');
-        });
+        // Above the cell when there is no room below it
+        var top = rect.bottom + 8;
+        var above = rect.top - popover.offsetHeight - 8;
+        var isAbove = top + popover.offsetHeight > window.innerHeight && above >= 0;
+        popover.style.top = (isAbove ? above : top) + 'px';
+        popover.classList.toggle('editable-popover-above', isAbove);
     }
 
     // Keep the popover while saving, so that errors have a place to go
     function close(restoreFocus) {
+        // An editor that is still loading must not open anymore
+        if (document.querySelector('.editable-cell.htmx-request')) {
+            htmx.trigger(container, 'htmx:abort');  // hx-sync keeps the request there
+        }
         if (!container.firstElementChild || isSaving()) return;
         var cell = getCell();
-        destroyPickers();
+        faTabler.destroyPickers(container);
         container.replaceChildren();
         if (restoreFocus) focusCell(cell);
     }
@@ -57,7 +57,7 @@
         var popover = container.firstElementChild;
         if (!container.contains(elt)) {
             // The form itself could not be loaded
-            destroyPickers();
+            faTabler.destroyPickers(container);
             popover = document.createElement('div');
             popover.className = 'editable-popover';
             popover.dataset.cell = elt.closest('td').id;
@@ -100,7 +100,6 @@
     container.addEventListener('htmx:beforeSwap', function(event) {
         if (event.detail.target !== container || !event.detail.shouldSwap) return;
         editedCell = getCell();
-        destroyPickers();
     });
 
     container.addEventListener('htmx:afterSwap', function(event) {
@@ -117,8 +116,8 @@
     });
 
     // The list template was customized and its cells have no id to swap into
-    document.addEventListener('htmx:oobErrorNoTarget', function() {
-        window.location.reload();
+    document.addEventListener('htmx:oobErrorNoTarget', function(event) {
+        if (event.detail.content.querySelector('.editable-cell')) window.location.reload();
     });
 
     document.addEventListener('htmx:responseError', function(event) {
@@ -144,6 +143,7 @@
             close(true);
             return;
         }
+        if (event.target.closest('.editable-cell')) return;  // replaces the editor
         // Pickers re-render while handling the click, so event.target may already
         // be detached. The composed path still has its original ancestors.
         var inside = event.composedPath().some(function(node) {

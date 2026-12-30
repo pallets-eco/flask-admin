@@ -1,0 +1,21 @@
+/* Bootstrap 5 has no .form-row, which rules.Row renders */
+.form-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 .75rem;
+}
+
+/* ImageUploadField */
+.image-thumbnail img {
+  max-width: 100px;
+  max-height: 100px;
+}
+
+#fa_messages:empty {
+  display: none;
+}
+
+/* The list while htmx loads another page, order or search result */
+#fa_list.htmx-request {
+  opacity: .6;
+}

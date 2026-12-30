@@ -19,3 +19,13 @@ def session_live_server(
     shared ``live_server`` fixture reseeds this one instead.
     """
     yield from start_server(tmp_path_factory, "e2e-tabler", theme=TablerTheme())
+
+
+@pytest.fixture(scope="session")
+def session_csrf_server(
+    tmp_path_factory: pytest.TempPathFactory,
+) -> t.Generator[LiveServer, None, None]:
+    """Like ``session_live_server``, with CSRF protection."""
+    yield from start_server(
+        tmp_path_factory, "e2e-tabler-csrf", csrf=True, theme=TablerTheme()
+    )

@@ -2,6 +2,10 @@
 {% import "admin/lib.html" as lib with context %}
 {% import 'admin/actions.html' as actionslib with context %}
 {% import "admin/static.html" as admin_static with context %}
+{% block head %}
+    {{ super() }}
+    {{ lib.htmx_config() }}
+{% endblock head %}
 {% block body %}
     <div class="card">
         <div class="card-header">
@@ -46,9 +50,9 @@
                                                        title="{{ _gettext('Sort by %(name)s', name=column) }}">
                                                         {{ admin_view.column_label(column) }}
                                                         {% if sort_desc %}
-                                                            <span class="fa fa-chevron-up" aria-hidden="true"></span>
-                                                        {% else %}
                                                             <span class="fa fa-chevron-down" aria-hidden="true"></span>
+                                                        {% else %}
+                                                            <span class="fa fa-chevron-up" aria-hidden="true"></span>
                                                         {% endif %}
                                                     </a>
                                                 {% else %}
@@ -213,6 +217,5 @@
     actions,
     actions_confirmation) }}
     {{ lib.form_js() }}
-    <script {{ admin_csp_nonce_attribute }} src="{{ admin_static.url(filename='admin/js/tabler_modal.js') }}"
-            type="text/javascript"></script>
+    {{ lib.htmx_js() }}
 {% endblock tail %}

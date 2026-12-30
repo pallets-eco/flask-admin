@@ -1,5 +1,3 @@
-{% import "admin/static.html" as admin_static with context %}
-{% import "admin/lib.html" as lib with context %}
 {% block body %}
     <div class="modal-header">
         {% block header_text %}
@@ -47,11 +45,4 @@
     </div>
 {% endblock body %}
 {% block tail %}
-    <script {{ admin_csp_nonce_attribute }} src="{{ admin_static.url(filename='admin/js/details_filter.js', v='1.0.0') }}"></script>
-    <script {{ admin_csp_nonce_attribute }}>
-        $(function() {
-            // Apply flask-admin form styles after the modal is loaded
-            window.faForm.applyGlobalStyles(document);
-        });
-    </script>
 {% endblock tail %}

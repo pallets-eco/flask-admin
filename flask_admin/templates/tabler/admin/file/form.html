@@ -3,7 +3,9 @@
 {% block body %}
     <div class="card">
         <div class="card-header">
-            <h3 class="card-title">{{ admin_view.name }} - {{ header_text }}</h3>
+            {% block header %}
+                <h3 class="card-title">{{ admin_view.name }} - {{ header_text }}</h3>
+            {% endblock header %}
         </div>
         {% block fa_form %}
             {% call lib.form_tag(action=request.url) %}

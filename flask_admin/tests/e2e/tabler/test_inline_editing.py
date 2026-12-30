@@ -1,12 +1,14 @@
 """End-to-end tests for ``column_editable_list`` with the Tabler theme (htmx)."""
 
 import datetime
+import re
 import typing as t
 
 import pytest
 from playwright.sync_api import expect
 from playwright.sync_api import Locator
 from playwright.sync_api import Page
+from playwright.sync_api import Route
 
 from flask_admin.tests.e2e.helpers import first_author
 from flask_admin.tests.e2e.helpers import LiveServer
@@ -151,3 +153,48 @@ def test_only_one_editor_is_open(page: Page, row: Locator) -> None:
     _cell(row, "nickname").click()
     expect(page.locator("#editable-popover input[name=nickname]")).to_be_visible()
     expect(page.locator(".editable-popover")).to_have_count(1)
+
+
+@pytest.mark.parametrize(
+    ("respond", "message"),
+    [
+        (
+            lambda route: route.fulfill(status=500),
+            "Something went wrong. Please try again.",
+        ),
+        (lambda route: route.abort(), "Network error. Please try again."),
+    ],
+    ids=["server", "network"],
+)
+def test_editor_that_fails_to_open_is_reported(
+    page: Page, row: Locator, respond: t.Callable[[Route], None], message: str
+) -> None:
+    page.route("**/ajax/edit/**", respond)
+    _cell(row, "name").click()
+    expect(page.locator("#editable-popover [role=alert]")).to_have_text(message)
+
+
+def test_closing_a_loading_editor_keeps_it_closed(page: Page, row: Locator) -> None:
+    pending: list[Route] = []
+    page.route("**/ajax/edit/**", pending.append)
+    _cell(row, "name").click()
+    expect(_cell(row, "name")).to_have_class(re.compile("htmx-request"))
+    page.keyboard.press("Escape")
+    expect(_cell(row, "name")).not_to_have_class(re.compile("htmx-request"))
+    expect(page.locator(".editable-popover")).to_have_count(0)
+
+
+def test_expired_session_is_not_shown_in_the_editor(
+    page: Page, live_server: LiveServer, row: Locator
+) -> None:
+    page.evaluate("window.notReloaded = true")
+    page.route(
+        "**/ajax/edit/**",
+        lambda route: route.fulfill(
+            status=302, headers={"Location": f"{live_server.url}/admin/"}
+        ),
+    )
+    with page.expect_navigation():
+        _cell(row, "name").click()
+    assert page.evaluate("window.notReloaded") is None
+    assert url_path(page) == "/admin/author/"
