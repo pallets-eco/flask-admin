@@ -1,6 +1,6 @@
 [project]
 name = "Flask-Admin"
-version = "2.2.1"
+version = "2.2.2"
 description = "Simple and extensible admin interface framework for Flask"
 readme = "README.md"
 license = { file = "LICENSE.txt" }
@@ -19,6 +19,7 @@ classifiers = [
     'Programming Language :: Python :: 3.13',
     'Programming Language :: Python :: 3.14',
     'Programming Language :: Python :: 3.15',
+    "Typing :: Typed",
 ]
 requires-python = ">=3.11"
 dependencies = [
