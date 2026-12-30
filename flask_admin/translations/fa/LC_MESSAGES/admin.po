@@ -620,6 +620,22 @@ msgstr "انتخاب رکورد"
 msgid "Please select at least one record."
 msgstr "حداقل یک پوشه انتخاب کنید"
 
+#: ../flask_admin/model/widgets.py:248
+msgid "Empty"
+msgstr "خالی"
+
+#: ../flask_admin/model/widgets.py:255
+msgid "Click to edit"
+msgstr "برای ویرایش کلیک کنید"
+
+#: ../flask_admin/templates/tabler/admin/model/list.html:212
+msgid "Something went wrong. Please try again."
+msgstr "مشکلی پیش آمد. لطفاً دوباره تلاش کنید."
+
+#: ../flask_admin/templates/tabler/admin/model/list.html:213
+msgid "Network error. Please try again."
+msgstr "خطای شبکه. لطفاً دوباره تلاش کنید."
+
 #: ../flask_admin/tests/test_compat.py:123
 msgid "Alpha"
 msgstr ""

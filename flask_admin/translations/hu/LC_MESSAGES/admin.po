@@ -620,6 +620,22 @@ msgstr "Rekord kijelölése"
 msgid "Please select at least one record."
 msgstr "Jelöljön ki legalább egy bejegyzést."
 
+#: ../flask_admin/model/widgets.py:248
+msgid "Empty"
+msgstr "Üres"
+
+#: ../flask_admin/model/widgets.py:255
+msgid "Click to edit"
+msgstr "Kattintson a szerkesztéshez"
+
+#: ../flask_admin/templates/tabler/admin/model/list.html:212
+msgid "Something went wrong. Please try again."
+msgstr "Hiba történt. Kérjük, próbálja újra."
+
+#: ../flask_admin/templates/tabler/admin/model/list.html:213
+msgid "Network error. Please try again."
+msgstr "Hálózati hiba. Kérjük, próbálja újra."
+
 #: ../flask_admin/tests/test_compat.py:123
 msgid "Alpha"
 msgstr ""

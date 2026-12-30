@@ -13,6 +13,12 @@ cd flask-admin/examples/simple_tabler
 
 > This example uses [`uv`](https://docs.astral.sh/uv/) to manage its dependencies and developer environment.
 
+The Tabler theme's assets are not part of the repository yet. Install them once from the repository root (requires NPM):
+
+```shell
+make setup-assets
+```
+
 Run the example using `uv`, which will manage the environment and dependencies automatically:
 
 ```shell

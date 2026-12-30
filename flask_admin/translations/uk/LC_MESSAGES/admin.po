@@ -623,6 +623,22 @@ msgstr "Виберіть запис"
 msgid "Please select at least one record."
 msgstr "Будь ласка, оберіть хоча б один запис."
 
+#: ../flask_admin/model/widgets.py:248
+msgid "Empty"
+msgstr "Порожньо"
+
+#: ../flask_admin/model/widgets.py:255
+msgid "Click to edit"
+msgstr "Натисніть, щоб редагувати"
+
+#: ../flask_admin/templates/tabler/admin/model/list.html:212
+msgid "Something went wrong. Please try again."
+msgstr "Щось пішло не так. Спробуйте ще раз."
+
+#: ../flask_admin/templates/tabler/admin/model/list.html:213
+msgid "Network error. Please try again."
+msgstr "Помилка мережі. Спробуйте ще раз."
+
 #: ../flask_admin/tests/test_compat.py:123
 msgid "Alpha"
 msgstr ""

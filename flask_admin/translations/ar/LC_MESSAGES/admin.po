@@ -629,6 +629,22 @@ msgstr "حدد السجل"
 msgid "Please select at least one record."
 msgstr "الرجاء تحديد سجل واحد على الأقل."
 
+#: ../flask_admin/model/widgets.py:248
+msgid "Empty"
+msgstr "فارغ"
+
+#: ../flask_admin/model/widgets.py:255
+msgid "Click to edit"
+msgstr "انقر للتعديل"
+
+#: ../flask_admin/templates/tabler/admin/model/list.html:212
+msgid "Something went wrong. Please try again."
+msgstr "حدث خطأ ما. يرجى المحاولة مرة أخرى."
+
+#: ../flask_admin/templates/tabler/admin/model/list.html:213
+msgid "Network error. Please try again."
+msgstr "خطأ في الشبكة. يرجى المحاولة مرة أخرى."
+
 #: ../flask_admin/tests/test_compat.py:123
 msgid "Alpha"
 msgstr ""

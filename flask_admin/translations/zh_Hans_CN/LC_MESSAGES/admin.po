@@ -618,6 +618,22 @@ msgstr "选择记录"
 msgid "Please select at least one record."
 msgstr "请至少选择一条记录"
 
+#: ../flask_admin/model/widgets.py:248
+msgid "Empty"
+msgstr "空"
+
+#: ../flask_admin/model/widgets.py:255
+msgid "Click to edit"
+msgstr "点击编辑"
+
+#: ../flask_admin/templates/tabler/admin/model/list.html:212
+msgid "Something went wrong. Please try again."
+msgstr "出了点问题，请重试。"
+
+#: ../flask_admin/templates/tabler/admin/model/list.html:213
+msgid "Network error. Please try again."
+msgstr "网络错误，请重试。"
+
 #: ../flask_admin/tests/test_compat.py:123
 msgid "Alpha"
 msgstr ""

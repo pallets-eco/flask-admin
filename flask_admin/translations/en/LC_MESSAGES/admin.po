@@ -620,6 +620,22 @@ msgstr "Select record"
 msgid "Please select at least one record."
 msgstr "Please select at least one record."
 
+#: ../flask_admin/model/widgets.py:248
+msgid "Empty"
+msgstr "Empty"
+
+#: ../flask_admin/model/widgets.py:255
+msgid "Click to edit"
+msgstr "Click to edit"
+
+#: ../flask_admin/templates/tabler/admin/model/list.html:212
+msgid "Something went wrong. Please try again."
+msgstr "Something went wrong. Please try again."
+
+#: ../flask_admin/templates/tabler/admin/model/list.html:213
+msgid "Network error. Please try again."
+msgstr "Network error. Please try again."
+
 #: ../flask_admin/tests/test_compat.py:123
 msgid "Alpha"
 msgstr ""

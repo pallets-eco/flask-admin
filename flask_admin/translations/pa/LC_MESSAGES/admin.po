@@ -622,6 +622,22 @@ msgstr "ਰਿਕੌਰਡ ਚੁਣੋ"
 msgid "Please select at least one record."
 msgstr "ਕਿਰਪਾ ਕਰਕੇ ਘੱਟੋ ਘੱਟ ਇੱਕ ਰਿਕੌਰਡ ਜਰੂਰ ਚੁਣੋ |"
 
+#: ../flask_admin/model/widgets.py:248
+msgid "Empty"
+msgstr "ਖਾਲੀ"
+
+#: ../flask_admin/model/widgets.py:255
+msgid "Click to edit"
+msgstr "ਸੋਧਣ ਲਈ ਕਲਿੱਕ ਕਰੋ"
+
+#: ../flask_admin/templates/tabler/admin/model/list.html:212
+msgid "Something went wrong. Please try again."
+msgstr "ਕੁਝ ਗਲਤ ਹੋ ਗਿਆ। ਕਿਰਪਾ ਕਰਕੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।"
+
+#: ../flask_admin/templates/tabler/admin/model/list.html:213
+msgid "Network error. Please try again."
+msgstr "ਨੈੱਟਵਰਕ ਗਲਤੀ। ਕਿਰਪਾ ਕਰਕੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।"
+
 #: ../flask_admin/tests/test_compat.py:123
 msgid "Alpha"
 msgstr ""

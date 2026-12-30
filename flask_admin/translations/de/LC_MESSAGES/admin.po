@@ -620,6 +620,22 @@ msgstr "Datensatz auswählen"
 msgid "Please select at least one record."
 msgstr "Bitte wählen Sie mindestens einen Eintrag aus."
 
+#: ../flask_admin/model/widgets.py:248
+msgid "Empty"
+msgstr "Leer"
+
+#: ../flask_admin/model/widgets.py:255
+msgid "Click to edit"
+msgstr "Zum Bearbeiten klicken"
+
+#: ../flask_admin/templates/tabler/admin/model/list.html:212
+msgid "Something went wrong. Please try again."
+msgstr "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut."
+
+#: ../flask_admin/templates/tabler/admin/model/list.html:213
+msgid "Network error. Please try again."
+msgstr "Netzwerkfehler. Bitte versuchen Sie es erneut."
+
 #: ../flask_admin/tests/test_compat.py:123
 msgid "Alpha"
 msgstr ""

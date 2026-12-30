@@ -11,6 +11,8 @@ from werkzeug.datastructures import MultiDict
 from flask_admin.babel import lazy_gettext
 from flask_admin.form import BaseForm
 from flask_admin.form import Select2Field
+from flask_admin.model.form import create_editable_list_form
+from flask_admin.model.widgets import HTMXEditableWidget
 from flask_admin.model.widgets import XEditableWidget
 
 _WTFORMS_VERSION = tuple(int(part) for part in wtforms.__version__.split(".")[:2])
@@ -170,4 +172,49 @@ def test_xeditable_widget_renders_select2_choices(
         assert color_source == [
             {"value": "red", "text": "RED"},
             {"value": "blue", "text": "BLUE"},
+        ]
+
+
+def test_inline_editor_renders_select2_choices(
+    app: Flask, babel: object | None
+) -> None:
+    class EditableForm(BaseForm):
+        status = Select2Field(
+            choices=[("draft", "Draft"), ("published", "Published")],
+            allow_blank=True,
+        )
+        color = Select2Field(choices=list(_Color))
+
+    list_form_class = create_editable_list_form(
+        BaseForm, EditableForm, HTMXEditableWidget()
+    )
+
+    def rendered_options(html: str) -> list[tuple[str, str]]:
+        soup = BeautifulSoup(html, "html.parser")
+        return [
+            (str(o["value"]), o.get_text(strip=True)) for o in soup.find_all("option")
+        ]
+
+    with app.test_request_context():
+        form = list_form_class()
+
+        # The list view only shows the display value
+        cell = BeautifulSoup(
+            str(form["status"](pk=1, display_value="Draft")), "html.parser"
+        ).find("button", class_="editable-cell")
+        assert cell is not None
+        assert cell.get_text() == "Draft"
+
+        # The inline editor restores the original widget, which has the choices
+        for name in ("status", "color"):
+            form[name].widget = list_form_class._original_widgets[name]  # type: ignore[attr-defined]
+
+        assert rendered_options(str(form["status"]())) == [
+            ("__None", ""),
+            ("draft", "Draft"),
+            ("published", "Published"),
+        ]
+        assert rendered_options(str(form["color"]())) == [
+            ("red", "RED"),
+            ("blue", "BLUE"),
         ]

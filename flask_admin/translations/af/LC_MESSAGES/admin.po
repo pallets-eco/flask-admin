@@ -620,6 +620,22 @@ msgstr "Kies rekord"
 msgid "Please select at least one record."
 msgstr "Kies ten minste een rekord."
 
+#: ../flask_admin/model/widgets.py:248
+msgid "Empty"
+msgstr "Leeg"
+
+#: ../flask_admin/model/widgets.py:255
+msgid "Click to edit"
+msgstr "Klik om te wysig"
+
+#: ../flask_admin/templates/tabler/admin/model/list.html:212
+msgid "Something went wrong. Please try again."
+msgstr "Iets het verkeerd geloop. Probeer asseblief weer."
+
+#: ../flask_admin/templates/tabler/admin/model/list.html:213
+msgid "Network error. Please try again."
+msgstr "Netwerkfout. Probeer asseblief weer."
+
 #: ../flask_admin/tests/test_compat.py:123
 msgid "Alpha"
 msgstr ""

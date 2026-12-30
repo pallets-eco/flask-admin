@@ -625,6 +625,22 @@ msgstr "בחר רשומה"
 msgid "Please select at least one record."
 msgstr "נא בחר רשומה אחת לפחות."
 
+#: ../flask_admin/model/widgets.py:248
+msgid "Empty"
+msgstr "ריק"
+
+#: ../flask_admin/model/widgets.py:255
+msgid "Click to edit"
+msgstr "לחץ לעריכה"
+
+#: ../flask_admin/templates/tabler/admin/model/list.html:212
+msgid "Something went wrong. Please try again."
+msgstr "משהו השתבש. נסה שוב."
+
+#: ../flask_admin/templates/tabler/admin/model/list.html:213
+msgid "Network error. Please try again."
+msgstr "שגיאת רשת. נסה שוב."
+
 #: ../flask_admin/tests/test_compat.py:123
 msgid "Alpha"
 msgstr ""
