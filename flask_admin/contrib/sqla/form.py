@@ -621,7 +621,8 @@ class AdminModelConverter(ModelConverterBase):
             field_args["validators"].append(validators.NumberRange(min=0))
         return fields.IntegerField(**field_args)
 
-    @converts("Numeric")  # includes DECIMAL, Float/FLOAT, REAL, and DOUBLE
+    # Float is not a subclass of Numeric on SQLAlchemy >= 2.1
+    @converts("Numeric", "Float")  # includes DECIMAL, FLOAT, REAL, and DOUBLE
     def handle_decimal_types(
         self, column: t.Any, field_args: T_FIELD_ARGS_PLACES, **extra: t.Any
     ) -> fields.DecimalField:
