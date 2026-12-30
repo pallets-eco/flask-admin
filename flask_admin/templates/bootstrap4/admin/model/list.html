@@ -132,16 +132,20 @@
                 {% endblock %}
 
                 {% for c, name in list_columns %}
-                    {% if admin_view.is_editable(c) %}
-                    <td class="col-{{c}}" id="{{ get_editable_cell_id(get_pk_value(row), c) }}">
-                        {% set form = list_forms[get_pk_value(row)] %}
-                        {{ form[c](pk=get_pk_value(row), display_value=get_value(row, c)) }}
-                    </td>
-                    {% else %}
                     <td class="col-{{c}}">
+                    {% if admin_view.is_editable(c) %}
+                        {% set form = list_forms[get_pk_value(row)] %}
+                        {% if form.csrf_token is defined and form.csrf_token %}
+                        {{ form[c](pk=get_pk_value(row), display_value=get_value(row, c), csrf=form.csrf_token._value()) }}
+                        {% elif csrf_token is defined and csrf_token %}
+                        {{ form[c](pk=get_pk_value(row), display_value=get_value(row, c), csrf=csrf_token()) }}
+                        {% else %}
+                        {{ form[c](pk=get_pk_value(row), display_value=get_value(row, c)) }}
+                        {% endif %}
+                    {% else %}
                     {{ get_value(row, c) }}
-                    </td>
                     {% endif %}
+                    </td>
                 {% endfor %}
             {% endblock %}
         </tr>
@@ -182,11 +186,6 @@
     {% if filter_groups %}
       <div id="filter-groups-data" class="d-none">{{ filter_groups|tojson|safe }}</div>
       <div id="active-filters-data" class="d-none">{{ active_filters|tojson|safe }}</div>
-    {% endif %}
-    {% if editable_columns %}
-      <div id="editable-popover"
-           data-server-error="{{ _gettext('Something went wrong. Please try again.') }}"
-           data-network-error="{{ _gettext('Network error. Please try again.') }}"></div>
     {% endif %}
     {{ lib.form_js() }}
     <script {{ admin_csp_nonce_attribute }} src="{{ admin_static.url(filename='admin/js/bs4_modal.js', v='1.0.0') }}"></script>

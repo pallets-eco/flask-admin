@@ -1430,7 +1430,7 @@ class BaseModelView(BaseView, ActionsMixin):
         `self.column_editable_list`.
 
         :param widget:
-            WTForms widget instance. Defaults to `HTMXEditableWidget()`.
+            WTForms widget instance. Defaults to `EditableWidget()`.
         :param validators:
             `form_args` dict with only validators
             {'name': {'validators': [DataRequired()]}}
@@ -1461,21 +1461,27 @@ class BaseModelView(BaseView, ActionsMixin):
 
         Allows overriding the editable list view field/widget. For example::
 
-            from flask_admin.model.widgets import HTMXEditableWidget
+            from flask_admin.model.widgets import XEditableWidget
 
-            class CustomWidget(HTMXEditableWidget):
-                def __call__(self, field, **kwargs):
-                    # Custom rendering logic
-                    return super().__call__(field, **kwargs)
+            class CustomWidget(XEditableWidget):
+                def get_kwargs(self, subfield, kwargs):
+                    if subfield.type == 'TextAreaField':
+                        kwargs['data-type'] = 'textarea'
+                        kwargs['data-rows'] = '20'
+                    # elif: kwargs for other fields
+
+                    return kwargs
 
             class MyModelView(BaseModelView):
                 def get_list_form(self):
                     return self.scaffold_list_form(widget=CustomWidget())
+
+        Themes with ``inline_editing="htmx"`` need a subclass of
+        ``HTMXEditableWidget`` instead.
         """
         validators: dict[str, T_FIELD_ARGS_VALIDATORS_FILES] | None = None
         if self.form_args:
-            # get only validators, other form_args may conflict
-            # with the editable list form
+            # get only validators, other form_args can break FieldList wrapper
             validators = dict(
                 (key, {"validators": value["validators"]})
                 for key, value in iteritems(self.form_args)
@@ -2742,12 +2748,16 @@ class BaseModelView(BaseView, ActionsMixin):
     def ajax_edit(self) -> str | tuple[str, int]:
         """
         Inline edit form of a single value in list view, as HTML fragments for
-        HTMX. The value is identified by the ``pk`` and ``field`` query arguments.
+        themes with ``inline_editing="htmx"``. The value is identified by the ``pk`` and ``field`` query arguments.
 
         ``GET`` returns the form. ``POST`` saves it and returns the updated cell as
         an out-of-band swap, or the form with its errors and status code 422.
         """
-        if not self.can_edit or not self.column_editable_list:
+        if (
+            self.admin.theme.inline_editing != "htmx"  # type: ignore[union-attr]
+            or not self.can_edit
+            or not self.column_editable_list
+        ):
             abort(404)
 
         pk = request.args.get("pk")
@@ -2800,8 +2810,7 @@ class BaseModelView(BaseView, ActionsMixin):
     def ajax_update(self) -> None | tuple[str, int] | str:
         """
         Edits a single column of a record in list view. Usually used with
-        `column_editable_list` by custom JavaScript. The list view itself uses
-        `ajax_edit`.
+        `column_editable_list` that integrates with the x-editable library.
 
         .. code-block:: javascript
 
@@ -2854,7 +2863,7 @@ class BaseModelView(BaseView, ActionsMixin):
         else:
             for field in form:
                 for error in field.errors:
-                    # return validation error as plain text
+                    # return validation error to x-editable
                     if isinstance(error, list):
                         return gettext(
                             "Failed to update record. %(error)s", error=", ".join(error)

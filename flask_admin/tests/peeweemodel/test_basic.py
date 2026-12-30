@@ -229,8 +229,7 @@ def test_column_editable_list(
     # Test in-line edit field rendering
     rv = client.get("/admin/model1/")
     data = rv.data.decode("utf-8")
-    assert "hx-get=" in data
-    assert 'class="editable-cell"' in data
+    assert 'data-role="x-editable"' in data
 
     # Form - Test basic in-line edit functionality
     rv = client.post(
@@ -293,17 +292,6 @@ def test_column_editable_list(
     )
     data = rv.data.decode("utf-8")
     assert "Record was successfully saved." == data
-
-    # The inline editor returns the updated cell
-    rv = client.post(
-        "/admin/model1/ajax/edit/?pk=1&field=test1", data={"test1": "inline-edit"}
-    )
-    assert rv.status_code == 200
-    assert "inline-edit" in rv.data.decode("utf-8")
-    rv = client.post(
-        "/admin/model1/ajax/edit/?pk=1&field=test1", data={"test1": "x" * 21}
-    )
-    assert rv.status_code == 422
 
     # confirm the value has changed
     rv = client.get("/admin/model2/")

@@ -105,7 +105,7 @@ app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///db.sqlite"
 db.init_app(app)
 
 admin = Admin(
-    app, name="Click any editable column value to edit inline", theme=Bootstrap4Theme()
+    app, name="Click any editable column value to edit inline", theme=Bootstrap4Theme(inline_editing="htmx")
 )
 admin.add_view(DishView(Dish, db, name="Dishes"))
 admin.add_view(CuisineView(Cuisine, db, name="Cuisines"))

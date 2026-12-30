@@ -252,17 +252,7 @@
   <link href="{{ admin_static.url(filename='vendor/leaflet/leaflet.draw.css', v='0.4.6') }}" rel="stylesheet">
   {% endif %}
   {% if editable_columns is defined and editable_columns %}
-  <link href="{{ admin_static.url(filename='admin/css/bootstrap4/editable.css', v='1.0.0') }}" rel="stylesheet" {{ admin_csp_nonce_attribute }}>
-  {# includeIndicatorStyles would inject a <style> element, which a strict CSP blocks #}
-  <meta name="htmx-config" content="{{ {
-    'includeIndicatorStyles': false,
-    'responseHandling': [
-      {'code': '204', 'swap': false},
-      {'code': '[23]..', 'swap': true},
-      {'code': '422', 'swap': true},
-      {'code': '[45]..', 'swap': false, 'error': true},
-    ],
-  }|tojson|forceescape }}">
+  <link href="{{ admin_static.url(filename='vendor/x-editable/css/bootstrap4-editable.css', v='1.5.1.1') }}" rel="stylesheet">
   {% endif %}
 {% endmacro %}
 
@@ -290,12 +280,9 @@
   {% endif %}
   <script {{ admin_csp_nonce_attribute }} src="{{ admin_static.url(filename='vendor/bootstrap-daterangepicker/daterangepicker.js', v='1.3.22') }}"></script>
   {% if editable_columns is defined and editable_columns %}
-  <script {{ admin_csp_nonce_attribute }} src="{{ admin_static.url(filename='vendor/htmx/htmx.min.js', v='2.0.8') }}"></script>
+  <script {{ admin_csp_nonce_attribute }} src="{{ admin_static.url(filename='vendor/x-editable/js/bootstrap4-editable.min.js', v='1.5.1.1') }}"></script>
   {% endif %}
-  <script {{ admin_csp_nonce_attribute }} src="{{ admin_static.url(filename='admin/js/form.js', v='1.0.2') }}"></script>
-  {% if editable_columns is defined and editable_columns %}
-  <script {{ admin_csp_nonce_attribute }} src="{{ admin_static.url(filename='admin/js/editable.js', v='1.0.0') }}"></script>
-  {% endif %}
+  <script {{ admin_csp_nonce_attribute }} src="{{ admin_static.url(filename='admin/js/form.js', v='1.0.1') }}"></script>
 {% endmacro %}
 
 {% macro extra() %}

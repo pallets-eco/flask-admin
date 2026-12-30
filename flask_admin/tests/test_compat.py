@@ -1,3 +1,4 @@
+import json
 from enum import Enum
 
 import pytest
@@ -10,7 +11,7 @@ from werkzeug.datastructures import MultiDict
 from flask_admin.babel import lazy_gettext
 from flask_admin.form import BaseForm
 from flask_admin.form import Select2Field
-from flask_admin.model.form import create_editable_list_form
+from flask_admin.model.widgets import XEditableWidget
 
 _WTFORMS_VERSION = tuple(int(part) for part in wtforms.__version__.split(".")[:2])
 
@@ -129,44 +130,44 @@ def test_select2_field_shorthand_dict_lazy_labels(
         assert "Alpha" in str(form.status())
 
 
-def test_inline_editor_renders_select2_choices(
+def test_xeditable_widget_renders_select2_choices(
     app: Flask, babel: object | None
 ) -> None:
+    widget = XEditableWidget()
+
     class EditableForm(BaseForm):
         status = Select2Field(
             choices=[("draft", "Draft"), ("published", "Published")],
             allow_blank=True,
+            widget=widget,
         )
-        color = Select2Field(choices=list(_Color))
-
-    list_form_class = create_editable_list_form(BaseForm, EditableForm)
-
-    def rendered_options(html: str) -> list[tuple[str, str]]:
-        soup = BeautifulSoup(html, "html.parser")
-        return [
-            (str(o["value"]), o.get_text(strip=True)) for o in soup.find_all("option")
-        ]
+        color = Select2Field(
+            choices=list(_Color),
+            widget=widget,
+        )
 
     with app.test_request_context():
-        form = list_form_class()
+        form = EditableForm()
 
-        # The list view only shows the display value
-        cell = BeautifulSoup(
-            str(form["status"](pk=1, display_value="Draft")), "html.parser"
-        ).find("button", class_="editable-cell")
-        assert cell is not None
-        assert cell.get_text() == "Draft"
-
-        # The inline editor restores the original widget, which has the choices
-        for name in ("status", "color"):
-            form[name].widget = list_form_class._original_widgets[name]  # type: ignore[attr-defined]
-
-        assert rendered_options(str(form["status"]())) == [
-            ("__None", ""),
-            ("draft", "Draft"),
-            ("published", "Published"),
+        status_soup = BeautifulSoup(
+            str(form.status(pk=1, display_value="Draft")), "html.parser"
+        )
+        status_link = status_soup.find("a")
+        assert status_link is not None
+        status_source = json.loads(str(status_link["data-source"]))
+        assert status_source == [
+            {"value": "__None", "text": ""},
+            {"value": "draft", "text": "Draft"},
+            {"value": "published", "text": "Published"},
         ]
-        assert rendered_options(str(form["color"]())) == [
-            ("red", "RED"),
-            ("blue", "BLUE"),
+
+        color_soup = BeautifulSoup(
+            str(form.color(pk=1, display_value="RED")), "html.parser"
+        )
+        color_link = color_soup.find("a")
+        assert color_link is not None
+        color_source = json.loads(str(color_link["data-source"]))
+        assert color_source == [
+            {"value": "red", "text": "RED"},
+            {"value": "blue", "text": "BLUE"},
         ]

@@ -355,7 +355,7 @@ class ModelView(BaseModelView):
         `self.column_editable_list`.
 
         :param widget:
-            WTForms widget instance. Defaults to `HTMXEditableWidget()`.
+            WTForms widget instance. Defaults to `EditableWidget()`.
         :param validators:
             `form_args` dict with only validators
             {'name': {'validators': [required()]}}
