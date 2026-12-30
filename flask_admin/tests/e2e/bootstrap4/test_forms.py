@@ -105,13 +105,13 @@ def test_ajax_select2_edit_prefills_current_author(
 
 # -- date and datetime pickers ------------------------------------------------
 
-# A February date, the month a picked day is most likely to fall outside of.
+# The picker tests run in February, the shortest month.
 PICKER_NOW = datetime.datetime(2027, 2, 10, 12, 0)
 
 
 def test_datepicker_pick_a_day_saves_date(page: Page, live_server: LiveServer) -> None:
     # The picker opens on the browser's current month, so pin the clock to keep
-    # the test independent of the day it runs on (February is the short month).
+    # the test independent of the day it runs on.
     page.clock.set_fixed_time(PICKER_NOW)
     page.goto(f"{live_server.url}/admin/book/new/")
     page.locator("#title").fill("Picked Date")
