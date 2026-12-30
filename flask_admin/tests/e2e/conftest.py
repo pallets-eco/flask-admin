@@ -55,14 +55,16 @@ def _start_server(
     server = make_server("127.0.0.1", 0, app)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
-    yield LiveServer(
-        app=app,
-        url=f"http://127.0.0.1:{server.server_address[1]}",
-        files_dir=workdir / "files",
-    )
-    server.shutdown()
-    thread.join(timeout=10)
-    server.server_close()
+    try:
+        yield LiveServer(
+            app=app,
+            url=f"http://127.0.0.1:{server.server_address[1]}",
+            files_dir=workdir / "files",
+        )
+    finally:
+        server.shutdown()
+        thread.join(timeout=10)
+        server.server_close()
 
 
 def _seed_database(server: LiveServer) -> None:
@@ -87,7 +89,7 @@ def _seed_database(server: LiveServer) -> None:
 
 
 @pytest.fixture(scope="session")
-def live_server(
+def session_live_server(
     tmp_path_factory: pytest.TempPathFactory,
 ) -> t.Generator[LiveServer, None, None]:
     yield from _start_server(tmp_path_factory, "e2e", csrf=False)
@@ -107,11 +109,16 @@ def csrf_server(csrf_live_server: LiveServer) -> LiveServer:
     return csrf_live_server
 
 
-@pytest.fixture(autouse=True)
-def seeded_database(live_server: LiveServer) -> t.Generator[LiveServer, None, None]:
-    _seed_database(live_server)
+@pytest.fixture()
+def live_server(session_live_server: LiveServer) -> LiveServer:
+    """The server with a freshly seeded database and files directory.
 
-    files_dir = live_server.files_dir
+    The server itself lives for the whole session; tests change its rows and
+    files, so both are reset before each test that uses it.
+    """
+    _seed_database(session_live_server)
+
+    files_dir = session_live_server.files_dir
     for child in files_dir.iterdir():
         if child.is_dir():
             shutil.rmtree(child)
@@ -120,7 +127,7 @@ def seeded_database(live_server: LiveServer) -> t.Generator[LiveServer, None, No
     (files_dir / "hello.txt").write_text("hello e2e")
     (files_dir / "data.csv").write_text("a,b\n1,2\n")
 
-    yield live_server
+    return session_live_server
 
 
 @pytest.fixture(scope="session")
