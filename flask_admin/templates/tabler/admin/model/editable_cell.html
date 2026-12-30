@@ -1,1 +1,1 @@
-<div hx-swap-oob="innerHTML:[id='{{ cell_id }}']">{{ cell }}</div>
+<div hx-swap-oob="innerHTML:[id='{{ cell_id }}']">{{ field(pk=pk, display_value=get_value(record, field.name)) }}</div>

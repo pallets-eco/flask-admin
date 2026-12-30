@@ -1473,8 +1473,10 @@ class BaseModelView(BaseView, ActionsMixin):
                     return kwargs
 
             class MyModelView(BaseModelView):
-                def get_list_form(self):
-                    return self.scaffold_list_form(widget=CustomWidget())
+                def scaffold_list_form(self, widget=None, validators=None):
+                    return super().scaffold_list_form(
+                        widget=CustomWidget(), validators=validators
+                    )
 
         Themes with ``inline_editing="htmx"`` need a subclass of
         ``HTMXEditableWidget`` instead.
@@ -2140,18 +2142,12 @@ class BaseModelView(BaseView, ActionsMixin):
         return value
 
     @pass_context
-    def get_list_value(
-        self, context: Context | None, model: T_ORM_MODEL, name: str
-    ) -> t.Any:
+    def get_list_value(self, context: Context, model: T_ORM_MODEL, name: str) -> t.Any:
         """
         Returns the value to be displayed in the list view
 
         :param context:
-            :py:class:`jinja2.runtime.Context`. May be ``None`` when called
-            outside template rendering (e.g. by ``ajax_edit`` to recompute a
-            single cell's display value after an inline edit). A custom
-            ``column_formatter`` that relies on the Jinja context must guard
-            against ``context`` being ``None``.
+            :py:class:`jinja2.runtime.Context`
         :param model:
             Model instance
         :param name:
@@ -2732,7 +2728,7 @@ class BaseModelView(BaseView, ActionsMixin):
         form: Form,
         field_name: str,
         pk: str,
-        errors: t.Sequence[t.Any] = (),
+        errors: t.Sequence[str | tuple[str, str]] = (),
     ) -> str:
         return self.render(
             "admin/model/editable_cell_edit.html",
@@ -2744,8 +2740,23 @@ class BaseModelView(BaseView, ActionsMixin):
             errors=errors,
         )
 
+    @pass_context
+    def _get_edited_value(
+        self, context: Context, model: T_ORM_MODEL, name: str
+    ) -> t.Any:
+        """
+        Value of a single cell, formatted like in the list view.
+
+        Formatters such as ``macro()`` look names up in the list template. Running
+        that template up to its first output is enough to define them.
+        """
+        template = context.environment.get_template(self.list_template)
+        list_context = template.new_context(context.get_all())
+        next(iter(template.root_render_func(list_context)), None)
+        return self.get_list_value(list_context, model, name)
+
     @expose("/ajax/edit/", methods=("GET", "POST"))
-    def ajax_edit(self) -> str | tuple[str, int]:
+    def ajax_edit(self) -> str | tuple[str, int] | tuple[str, int, dict[str, str]]:
         """
         Inline edit form of a single value in list view, as HTML fragments for
         themes with ``inline_editing="htmx"``. The value is identified by the ``pk``
@@ -2755,7 +2766,8 @@ class BaseModelView(BaseView, ActionsMixin):
         an out-of-band swap, or the form with its errors and status code 422.
         """
         if (
-            self.admin.theme.inline_editing != "htmx"  # type: ignore[union-attr]
+            not self.admin
+            or self.admin.theme.inline_editing != "htmx"
             or not self.can_edit
             or not self.column_editable_list
         ):
@@ -2763,7 +2775,7 @@ class BaseModelView(BaseView, ActionsMixin):
 
         pk = request.args.get("pk")
         field_name = request.args.get("field")
-        if not pk or not field_name or field_name not in self.column_editable_list:
+        if not pk or not field_name or not self.is_editable(field_name):
             abort(404)
 
         record = self.get_one(pk)
@@ -2784,27 +2796,37 @@ class BaseModelView(BaseView, ActionsMixin):
 
         # Only validate and save the edited field
         for other in list(form):
-            if other.name not in (field_name, "csrf_token"):
-                form.__delitem__(other.name)
+            if other.name not in (field_name, form.meta.csrf_field_name):
+                del form[other.name]
 
         if not self.validate_form(form):
-            # An invalid CSRF token leaves the edited field itself without errors
-            errors: t.Sequence[t.Any] = field.errors or [
-                error for other in form for error in other.errors
+            # An invalid CSRF token or a form-level error leaves the edited field
+            # itself without errors
+            errors: t.Sequence[str | tuple[str, str]] = field.errors or [
+                *(error for other in form for error in other.errors),
+                *getattr(form, "form_errors", ()),  # WTForms >= 3
             ]
             return self._render_editable_form(form, field_name, pk, errors), 422
 
+        old_pk = self.get_pk_value(record)
         if not self.update_model(form, record):
-            errors = get_flashed_messages() or [
+            errors = get_flashed_messages(category_filter=("error", "danger")) or [
                 gettext("Failed to update record. %(error)s", error="")
             ]
             return self._render_editable_form(form, field_name, pk, errors), 422
 
-        display_value = self.get_list_value(None, self.get_one(pk), field_name)
+        if self.get_pk_value(record) != old_pk:
+            # The rest of the row still points to the old primary key
+            return "", 200, {"HX-Refresh": "true"}
+
+        field.widget = display_widget
         return self.render(
             "admin/model/editable_cell.html",
             cell_id=get_editable_cell_id(pk, field_name),
-            cell=display_widget(field, pk=pk, display_value=display_value),
+            field=field,
+            pk=pk,
+            record=record,
+            get_value=self._get_edited_value,
         )
 
     @expose("/ajax/update/", methods=("POST",))

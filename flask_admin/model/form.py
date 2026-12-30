@@ -16,6 +16,7 @@ from flask_admin.form import Select2Field
 from .._types import T_MODEL_VIEW
 from .._types import T_ORM_MODEL
 from .._types import T_SQLALCHEMY_COLUMN
+from .._types import T_WIDGET
 from .widgets import EditableWidget
 
 
@@ -71,7 +72,7 @@ class BaseListForm(BaseForm):
 def create_editable_list_form(
     form_base_class: type[wtforms.Form],
     form_class: type[wtforms.Form],
-    widget: t.Callable[..., t.Any] | None = None,
+    widget: T_WIDGET | None = None,
 ) -> type[BaseListForm]:
     """
     Create a form class for the editable list view.
@@ -100,7 +101,7 @@ def create_editable_list_form(
         class-level.
         """
 
-        _original_widgets: dict[str, t.Any] = {}
+        _original_widgets: t.ClassVar[dict[str, T_WIDGET]] = {}
 
     # iterate FormMeta to get unbound fields, replace widget, copy to ListForm
     for name, obj in form_class.__dict__.items():

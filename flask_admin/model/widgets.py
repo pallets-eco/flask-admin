@@ -1,4 +1,5 @@
 import typing as t
+import warnings
 from urllib.parse import quote
 from urllib.parse import urlencode
 
@@ -84,6 +85,11 @@ class AjaxSelect2Widget:
         return Markup(f"<input {html_params(name=field.name, **kwargs)}>")
 
 
+def _theme_uses_htmx() -> bool:
+    view = get_current_view()
+    return bool(view and view.admin and view.admin.theme.inline_editing == "htmx")
+
+
 class XEditableWidget:
     """
     WTForms widget that provides in-line editing for the list view.
@@ -93,6 +99,13 @@ class XEditableWidget:
     """
 
     def __call__(self, field: Field, **kwargs: t.Any) -> str:
+        if _theme_uses_htmx():
+            warnings.warn(
+                f"{type(self).__name__} can't be edited in this theme, because it"
+                " doesn't load x-editable. Subclass HTMXEditableWidget instead.",
+                stacklevel=2,
+            )
+
         display_value = kwargs.pop("display_value", "")
         kwargs.setdefault("data-value", display_value)
 
@@ -211,7 +224,7 @@ class XEditableWidget:
         return kwargs
 
 
-def get_editable_cell_id(pk: t.Any, field_name: str) -> str:
+def get_editable_cell_id(pk: object, field_name: str) -> str:
     """
     Return the ``id`` of the table cell holding an inline editable value.
 
@@ -221,7 +234,7 @@ def get_editable_cell_id(pk: t.Any, field_name: str) -> str:
     return f"editable-cell-{quote(field_name, safe='')}-{quote(str(pk), safe='')}"
 
 
-def get_editable_url(pk: t.Any, field_name: str) -> str:
+def get_editable_url(pk: object, field_name: str) -> str:
     """
     Return the inline edit URL of a value, relative to the list view.
     """
@@ -261,11 +274,13 @@ class HTMXEditableWidget:
             "hx-swap": "innerHTML settle:0ms",
             # only the last clicked cell may open the popover
             "hx-sync": "#editable-popover:replace",
+            # a hung request would keep the editor from closing
+            "hx-request": '{"timeout": 30000}',
         }
         return Markup(f"<button {html_params(**params)}>{display_value}</button>")
 
 
-class EditableWidget(XEditableWidget):
+class EditableWidget:
     """
     Default widget of the editable list view. Renders what the theme's
     ``inline_editing`` setting asks for.
@@ -273,9 +288,9 @@ class EditableWidget(XEditableWidget):
 
     def __init__(self) -> None:
         self._htmx_widget = HTMXEditableWidget()
+        self._x_editable_widget = XEditableWidget()
 
     def __call__(self, field: Field, **kwargs: t.Any) -> str:
-        view = get_current_view()
-        if view and view.admin and view.admin.theme.inline_editing == "htmx":
+        if _theme_uses_htmx():
             return self._htmx_widget(field, **kwargs)
-        return super().__call__(field, **kwargs)
+        return self._x_editable_widget(field, **kwargs)

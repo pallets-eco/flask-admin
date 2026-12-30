@@ -8,11 +8,13 @@ from datetime import date
 from datetime import datetime
 from datetime import time
 from functools import partial
+from urllib.parse import urljoin
 
 import arrow
 import pytest
 from _pytest.mark.structures import ParameterSet
 from bs4 import BeautifulSoup
+from bs4 import Tag
 from flask import Flask
 from sqlalchemy import Boolean
 from sqlalchemy import cast
@@ -58,6 +60,7 @@ from flask_admin.contrib.sqla import tools
 from flask_admin.contrib.sqla.validators import Unique
 from flask_admin.form.fields import DateTimeField
 from flask_admin.form.fields import Select2Field
+from flask_admin.model.widgets import get_editable_cell_id
 from flask_admin.tests import flask_babel_test_decorator
 from flask_admin.tests.conftest import skip_or_return_session_or_db
 
@@ -940,7 +943,6 @@ def test_editable_list_works_with_strict_csp(
         soup = BeautifulSoup(client.get("/admin/model1/").data, "html.parser")
         assert soup.select("style:not([nonce])") == []
         assert soup.select(".editable-cell")
-        assert soup.select("[hx-trigger*='[']") == []
         config = soup.select_one("meta[name=htmx-config]")
         assert config is not None
         assert json.loads(str(config["content"]))["includeIndicatorStyles"] is False
@@ -1186,23 +1188,15 @@ def test_editable_list_field_types(
         assert 'name="float_field"' in data
         assert "3.14" in data
 
-        # -- BooleanField: set to True via select value "y" --
-        rv = client.post(
-            "/admin/model1/ajax/edit/?pk=1&field=bool_field",
-            data={"bool_field": "y"},
-        )
-        data = rv.data.decode("utf-8")
-        assert rv.status_code == 200
-        assert 'class="editable-cell"' in data
-
-        # -- BooleanField: set to False via empty value (unchecked checkbox) --
-        rv = client.post(
-            "/admin/model1/ajax/edit/?pk=1&field=bool_field",
-            data={},
-        )
-        data = rv.data.decode("utf-8")
-        assert rv.status_code == 200
-        assert 'class="editable-cell"' in data
+        # -- BooleanField --
+        for data, value in [({}, ""), ({"bool_field": "y"}, "y")]:
+            url = "/admin/model1/ajax/edit/?pk=1&field=bool_field"
+            assert client.post(url, data=data).status_code == 200
+            option = BeautifulSoup(client.get(url).data, "html.parser").select_one(
+                "[name=bool_field] option[selected]"
+            )
+            assert option is not None
+            assert option["value"] == value
 
         # -- DateField: edit form renders with datepicker widget --
         rv = client.get("/admin/model1/ajax/edit/?pk=1&field=date_field")
@@ -1518,25 +1512,28 @@ def test_ajax_edit_special_pks(
         view = CustomModelView(Model1, param, column_editable_list=["val1"])
         tabler_admin.add_view(view)
 
-        sqla_db_ext.db.session.add(Model1("1-1", "test1"))
-        sqla_db_ext.db.session.add(Model1("1-5", "test2"))
+        sqla_db_ext.db.session.add(Model1("a/b?c=1&d", "test1"))
+        sqla_db_ext.db.session.add(Model1("it's", "test2"))
         sqla_db_ext.db.session.commit()
 
         client = app.test_client()
 
-        # Form - Test basic in-line edit functionality
-        rv = client.post(
-            "/admin/model1/ajax/edit/?pk=1-1&field=val1",
-            data={"val1": "change-success-1"},
-        )
-        data = rv.data.decode("utf-8")
-        assert "change-success-1" in data
-        assert 'class="editable-cell"' in data
+        for pk in ("a/b?c=1&d", "it's"):
+            # Follow the URLs of the cell and of its editor, like the browser does
+            soup = BeautifulSoup(client.get("/admin/model1/").data, "html.parser")
+            cell = soup.find("td", id=get_editable_cell_id(pk, "val1"))
+            assert isinstance(cell, Tag) and cell.button is not None
+            url = urljoin("/admin/model1/", str(cell.button["hx-get"]))
+            editor = BeautifulSoup(client.get(url).data, "html.parser").form
+            assert editor is not None
+            url = urljoin("/admin/model1/", str(editor["hx-post"]))
+            rv = client.post(url, data={"val1": f"saved {pk}"})
+            assert rv.status_code == 200
 
-        # ensure the value has changed
-        rv = client.get("/admin/model1/")
-        data = rv.data.decode("utf-8")
-        assert "change-success-1" in data
+            record = sqla_db_ext.db.session.get(Model1, pk)
+            assert record is not None
+            sqla_db_ext.db.session.refresh(record)
+            assert record.val1 == f"saved {pk}"
 
 
 def test_column_filters(

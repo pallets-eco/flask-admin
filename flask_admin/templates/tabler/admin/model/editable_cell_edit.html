@@ -8,9 +8,10 @@
         hx-target="#editable-popover"
         hx-swap="innerHTML settle:0ms"
         hx-disabled-elt="find button[type=submit]"
+        hx-request='{"timeout": 30000}'
         class="editable-form d-flex align-items-start">
-    {% if form.csrf_token is defined and form.csrf_token %}
-    {{ form.csrf_token }}
+    {% if form.meta.csrf and form.meta.csrf_field_name in form %}
+    {{ form[form.meta.csrf_field_name] }}
     {% elif csrf_token is defined and csrf_token %}
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     {% endif %}
