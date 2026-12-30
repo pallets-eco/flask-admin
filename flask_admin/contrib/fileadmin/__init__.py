@@ -1292,9 +1292,17 @@ class BaseFileAdmin(BaseView, ActionsMixin):
             try:
                 dir_base = op.dirname(full_path)
                 filename = secure_filename(form.name.data)  # type: ignore[attr-defined]
-                self.storage.rename_path(  # type: ignore[union-attr]
-                    full_path, self._separator.join([dir_base, filename])
-                )
+                dst_path = self._separator.join([dir_base, filename])
+                if dst_path != full_path and self.storage.path_exists(dst_path):  # type: ignore[union-attr]
+                    flash(
+                        gettext(
+                            'File "%(name)s" already exists.',
+                            name=filename,
+                        ),
+                        "error",
+                    )
+                    return redirect(return_url)
+                self.storage.rename_path(full_path, dst_path)  # type: ignore[union-attr]
                 self.on_rename(full_path, dir_base, filename)
                 flash(
                     gettext(
