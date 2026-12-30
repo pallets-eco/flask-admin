@@ -1,6 +1,7 @@
 import typing as t
 import warnings
 from urllib.parse import quote
+from urllib.parse import urlencode
 
 from flask import json
 from markupsafe import escape
@@ -79,12 +80,29 @@ class AjaxSelect2Widget:
         return Markup(f"<input {html_params(name=field.name, **kwargs)}>")
 
 
+def get_editable_cell_id(pk: t.Any, field_name: str) -> str:
+    """
+    Return the ``id`` of the table cell holding an inline editable value.
+
+    Both parts are percent-encoded, so any primary key is safe to use inside an
+    attribute selector.
+    """
+    return f"editable-cell-{quote(field_name, safe='')}-{quote(str(pk), safe='')}"
+
+
+def get_editable_url(pk: t.Any, field_name: str) -> str:
+    """
+    Return the inline edit URL of a value, relative to the list view.
+    """
+    return f"./ajax/edit/?{urlencode({'pk': str(pk), 'field': field_name})}"
+
+
 class HTMXEditableWidget:
     """
     WTForms widget providing HTMX-powered inline editing.
 
-    Renders a clickable element that swaps itself with an edit form
-    fetched from the ``ajax_edit`` endpoint.
+    Renders a button that loads the edit form from the ``ajax_edit`` endpoint
+    into the popover shared by all cells of the list view.
     """
 
     def __call__(self, field: Field, **kwargs: t.Any) -> str:
@@ -93,31 +111,25 @@ class HTMXEditableWidget:
             raise ValueError("HTMXEditableWidget requires 'pk'")
 
         display_value = escape(kwargs.get("display_value", ""))
-        field_name = escape(field.name)
-        pk_str = str(pk)
+        css_class = "editable-cell"
+        if not display_value.strip():
+            # an empty button would leave nothing to click on
+            display_value = escape(gettext("Empty"))
+            css_class += " editable-empty"
 
-        # Percent-encode the pk for the querystring so values containing
-        # ``&``, ``#``, ``%``, etc. can't corrupt the pk/field split, and
-        # HTML-escape it separately for use inside the ``id`` attribute. The
-        # pk is no longer used as a CSS selector (the edit form targets
-        # ``closest .editable-cell``), so arbitrary pk values work.
-        pk_url = quote(pk_str, safe="")
-        pk_html = escape(pk_str)
-
-        # ``hx-trigger`` filter: only open the editor for clicks on the cell
-        # itself, not clicks bubbling up from inside an already-open popover.
-        # This keeps the popover's own controls (inputs, cancel button) from
-        # re-triggering the GET without resorting to ``stopPropagation``,
-        # which would otherwise break the delegated cancel handler.
-        return Markup(
-            f'<span id="editable-{field_name}-{pk_html}"'
-            f' hx-get="./ajax/edit/?pk={pk_url}&field={field_name}"'
-            f' hx-target="this"'
-            f' hx-swap="beforeend"'
-            f" hx-trigger=\"click[!target.closest('.editable-popover')]\""
-            f' class="editable-cell"'
-            f' title="Click to edit">{display_value}</span>'
-        )
+        params = {
+            "type": "button",
+            "id": f"editable-{field.name}-{pk}",
+            "class": css_class,
+            "title": gettext("Click to edit"),
+            "aria-haspopup": "dialog",
+            "hx-get": get_editable_url(pk, field.name),
+            "hx-target": "#editable-popover",
+            "hx-swap": "innerHTML",
+            # only the last clicked cell may open the popover
+            "hx-sync": "#editable-popover:replace",
+        }
+        return Markup(f"<button {html_params(**params)}>{display_value}</button>")
 
 
 class XEditableWidget(HTMXEditableWidget):

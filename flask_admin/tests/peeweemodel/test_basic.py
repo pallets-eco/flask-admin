@@ -241,8 +241,7 @@ def test_column_editable_list(
         },
     )
     data = rv.data.decode("utf-8")
-    assert "change-success-1" in data
-    assert 'class="editable-cell"' in data
+    assert "Record was successfully saved." == data
 
     # ensure the value has changed
     rv = client.get("/admin/model1/")
@@ -262,7 +261,6 @@ def test_column_editable_list(
     )
     data = rv.data.decode("utf-8")
     assert rv.status_code == 500
-    assert 'hx-post="./ajax/update/"' in data  # edit form re-rendered with errors
 
     # Test invalid primary key
     rv = client.post(
@@ -294,7 +292,18 @@ def test_column_editable_list(
         },
     )
     data = rv.data.decode("utf-8")
-    assert 'class="editable-cell"' in data
+    assert "Record was successfully saved." == data
+
+    # The inline editor returns the updated cell
+    rv = client.post(
+        "/admin/model1/ajax/edit/?pk=1&field=test1", data={"test1": "inline-edit"}
+    )
+    assert rv.status_code == 200
+    assert "inline-edit" in rv.data.decode("utf-8")
+    rv = client.post(
+        "/admin/model1/ajax/edit/?pk=1&field=test1", data={"test1": "x" * 21}
+    )
+    assert rv.status_code == 422
 
     # confirm the value has changed
     rv = client.get("/admin/model2/")

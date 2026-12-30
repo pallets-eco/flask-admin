@@ -1,34 +1,35 @@
-<div class="editable-popover">
-  <form hx-post="./ajax/update/"
-        hx-target="closest .editable-cell"
-        hx-swap="outerHTML"
-        class="editable-form d-flex align-items-start gap-1">
-    <input type="hidden" name="list_form_pk" value="{{ pk }}">
-    <input type="hidden" name="field_name" value="{{ field_name }}">
-    {% if form %}
-      {% if form.csrf_token is defined and form.csrf_token %}
-      {{ form.csrf_token }}
-      {% elif csrf_token is defined and csrf_token %}
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-      {% endif %}
-      {% if form[field_name].type == 'BooleanField' %}
-      <select name="{{ field_name }}" class="form-control" style="min-width: 8em">
-        <option value="y" {{ 'selected' if form[field_name].data else '' }}>{{ _gettext('Yes') }}</option>
-        <option value="" {{ 'selected' if not form[field_name].data else '' }}>{{ _gettext('No') }}</option>
-      </select>
-      {% else %}
-      {{ form[field_name](class="form-control" + (" is-invalid" if errors and field_name in errors else ""), style="min-width: 10em") }}
-      {% endif %}
+{% if errors %}
+  {% set attrs = {'class': 'form-control is-invalid', 'aria-label': label, 'aria-invalid': 'true', 'aria-describedby': 'editable-popover-error'} %}
+{% else %}
+  {% set attrs = {'class': 'form-control', 'aria-label': label} %}
+{% endif %}
+<div class="editable-popover" role="dialog" aria-label="{{ label }}" data-cell="{{ cell_id }}">
+  <form hx-post="{{ edit_url }}"
+        hx-target="#editable-popover"
+        hx-swap="innerHTML"
+        hx-disabled-elt="find button[type=submit]"
+        class="editable-form d-flex align-items-start">
+    {% if form.csrf_token is defined and form.csrf_token %}
+    {{ form.csrf_token }}
+    {% elif csrf_token is defined and csrf_token %}
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     {% endif %}
-    <button type="submit" class="btn btn-sm btn-primary">
-      <i class="fa fa-check"></i>
+    {% if field.type == 'BooleanField' %}
+    <select name="{{ field.name }}" {{ attrs|xmlattr }}>
+      <option value="y"{% if field.data %} selected{% endif %}>{{ _gettext('Yes') }}</option>
+      <option value=""{% if not field.data %} selected{% endif %}>{{ _gettext('No') }}</option>
+    </select>
+    {% else %}
+    {{ field(**attrs) }}
+    {% endif %}
+    <button type="submit" class="btn btn-sm btn-primary" title="{{ _gettext('Save') }}" aria-label="{{ _gettext('Save') }}">
+      <i class="fa fa-check" aria-hidden="true"></i>
     </button>
-    <button type="button" class="btn btn-sm btn-danger editable-popover-cancel">
-      <i class="fa fa-times"></i>
+    <button type="button" class="btn btn-sm btn-danger editable-popover-cancel" title="{{ _gettext('Cancel') }}" aria-label="{{ _gettext('Cancel') }}">
+      <i class="fa fa-times" aria-hidden="true"></i>
     </button>
   </form>
-  {% if errors and field_name in errors %}
-  <div class="text-danger" style="font-size:12px; margin-top:4px;">{{ errors[field_name] | join(', ') }}</div>
+  {% if errors %}
+  <div id="editable-popover-error" class="editable-popover-error text-danger" role="alert">{{ errors|join(', ') }}</div>
   {% endif %}
-  <div class="editable-popover-arrow"></div>
 </div>

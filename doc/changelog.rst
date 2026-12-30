@@ -20,13 +20,14 @@ Breaking changes:
               # custom rendering logic
               return super().__call__(field, **kwargs)
 
-* ``ajax/update/`` response format: this endpoint now returns an HTML fragment instead
-  of a plain text string. Any custom JavaScript calling this endpoint
-  directly will need to be updated to handle the new response format.
+  The list view now edits values through the new ``ajax/edit/`` endpoint, which returns HTML fragments. The
+  ``ajax/update/`` endpoint and its plain text responses are unchanged. Custom list templates that render editable
+  cells themselves need the ``id`` from ``get_editable_cell_id()`` on the ``<td>`` and the ``#editable-popover``
+  element, see ``admin/model/list.html``.
 
 Bugfixes:
 
-* HTMX inline editing (``column_editable_list``): the popover cancel button now reliably closes the editor (clicks inside the popover no longer re-open it), records whose primary key contains characters such as ``&`` or ``#`` are now editable (the key is percent-encoded rather than disabling editing), and the edit form targets ``closest .editable-cell`` instead of a duplicated cell ``id``.
+* ``ajax/update/`` now returns 404 when ``can_edit`` is ``False``. The list view was already read-only in that case.
 * Form validation errors containing Flask-Babel's LazyString are now correctly detected and displayed (closes #3021).
 * SQLAlchemy backend: the ``ChoiceType`` "equals" and "not equal" filters now work for falsy choices such as ``0`` or an empty string. Previously "equals" returned no rows and "not equal" returned every row (closes #3043).
 * ``JSONField`` now renders falsy JSON values such as ``0``, ``false`` and ``[]`` as themselves instead of ``{}``, so editing a record no longer silently replaces such a value with an empty object on save.

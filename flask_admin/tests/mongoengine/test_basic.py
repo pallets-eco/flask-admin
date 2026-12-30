@@ -275,11 +275,8 @@ def test_column_editable_list(app: Flask, db: t.Any, admin: Admin) -> None:
 
     # Test basic in-line edit functionality
     rv = client.post(
-        "/admin/editable_model/ajax/update/",
-        data={
-            "list_form_pk": str(obj1.pk),
-            "test1": "change-success-1",
-        },
+        f"/admin/editable_model/ajax/edit/?pk={obj1.pk}&field=test1",
+        data={"test1": "change-success-1"},
     )
     data = rv.data.decode("utf-8")
     assert "change-success-1" in data
@@ -292,11 +289,8 @@ def test_column_editable_list(app: Flask, db: t.Any, admin: Admin) -> None:
 
     # Test editing column not in column_editable_list
     rv = client.post(
-        "/admin/editable_model/ajax/update/",
-        data={
-            "list_form_pk": str(obj1.pk),
-            "test2": "problematic-input",
-        },
+        f"/admin/editable_model/ajax/edit/?pk={obj1.pk}&field=test2",
+        data={"test2": "problematic-input"},
     )
     assert rv.status_code == 404
 
@@ -304,7 +298,7 @@ def test_column_editable_list(app: Flask, db: t.Any, admin: Admin) -> None:
     rv = client.get(f"/admin/editable_model/ajax/edit/?pk={obj1.pk}&field=test1")
     data = rv.data.decode("utf-8")
     assert rv.status_code == 200
-    assert 'hx-post="./ajax/update/"' in data
+    assert 'hx-post="./ajax/edit/' in data
     assert 'name="test1"' in data
 
     # Test ajax_edit for non-editable field
@@ -313,11 +307,8 @@ def test_column_editable_list(app: Flask, db: t.Any, admin: Admin) -> None:
 
     # Test relation editing
     rv = client.post(
-        "/admin/editable_related/ajax/update/",
-        data={
-            "list_form_pk": str(related_obj.pk),
-            "ref": str(obj2.pk),
-        },
+        f"/admin/editable_related/ajax/edit/?pk={related_obj.pk}&field=ref",
+        data={"ref": str(obj2.pk)},
     )
     data = rv.data.decode("utf-8")
     assert 'class="editable-cell"' in data

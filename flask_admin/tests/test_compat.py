@@ -153,7 +153,7 @@ def test_inline_editor_renders_select2_choices(
         # The list view only shows the display value
         cell = BeautifulSoup(
             str(form["status"](pk=1, display_value="Draft")), "html.parser"
-        ).find("span", class_="editable-cell")
+        ).find("button", class_="editable-cell")
         assert cell is not None
         assert cell.get_text() == "Draft"
 
