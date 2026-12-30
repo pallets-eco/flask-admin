@@ -503,8 +503,13 @@ inline form also includes ``id`` as a hidden field so that Flask-Admin can
 identify existing products when editing them. Include your child model's
 primary key when setting ``form_columns`` for an inline form.
 
+This example assumes ``ProductView.form_columns`` is set. It defaults to
+``None``, and unpacking ``*ProductView.form_columns`` would raise a
+``TypeError`` if the child view never set it.
+
 ``InlineFormAdmin(model, **kwargs)`` sets the supplied options as attributes.
-The SQLAlchemy inline form supports these form-generation and rendering options:
+The SQLAlchemy inline form reads these commonly used form-generation and
+rendering options:
 
 ``form_base_class``
     Base class for the generated form. Defaults to Flask-Admin's ``BaseForm``.
@@ -523,13 +528,30 @@ The SQLAlchemy inline form supports these form-generation and rendering options:
     :ref:`Rendering rules <rendering-rules>` for the inline form's layout.
 ``form_widget_args``
     A dictionary mapping field names to widget arguments used when rendering.
+``form_overrides``
+    A dictionary mapping field names to WTForms field classes, overriding the
+    field type Flask-Admin would otherwise generate.
+``form_ajax_refs``
+    A dictionary configuring AJAX-backed selection for relationship fields.
+``form_optional_types``
+    Column types that should produce optional, rather than required, fields.
+    Defaults to ``(Boolean,)``.
+``column_labels``
+    A dictionary mapping field names to labels, used when a label is not given
+    in ``form_args``.
+``column_descriptions``
+    A dictionary mapping field names to descriptions shown beneath the fields.
 ``form_label``
     Label for the group of inline records on the parent form.
 
 For more control, subclass ``InlineFormAdmin`` and override ``get_form()`` to
 return a custom form class instead of generating one from the model, or
 ``postprocess_form(form_class)`` to modify and return the form class before it
-is added to the parent form.
+is added to the parent form. When ``get_form()`` returns a form class directly,
+the form-generation options above (``form_columns``, ``form_excluded_columns``,
+``form_args``, ``form_extra_fields`` and ``form_base_class``) are not applied,
+since no form is generated from the model; build those into the returned class
+yourself.
 
 Only share plain class-level attributes this way. Accessing
 ``ProductView.form_args`` does not evaluate an instance property or run logic
@@ -537,6 +559,11 @@ from ``ProductView.__init__``. If configuration is computed per instance,
 compute the values explicitly and pass them to ``InlineFormAdmin`` when
 constructing it. Sharing configuration also does not copy the child view's
 methods or lifecycle hooks.
+
+A shared mutable value such as ``form_args`` is passed by reference, not copied,
+so both views see the same dictionary. If either view mutates it, pass a copy
+(for example ``form_args=dict(ProductView.form_args)``) so the two do not affect
+each other.
 
 
 .. _database-backends:
