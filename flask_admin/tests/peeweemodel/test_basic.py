@@ -2,6 +2,7 @@ import typing as t
 from datetime import date
 from datetime import datetime
 from datetime import time
+from functools import partial
 
 import peewee
 from flask import Flask
@@ -16,6 +17,10 @@ from flask_admin._compat import as_unicode
 from flask_admin._compat import iteritems
 from flask_admin._types import T_PEEWEE_MODEL
 from flask_admin.contrib.peewee import ModelView
+from flask_admin.form import BaseForm
+from flask_admin.form.widgets import Select2Widget
+from flask_admin.model.form import InlineFormAdmin
+from flask_admin.tests.pagination import check_page_sizes
 
 
 class CustomModelView(ModelView):
@@ -1045,6 +1050,231 @@ def test_form_args(app: Flask, db: peewee.SqliteDatabase, admin: Admin) -> None:
     )
 
 
+def test_form_choices(app: Flask, db: peewee.SqliteDatabase, admin: Admin) -> None:
+    class BaseModel(peewee.Model):
+        class Meta:
+            database = db
+
+    class Model(BaseModel):
+        title = peewee.CharField(max_length=200)
+        status = peewee.CharField(max_length=20, default="draft")
+        priority = peewee.CharField(max_length=20, null=True)
+
+    Model.create_table()
+
+    status_choices = [
+        ("draft", "Draft"),
+        ("review", "In Review"),
+        ("published", "Published"),
+    ]
+    priority_choices = [
+        ("low", "Low"),
+        ("high", "High"),
+    ]
+    view = CustomModelView(
+        Model,
+        form_choices={
+            "status": status_choices,
+            "priority": priority_choices,
+        },
+    )
+    admin.add_view(view)
+
+    form_obj = view.create_form()
+
+    # Check that select field is rendered with correct choices
+    assert isinstance(form_obj.status, form.Select2Field)  # type: ignore[attr-defined]
+    assert [
+        (val, label)
+        for val, label, *_ in form_obj.status.iter_choices()  # type: ignore[attr-defined]
+    ] == status_choices
+
+    # Nullable field should allow blank
+    assert isinstance(form_obj.priority, form.Select2Field)  # type: ignore[attr-defined]
+    assert [
+        (val, label)
+        for val, label, *_ in form_obj.priority.iter_choices()  # type: ignore[attr-defined]
+        if val != "__None"
+    ] == priority_choices
+    assert form_obj.priority.allow_blank is True  # type: ignore[attr-defined]
+
+    # Non-nullable field should not allow blank
+    assert form_obj.status.allow_blank is False  # type: ignore[attr-defined]
+
+    # Fields not in form_choices should convert normally
+    assert isinstance(form_obj.title, StringField)  # type: ignore[attr-defined]
+
+
+def test_form_choices_persists_and_prepopulates(
+    app: Flask, db: peewee.SqliteDatabase, admin: Admin
+) -> None:
+    class BaseModel(peewee.Model):
+        id: peewee.AutoField
+
+        class Meta:
+            database = db
+
+    class Model(BaseModel):
+        title = peewee.CharField(max_length=200)
+        status = peewee.CharField(max_length=20, default="draft")
+
+    Model.create_table()
+
+    view = CustomModelView(
+        Model,
+        form_choices={
+            "status": [
+                ("draft", "Draft"),
+                ("published", "Published"),
+            ],
+        },
+    )
+    admin.add_view(view)
+
+    client = app.test_client()
+
+    rv = client.post(
+        "/admin/model/new/",
+        data={"title": "Hello", "status": "published"},
+    )
+    assert rv.status_code == 302
+
+    model = Model.select().get()
+    assert model.status == "published"
+
+    rv = client.get(f"/admin/model/edit/?id={model.id}")
+    assert rv.status_code == 200
+    assert b'<option selected value="published">' in rv.data
+    edit_form = view.edit_form(obj=model)
+    assert edit_form.status.data == "published"  # type: ignore[attr-defined]
+
+
+def test_form_choices_with_form_overrides(
+    app: Flask, db: peewee.SqliteDatabase, admin: Admin
+) -> None:
+    class BaseModel(peewee.Model):
+        class Meta:
+            database = db
+
+    class Model(BaseModel):
+        status = peewee.CharField(max_length=20, default="draft")
+
+    Model.create_table()
+
+    view = CustomModelView(
+        Model,
+        form_choices={
+            "status": [("draft", "Draft"), ("published", "Published")],
+        },
+        form_overrides={"status": fields.TextAreaField},
+    )
+    admin.add_view(view)
+
+    form_obj = view.create_form()
+
+    # form_overrides should take priority over form_choices
+    assert isinstance(form_obj.status, fields.TextAreaField)  # type: ignore[attr-defined]
+
+
+def test_form_choices_with_custom_converter_field(
+    app: Flask, db: peewee.SqliteDatabase, admin: Admin
+) -> None:
+    class BaseModel(peewee.Model):
+        class Meta:
+            database = db
+
+    class Model(BaseModel):
+        day = peewee.DateField(null=True)
+
+    Model.create_table()
+
+    choices = [("2020-01-01", "New Year")]
+    view = CustomModelView(Model, form_choices={"day": choices})
+    admin.add_view(view)
+
+    form_obj = view.create_form()
+
+    # DateField goes through a converter that returns a plain tuple
+    assert isinstance(form_obj.day, form.Select2Field)  # type: ignore[attr-defined]
+    assert [
+        (val, label)
+        for val, label, *_ in form_obj.day.iter_choices()  # type: ignore[attr-defined]
+        if val != "__None"
+    ] == choices
+    assert isinstance(form_obj.day.widget, Select2Widget)  # type: ignore[attr-defined]
+
+
+def test_form_choices_drops_converter_specific_kwargs(
+    app: Flask, db: peewee.SqliteDatabase, admin: Admin
+) -> None:
+    class BaseModel(peewee.Model):
+        class Meta:
+            database = db
+
+    class Owner(BaseModel):
+        name = peewee.CharField(max_length=20)
+
+    class Model(BaseModel):
+        # wtfpeewee passes 'places'/'rounding' for decimals and 'model' for FKs
+        amount = peewee.DecimalField(null=True)
+        owner = peewee.ForeignKeyField(Owner, null=True)
+
+    db.create_tables([Owner, Model])
+
+    amount_choices = [("1.50", "Small"), ("9.99", "Large")]
+    owner_choices = [("1", "First owner")]
+    view = CustomModelView(
+        Model,
+        form_choices={"amount": amount_choices, "owner": owner_choices},
+    )
+    admin.add_view(view)
+
+    form_obj = view.create_form()
+
+    assert isinstance(form_obj.amount, form.Select2Field)  # type: ignore[attr-defined]
+    assert [
+        (val, label)
+        for val, label, *_ in form_obj.amount.iter_choices()  # type: ignore[attr-defined]
+        if val != "__None"
+    ] == amount_choices
+    assert isinstance(form_obj.owner, form.Select2Field)  # type: ignore[attr-defined]
+    assert [
+        (val, label)
+        for val, label, *_ in form_obj.owner.iter_choices()  # type: ignore[attr-defined]
+        if val != "__None"
+    ] == owner_choices
+
+
+def test_form_choices_not_applied_to_inline_models(
+    app: Flask, db: peewee.SqliteDatabase, admin: Admin
+) -> None:
+    class BaseModel(peewee.Model):
+        class Meta:
+            database = db
+
+    class Parent(BaseModel):
+        status = peewee.CharField(max_length=20)
+
+    class Child(BaseModel):
+        parent = peewee.ForeignKeyField(Parent)
+        status = peewee.CharField(max_length=20)
+
+    db.create_tables([Parent, Child])
+
+    view = CustomModelView(
+        Parent,
+        form_choices={"status": [("draft", "Draft")]},
+        inline_models=(Child,),
+    )
+    admin.add_view(view)
+
+    form_obj = view.create_form()
+
+    assert isinstance(form_obj.status, form.Select2Field)  # type: ignore[attr-defined]
+    inline_form_class = form_obj.child_set.unbound_field.args[0]  # type: ignore[attr-defined]
+    assert inline_form_class.status.field_class is StringField
+
+
 def test_ajax_fk(app: Flask, db: peewee.SqliteDatabase, admin: Admin) -> None:
     class BaseModel(peewee.Model):
         class Meta:
@@ -1133,86 +1363,11 @@ def test_customising_page_size(
     with app.app_context():
         M1, _ = create_models(db)
 
-        instances = [M1(f"instance-{x+1:03d}") for x in range(101)]
+        instances = [M1(f"instance-{x + 1:03d}") for x in range(101)]
         for instance in instances:
             instance.save()
 
-        view1 = CustomModelView(
-            M1, endpoint="view1", page_size=20, can_set_page_size=False
-        )
-        admin.add_view(view1)
-
-        view2 = CustomModelView(
-            M1, db, endpoint="view2", page_size=5, can_set_page_size=False
-        )
-        admin.add_view(view2)
-
-        view3 = CustomModelView(
-            M1, db, endpoint="view3", page_size=20, can_set_page_size=True
-        )
-        admin.add_view(view3)
-
-        view4 = CustomModelView(
-            M1,
-            db,
-            endpoint="view4",
-            page_size=5,
-            page_size_options=(5, 10, 15),
-            can_set_page_size=True,
-        )
-        admin.add_view(view4)
-
-        client = app.test_client()
-
-        rv = client.get("/admin/view1/")
-        assert "instance-020" in rv.text
-        assert "instance-021" not in rv.text
-
-        # `can_set_page_size=False`, so only the default of 20 is available.
-        rv = client.get("/admin/view1/?page_size=50")
-        assert "instance-020" in rv.text
-        assert "instance-021" not in rv.text
-
-        # Check view2, which has `page_size=5` to change the default page size
-        rv = client.get("/admin/view2/")
-        assert "instance-005" in rv.text
-        assert "instance-006" not in rv.text
-
-        # Check view3, which has `can_set_page_size=True`
-        rv = client.get("/admin/view3/")
-        assert "instance-020" in rv.text
-        assert "instance-021" not in rv.text
-
-        rv = client.get("/admin/view3/?page_size=50")
-        assert "instance-050" in rv.text
-        assert "instance-051" not in rv.text
-
-        rv = client.get("/admin/view3/?page_size=100")
-        assert "instance-100" in rv.text
-        assert "instance-101" not in rv.text
-
-        # Invalid page sizes are reset to the default
-        rv = client.get("/admin/view3/?page_size=1")
-        assert "instance-020" in rv.text
-        assert "instance-021" not in rv.text
-
-        # Check view4, which has custom `page_size_options`
-        rv = client.get("/admin/view4/")
-        assert "instance-005" in rv.text
-        assert "instance-006" not in rv.text
-
-        # Invalid page sizes are reset to the default
-        rv = client.get("/admin/view4/?page_size=1")
-        assert "instance-005" in rv.text
-        assert "instance-006" not in rv.text
-
-        rv = client.get("/admin/view4/?page_size=10")
-        assert "instance-010" in rv.text
-        assert "instance-011" not in rv.text
-
-        rv = client.get("/admin/view4/?page_size=15")
-        assert "instance-015" in rv.text
-        assert "instance-016" not in rv.text
+        check_page_sizes(app, admin, partial(CustomModelView, M1))
 
 
 def test_export_csv(app: Flask, db: peewee.SqliteDatabase, admin: Admin) -> None:
@@ -1285,3 +1440,47 @@ def test_inline_admin_form_extra_fields(
     child_form = child_form_class()
 
     assert "extra_field" in child_form._fields
+
+
+def test_datetime_field_uses_flask_admin_field(
+    app: Flask, db: peewee.SqliteDatabase, admin: Admin
+) -> None:
+    class Event(peewee.Model):
+        created_at = peewee.DateTimeField(null=True)
+
+        class Meta:
+            database = db
+
+    Event.create_table()
+    view = CustomModelView(Event)
+    admin.add_view(view)
+
+    form_obj = view.create_form()
+    assert isinstance(form_obj.created_at, form.DateTimeField)  # type: ignore[attr-defined]
+    assert isinstance(form_obj.created_at.widget, form.DateTimePickerWidget)  # type: ignore[attr-defined]
+
+
+def test_inline_form_postprocess_form_hook(
+    app: Flask, db: peewee.SqliteDatabase, admin: Admin
+) -> None:
+    """``InlineFormAdmin.postprocess_form`` should be invoked by the Peewee
+    inline-model converter, mirroring the behavior already provided by the
+    SQLAlchemy backend.
+    """
+    Model1, Model2 = create_models(db)
+
+    class Model2InlineForm(InlineFormAdmin):
+        def postprocess_form(self, form_class: BaseForm) -> BaseForm:
+            form_class.extra = fields.StringField("FooBarExtraField")  # type: ignore[attr-defined]
+            return form_class
+
+    view = CustomModelView(Model1, inline_models=(Model2InlineForm(Model2),))
+    admin.add_view(view)
+
+    # The inline relationship is exposed on the generated create-form class
+    # as an UnboundField whose first positional arg is the per-row form
+    # class; ``postprocess_form`` is supposed to mutate that class.
+    create_form_cls = view._create_form_class
+    inline_unbound = create_form_cls.model2_set  # type: ignore[attr-defined]
+    inline_form_cls = inline_unbound.args[0]
+    assert inline_form_cls.extra.args == ("FooBarExtraField",)

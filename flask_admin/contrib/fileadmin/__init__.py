@@ -1,13 +1,14 @@
+import ntpath
 import os
 import os.path as op
 import platform
 import posixpath
 import re
 import shutil
-import sys
 import typing as t
 import warnings
 from datetime import datetime
+from datetime import UTC
 from functools import partial
 from operator import itemgetter
 from urllib.parse import quote
@@ -37,12 +38,7 @@ from flask_admin.babel import lazy_gettext
 from flask_admin.base import BaseView
 from flask_admin.base import expose
 
-if sys.version_info >= (3, 11):
-    from datetime import UTC
-
-    utc_fromtimestamp = partial(datetime.fromtimestamp, tz=UTC)
-else:
-    utc_fromtimestamp = datetime.utcfromtimestamp
+utc_fromtimestamp = partial(datetime.fromtimestamp, tz=UTC)
 
 
 class BaseFileStorage:
@@ -166,7 +162,11 @@ class LocalFileStorage(BaseFileStorage):
         """
         Sends the file located at `file_path` to the user
         """
-        return send_file(file_path)  # type: ignore[arg-type, type-var]
+        return send_file(
+            file_path,  # type: ignore[arg-type, type-var]
+            as_attachment=True,
+            mimetype="application/octet-stream",
+        )
 
     def read_file(self, path: T_PATH_LIKE) -> bytes:
         """
@@ -636,7 +636,7 @@ class BaseFileAdmin(BaseView, ActionsMixin):
 
         return True
 
-    def is_in_folder(self, base_path: str, directory: T_PATH_LIKE) -> bool:
+    def is_in_folder(self, base_path: str, directory: str) -> bool:
         """
         Verify that `directory` is in `base_path` folder
 
@@ -645,7 +645,34 @@ class BaseFileAdmin(BaseView, ActionsMixin):
         :param directory:
             Directory path to check
         """
-        return self.normpath(directory).startswith(base_path)  # type: ignore[arg-type]
+        base = os.fspath(base_path)
+        target = os.fspath(directory)
+        path_mod = ntpath if getattr(self.storage, "on_windows", False) else posixpath
+
+        if path_mod.isabs(base):
+            root = path_mod.normcase(path_mod.normpath(base))
+            full = path_mod.normcase(path_mod.normpath(path_mod.join(root, target)))
+            inside = full == root or full.startswith(path_mod.join(root, ""))
+        else:
+            rel = path_mod.normpath(target)
+            inside = not (
+                path_mod.splitdrive(rel)[0]
+                or rel.startswith(path_mod.sep)
+                or rel.split(path_mod.sep)[0] == ".."
+            )
+
+        if not inside:
+            return False
+
+        if isinstance(self.storage, LocalFileStorage):
+            real_base = op.realpath(base)
+            real_target = op.realpath(op.join(real_base, target))
+            try:
+                return op.commonpath([real_base, real_target]) == real_base
+            except ValueError:
+                return False
+
+        return True
 
     def save_file(self, path: str, file_data: FileStorage) -> None:
         """
@@ -728,7 +755,7 @@ class BaseFileAdmin(BaseView, ActionsMixin):
 
             directory = self.normpath(directory)
 
-            if not self.is_in_folder(base_path, directory):
+            if not self.is_in_folder(base_path, path):
                 abort(404)
 
         if not self.storage.path_exists(directory):  # type: ignore[union-attr]
@@ -1073,7 +1100,12 @@ class BaseFileAdmin(BaseView, ActionsMixin):
             File path.
         """
         if not self.can_download:
-            abort(404)
+            flash(gettext("File downloading is disabled."), "error")
+            return redirect(self._get_dir_url(".index_view", path))
+
+        if path is None or not self.is_accessible_path(path):
+            flash(gettext("Permission denied."), "error")
+            return redirect(self._get_dir_url(".index_view"))
 
         base_path, directory, path = self._normalize_path(path)
 

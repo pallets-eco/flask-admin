@@ -538,7 +538,8 @@ class BaseModelView(BaseView, ActionsMixin):
 
     column_choices: dict[str, t.Sequence[tuple[str, str]]] | None = None
     """
-        Map choices to columns in list view
+        Map choices to columns in list view. Usually used with form_choice fields
+        when rendering the column as a select field.
 
         Example::
 
@@ -725,6 +726,20 @@ class BaseModelView(BaseView, ActionsMixin):
                 form_overrides = dict(name=wtf.FileField)
     """
 
+    form_choices: dict[str, list[tuple[str, str]]] | None = None
+    """
+        Map choices to form fields. Fields listed here are rendered as a
+        `Select2Field`. `form_overrides` take priority, and only fields of
+        the view's own model are affected (not inline or embedded models).
+
+        Example::
+
+            class MyModelView(BaseModelView):
+                form_choices = {'my_form_field': [
+                    ('db_value', 'display_value'),
+                ]}
+    """
+
     form_widget_args: dict[str, dict[str, int | str | bool]] | None = None
     """
         Dictionary of form widget rendering arguments.
@@ -816,7 +831,10 @@ class BaseModelView(BaseView, ActionsMixin):
             class MyModelView(BaseModelView):
                 form_ajax_refs = {
                     'user': QueryAjaxModelLoader(
-                        'user', db.session, User, fields=['email'], page_size=10
+                        'user', db, User,
+                        fields=['email'],
+                        page_size=10,
+                        filters=["is_active=True", "id>1000"]
                     )
                 }
 

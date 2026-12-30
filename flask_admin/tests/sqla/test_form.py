@@ -4,14 +4,20 @@ from unittest.mock import MagicMock
 
 import pytest
 import wtforms
+import wtforms.fields
 from sqlalchemy import ARRAY
 from sqlalchemy import Column
 from sqlalchemy import Float
 from sqlalchemy import Integer
 from sqlalchemy import String
+from werkzeug.datastructures import MultiDict
+from wtforms.fields import FieldList
 from wtforms.fields.simple import StringField
 
+from flask_admin.contrib.sqla.fields import QuerySelectField
+from flask_admin.contrib.sqla.fields import QuerySelectMultipleField
 from flask_admin.contrib.sqla.form import AdminModelConverter
+from flask_admin.contrib.sqla.validators import ItemsRequired
 
 sqla_admin_model_converters = [
     method_name
@@ -142,3 +148,103 @@ class TestArrayConverter:
 
         bound.process_formdata(["x,y"])
         assert bound.data == ["x", "y"]
+
+
+@pytest.mark.parametrize(
+    ("selected", "minimum", "valid"),
+    [
+        ([], 1, False),
+        (["one"], 1, True),
+        (["one"], 2, False),
+        (["one", "two"], 2, True),
+    ],
+)
+def test_items_required_query_select_multiple(
+    selected: list[str], minimum: int, valid: bool
+) -> None:
+    class SelectionForm(wtforms.Form):
+        choices = QuerySelectMultipleField(
+            query_factory=lambda: ["one", "two"],
+            get_pk=str,
+            get_label=str,
+            validators=[ItemsRequired(min=minimum, message="Select more items.")],
+        )
+
+    form = SelectionForm(MultiDict(("choices", value) for value in selected))
+
+    assert form.validate() is valid
+    assert form.choices.data == selected
+    assert form.choices.errors == ([] if valid else ["Select more items."])
+
+
+@pytest.mark.parametrize(
+    ("selected", "minimum", "valid"),
+    [
+        ([], 1, False),
+        (["deleted"], 1, False),
+        (["one", "deleted"], 1, True),
+        (["one", "deleted"], 2, False),
+        (["one", "two", "deleted"], 2, True),
+    ],
+)
+def test_items_required_custom_deletion_protocol(
+    selected: list[str], minimum: int, valid: bool
+) -> None:
+    class DeletionAwareFieldList(FieldList):  # type: ignore[type-arg]
+        def should_delete(self, field: wtforms.Field) -> bool:
+            return field.data == "deleted"
+
+    class SelectionForm(wtforms.Form):
+        choices = DeletionAwareFieldList(
+            StringField(),
+            validators=[ItemsRequired(min=minimum, message="Select more items.")],
+        )
+
+    form = SelectionForm(
+        MultiDict((f"choices-{index}", value) for index, value in enumerate(selected))
+    )
+
+    assert form.validate() is valid
+    assert form.choices.errors == ([] if valid else ["Select more items."])
+
+
+def test_items_required_field_list_without_deletion_protocol() -> None:
+    class SelectionForm(wtforms.Form):
+        choices = FieldList(StringField(), validators=[ItemsRequired()])
+
+    form = SelectionForm(MultiDict({"choices-0": "one"}))
+
+    assert form.validate()
+
+
+def test_query_select_field_renders_and_validates() -> None:
+    class _DummyRecord:
+        def __init__(self, record_id: int, label: str) -> None:
+            self.id = record_id
+            self.label = label
+
+        def __str__(self) -> str:
+            return self.label
+
+    records = [_DummyRecord(1, "Alpha"), _DummyRecord(2, "Beta")]
+
+    class RelationForm(wtforms.Form):
+        item = QuerySelectField(
+            query_factory=lambda: records,
+            get_pk=lambda obj: obj.id,
+            allow_blank=True,
+        )
+
+    form = RelationForm(MultiDict([("item", "2")]))
+    assert form.validate()
+    assert form.item.data is records[1]
+
+    choice_cls = getattr(wtforms.fields, "Choice", None)
+    iterated = list(form.item.iter_choices())
+    if choice_cls is not None:
+        assert all(isinstance(c, choice_cls) for c in iterated)
+
+    rendered = str(form.item())
+    assert 'value="__None"' in rendered
+    assert 'value="1"' in rendered
+    assert 'value="2"' in rendered

@@ -152,7 +152,7 @@
       {% if direct_error %}
         <div class="invalid-feedback">
           <ul class="form-text text-danger {% if field.widget.input_type == 'checkbox' %}mt-0{% endif %}">
-          {% for e in field.errors if e is string %}
+          {% for e in field.errors if h.is_string(e) %}
             <li>{{ e }}</li>
           {% endfor %}
           </ul>

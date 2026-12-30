@@ -6,6 +6,7 @@ import uuid
 from datetime import date
 from datetime import datetime
 from datetime import time
+from functools import partial
 
 import arrow
 import pytest
@@ -56,8 +57,14 @@ from flask_admin.form.fields import DateTimeField
 from flask_admin.form.fields import Select2Field
 from flask_admin.tests import flask_babel_test_decorator
 from flask_admin.tests.conftest import skip_or_return_session_or_db
-from flask_admin.tests.conftest import T_ANY_SQLA_PROVIDER
+
+try:
+    from flask_admin.tests.conftest import SQLAProvider
+except ImportError:
+    SQLAProvider = None  # type: ignore[misc, assignment]
+from flask_admin.tests.conftest import SQLAProviderProtocol
 from flask_admin.tests.conftest import T_LITERAL_SESSION_OR_DB
+from flask_admin.tests.pagination import check_page_sizes
 
 
 class CustomModelView(ModelView):
@@ -94,7 +101,7 @@ class CustomModelView(ModelView):
     form_choices = {"choice_field": [("choice-1", "One"), ("choice-2", "Two")]}
 
 
-def create_models(sqla_db_ext: T_ANY_SQLA_PROVIDER) -> tuple[type, type]:
+def create_models(sqla_db_ext: SQLAProviderProtocol) -> tuple[type, type]:
     class Model1(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
         __tablename__ = "model1"
 
@@ -150,7 +157,7 @@ def create_models(sqla_db_ext: T_ANY_SQLA_PROVIDER) -> tuple[type, type]:
     return Model1, Model2
 
 
-def fill_db(sqla_db_ext: T_ANY_SQLA_PROVIDER, Model1: type, Model2: type) -> None:
+def fill_db(sqla_db_ext: SQLAProviderProtocol, Model1: type, Model2: type) -> None:
     model1_obj1 = Model1(test1="test1_val_1", test2="test2_val_1", bool_field=True)
     model1_obj2 = Model1(test1="test1_val_2", test2="test2_val_2", bool_field=False)
     model1_obj3 = Model1(test1="test1_val_3", test2="test2_val_3")
@@ -229,7 +236,7 @@ def fill_db(sqla_db_ext: T_ANY_SQLA_PROVIDER, Model1: type, Model2: type) -> Non
 )
 def test_model(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -399,7 +406,7 @@ def test_model(
 @pytest.mark.xfail(raises=Exception)
 def test_no_pk(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -414,7 +421,7 @@ def test_no_pk(
 
 def test_list_columns(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -462,7 +469,7 @@ def test_list_columns(
 
 def test_complex_list_columns(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -490,7 +497,7 @@ def test_complex_list_columns(
 
 def test_exclude_columns(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -539,7 +546,7 @@ def test_exclude_columns(
 
 def test_column_searchable_list(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -580,7 +587,7 @@ def test_column_searchable_list(
 
 def test_extra_args_search(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -616,7 +623,7 @@ def test_extra_args_search(
 
 def test_extra_args_filter(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -646,7 +653,7 @@ def test_extra_args_filter(
 
 def test_complex_searchable_list(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -688,7 +695,7 @@ def test_complex_searchable_list(
 
 def test_complex_searchable_list_missing_children(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -713,7 +720,7 @@ def test_complex_searchable_list_missing_children(
 
 def test_column_editable_list(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -839,7 +846,7 @@ def test_column_editable_list(
 
 def test_ajax_edit_endpoint(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -884,7 +891,7 @@ def test_ajax_edit_endpoint(
 
 def test_editable_endpoints_require_can_edit(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -920,7 +927,7 @@ def test_editable_endpoints_require_can_edit(
 
 def test_editable_custom_list_widget_used_after_update(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -967,7 +974,7 @@ def test_editable_custom_list_widget_used_after_update(
 def test_editable_boolean_options_localized(
     request: pytest.FixtureRequest,
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
     """The Yes/No options of the inline boolean editor are translated."""
@@ -994,7 +1001,7 @@ def test_editable_boolean_options_localized(
 
 def test_editable_list_field_types(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -1145,7 +1152,7 @@ def test_editable_list_field_types(
 
 def test_editable_partial_update_preserves_other_fields(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -1199,7 +1206,7 @@ def test_editable_partial_update_preserves_other_fields(
 
 def test_editable_widgets_isolated_between_views(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -1250,7 +1257,7 @@ def test_editable_widgets_isolated_between_views(
 
 def test_details_view(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -1308,9 +1315,58 @@ def test_details_view(
         assert "test1_val_1" not in data
 
 
+def test_single_pk_multiple_ids_in_query(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
+    with app.app_context():
+        Model1, Model2 = create_models(sqla_db_ext)
+
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+        view_no_details = CustomModelView(Model1, param)
+        admin.add_view(view_no_details)
+
+        # fields are scaffolded
+        view_w_details = CustomModelView(Model2, param, can_view_details=True)
+        admin.add_view(view_w_details)
+
+        # show only specific fields in details w/ column_details_list
+        string_field_view = CustomModelView(
+            Model2,
+            param,
+            can_view_details=True,
+            column_details_list=["string_field"],
+            endpoint="sf_view",
+        )
+        admin.add_view(string_field_view)
+
+        fill_db(sqla_db_ext, Model1, Model2)
+
+        client = app.test_client()
+
+        # test single-PK query string
+        rv = client.get("/admin/model2/details/?id=1")
+        data = rv.data.decode("utf-8")
+        assert "String Field" in data
+        assert "test2_val_1" in data
+        assert "test1_val_1" in data
+
+        # test single-PK with multiple IDs in query string
+        rv = client.get("/admin/model2/details/?id=1,2", follow_redirects=True)
+        data = rv.data.decode("utf-8")
+        assert "Record does not exist" in data
+
+        # test single-PK with multiple IDs in query string
+        rv = client.get("/admin/model2/edit/?id=1,2", follow_redirects=True)
+        data = rv.data.decode("utf-8")
+        assert "Record does not exist" in data
+
+
 def test_editable_list_special_pks(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -1359,7 +1415,7 @@ def test_editable_list_special_pks(
 
 def test_column_filters(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -2314,7 +2370,7 @@ def test_column_filters(
 
 def test_column_filters_sqla_obj(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -2330,7 +2386,7 @@ def test_column_filters_sqla_obj(
 
 def test_column_filters_dotted_path(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -2364,7 +2420,7 @@ def test_column_filters_dotted_path(
 
 def test_column_filters_dotted_path_unresolvable(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -2385,7 +2441,7 @@ def test_column_filters_dotted_path_unresolvable(
 
 def test_column_filters_dotted_path_relationship_raises(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -2405,7 +2461,7 @@ def test_column_filters_dotted_path_relationship_raises(
 
 def test_column_filters_dotted_path_reuse_same_model(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -2431,7 +2487,7 @@ def test_column_filters_dotted_path_reuse_same_model(
 
 def test_column_filters_dotted_path_rebind_different_model_raises(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -2457,7 +2513,7 @@ def test_column_filters_dotted_path_rebind_different_model_raises(
 
 def test_enum_filter_dotted_path(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -2483,9 +2539,69 @@ def test_enum_filter_dotted_path(
         assert flt.column is Model1.enum_type_field  # type: ignore[attr-defined]
 
 
+@pytest.mark.parametrize("column_name", ["listed", "enumerated", "blank"])
+def test_choice_type_filter_falsy_value(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+    column_name: str,
+) -> None:
+    """Choices stored as ``0`` or ``""`` can be filtered like any other choice."""
+
+    class Status(enum.Enum):
+        Inactive = 0
+        Active = 1
+
+    with app.app_context():
+
+        class Account(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+            __tablename__ = "account"
+            id = Column(Integer, primary_key=True)
+            name = Column(String)
+            listed = Column(
+                ChoiceType([(0, "Inactive"), (1, "Active")], impl=Integer())
+            )
+            enumerated = Column(ChoiceType(Status, impl=Integer()))
+            blank = Column(ChoiceType([("", "Inactive"), ("active", "Active")]))
+
+        sqla_db_ext.create_all()
+        sqla_db_ext.db.session.add_all(
+            [
+                Account(name="off", listed=0, enumerated=Status.Inactive, blank=""),
+                Account(name="on", listed=1, enumerated=Status.Active, blank="active"),
+                Account(name="unset"),
+            ]
+        )
+        sqla_db_ext.db.session.commit()
+
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+        view = CustomModelView(
+            Account,
+            param,
+            column_list=["name"],
+            column_filters=[
+                filters.ChoiceTypeEqualFilter(getattr(Account, column_name), "Status"),
+                filters.ChoiceTypeNotEqualFilter(
+                    getattr(Account, column_name), "Status"
+                ),
+            ],
+        )
+        admin.add_view(view)
+
+        def names(flt: int) -> list[str]:
+            _, rows = view.get_list(
+                0, "name", False, None, [(flt, "Status", "Inactive")]
+            )
+            return [row.name for row in t.cast(list[t.Any], rows)]
+
+        assert names(0) == ["off"]
+        assert names(1) == ["on", "unset"]
+
+
 def test_hybrid_property(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -2564,7 +2680,7 @@ def test_hybrid_property(
 
 def test_hybrid_property_nested(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -2619,7 +2735,7 @@ def test_hybrid_property_nested(
 
 def test_url_args(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -2685,7 +2801,7 @@ def test_url_args(
 
 def test_non_int_pk(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -2723,7 +2839,7 @@ def test_non_int_pk(
 
 def test_form_columns(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -2803,10 +2919,43 @@ def test_form_columns(
         assert "int_field" in form4._fields
 
 
+def test_form_columns_order_with_extra_fields(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
+    with app.app_context():
+
+        class Model(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+            __tablename__ = "model"
+            id = Column(Integer, primary_key=True)
+            int_field = Column(Integer)
+            datetime_field = Column(DateTime)
+            text_field = Column(Text)
+            secret = Column(String)
+
+        class ExtraFieldModelView(CustomModelView):
+            form_columns = ["secret", "text_field", "int_field", "datetime_field"]
+            form_extra_fields = {"secret": fields.PasswordField("secret")}
+
+        sqla_db_ext.create_all()
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+        view = ExtraFieldModelView(Model, param)
+        generated_form = view.create_form()
+
+        assert isinstance(generated_form._fields["secret"], PasswordField)
+        assert list(generated_form._fields) == [
+            "secret",
+            "text_field",
+            "int_field",
+            "datetime_field",
+        ]
+
+
 @pytest.mark.xfail(raises=Exception)
 def test_complex_form_columns(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -2821,7 +2970,7 @@ def test_complex_form_columns(
 
 def test_form_args(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -2851,7 +3000,7 @@ def test_form_args(
 
 def test_form_override(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -2881,7 +3030,7 @@ def test_form_override(
 
 def test_form_onetoone(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -2927,7 +3076,7 @@ def test_relations() -> None:
 
 def test_on_model_change_delete(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -2971,7 +3120,7 @@ def test_on_model_change_delete(
 
 def test_multiple_delete(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -2997,7 +3146,7 @@ def test_multiple_delete(
 
 def test_default_sort(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -3074,7 +3223,7 @@ def test_default_sort(
 
 def test_complex_sort(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -3139,7 +3288,7 @@ def test_complex_sort(
 @pytest.mark.xfail(raises=Exception)
 def test_complex_sort_exception(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -3168,7 +3317,7 @@ def test_complex_sort_exception(
 
 def test_default_complex_sort(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -3217,7 +3366,7 @@ def test_default_complex_sort(
 )
 def test_extra_fields(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -3247,7 +3396,7 @@ def test_extra_fields(
 
 def test_extra_field_order(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -3320,7 +3469,7 @@ def test_modelview_localization(
     locale: str,
     expect_text: str,
     session_or_db: T_LITERAL_SESSION_OR_DB,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
 ) -> None:
     # We need to configure the default Babel locale _before_ the `babel` fixture is
     # initialised, so we have to use `request.getfixturevalue` to pull the fixture
@@ -3362,7 +3511,7 @@ def test_modelview_named_filter_localization(
     request: pytest.FixtureRequest,
     app: Flask,
     session_or_db: T_LITERAL_SESSION_OR_DB,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
 ) -> None:
     # We need to configure the default Babel locale _before_ the `babel` fixture is
     # initialised, so we have to use `request.getfixturevalue` to pull the fixture
@@ -3391,7 +3540,7 @@ def test_modelview_named_filter_localization(
 
 def test_custom_form_base(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -3414,7 +3563,7 @@ def test_custom_form_base(
 
 def test_ajax_fk(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -3482,7 +3631,7 @@ def test_ajax_fk(
 
 def test_ajax_fk_multi(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -3555,7 +3704,7 @@ def test_ajax_fk_multi(
 
 def test_safe_redirect(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -3611,7 +3760,7 @@ def test_safe_redirect(
 
 def test_relative_redirect_on_save_and_add_another(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -3654,7 +3803,7 @@ def test_relative_redirect_on_save_and_add_another(
 
 def test_simple_list_pager(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -3677,7 +3826,7 @@ def test_simple_list_pager(
 
 def test_customising_page_size(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -3689,87 +3838,12 @@ def test_customising_page_size(
         )
 
         param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
-        view1 = CustomModelView(
-            M1, param, endpoint="view1", page_size=20, can_set_page_size=False
-        )
-        admin.add_view(view1)
-
-        view2 = CustomModelView(
-            M1, param, endpoint="view2", page_size=5, can_set_page_size=False
-        )
-        admin.add_view(view2)
-
-        view3 = CustomModelView(
-            M1, param, endpoint="view3", page_size=20, can_set_page_size=True
-        )
-        admin.add_view(view3)
-
-        view4 = CustomModelView(
-            M1,
-            param,
-            endpoint="view4",
-            page_size=5,
-            page_size_options=(5, 10, 15),
-            can_set_page_size=True,
-        )
-        admin.add_view(view4)
-
-        client = app.test_client()
-
-        rv = client.get("/admin/view1/")
-        assert "instance-020" in rv.text
-        assert "instance-021" not in rv.text
-
-        # `can_set_page_size=False`, so only the default of 20 is available.
-        rv = client.get("/admin/view1/?page_size=50")
-        assert "instance-020" in rv.text
-        assert "instance-021" not in rv.text
-
-        # Check view2, which has `page_size=5` to change the default page size
-        rv = client.get("/admin/view2/")
-        assert "instance-005" in rv.text
-        assert "instance-006" not in rv.text
-
-        # Check view3, which has `can_set_page_size=True`
-        rv = client.get("/admin/view3/")
-        assert "instance-020" in rv.text
-        assert "instance-021" not in rv.text
-
-        rv = client.get("/admin/view3/?page_size=50")
-        assert "instance-050" in rv.text
-        assert "instance-051" not in rv.text
-
-        rv = client.get("/admin/view3/?page_size=100")
-        assert "instance-100" in rv.text
-        assert "instance-101" not in rv.text
-
-        # Invalid page sizes are reset to the default
-        rv = client.get("/admin/view3/?page_size=1")
-        assert "instance-020" in rv.text
-        assert "instance-021" not in rv.text
-
-        # Check view4, which has custom `page_size_options`
-        rv = client.get("/admin/view4/")
-        assert "instance-005" in rv.text
-        assert "instance-006" not in rv.text
-
-        # Invalid page sizes are reset to the default
-        rv = client.get("/admin/view4/?page_size=1")
-        assert "instance-005" in rv.text
-        assert "instance-006" not in rv.text
-
-        rv = client.get("/admin/view4/?page_size=10")
-        assert "instance-010" in rv.text
-        assert "instance-011" not in rv.text
-
-        rv = client.get("/admin/view4/?page_size=15")
-        assert "instance-015" in rv.text
-        assert "instance-016" not in rv.text
+        check_page_sizes(app, admin, partial(CustomModelView, M1, param))
 
 
 def test_unlimited_page_size(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -3818,7 +3892,7 @@ def test_unlimited_page_size(
 
 def test_advanced_joins(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -3902,7 +3976,7 @@ def test_advanced_joins(
 
 def test_multipath_joins(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -3941,7 +4015,7 @@ def test_different_bind_joins(
     babel: object | None,
     app_with_binds: Flask,
     session_or_db: T_LITERAL_SESSION_OR_DB,
-    sqla_db_ext_with_binds: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext_with_binds: SQLAProviderProtocol,
 ) -> None:
     admin = Admin(app_with_binds)
 
@@ -3958,7 +4032,8 @@ def test_different_bind_joins(
         first_id = Column(Integer, ForeignKey(Model1.id))
         first = relationship(Model1)
 
-    sqla_db_ext_with_binds.create_all()
+    with app_with_binds.app_context():
+        sqla_db_ext_with_binds.create_all()
 
     param = skip_or_return_session_or_db(sqla_db_ext_with_binds, session_or_db)
 
@@ -3973,7 +4048,7 @@ def test_different_bind_joins(
 
 def test_model_default(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -3994,7 +4069,7 @@ def test_model_default(
 
 def test_export_csv(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -4048,7 +4123,7 @@ STRING_CONSTANT = "Anyway, here's Wonderwall"
 
 def test_string_null_behavior(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -4146,7 +4221,7 @@ def test_string_null_behavior(
 
 def test_form_overrides(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -4168,8 +4243,7 @@ def test_form_overrides(
     # Test that the create form uses <input type="password">
     rv = client.get("/admin/usermodel/new/")
     data = rv.data.decode("utf-8")
-    with open("f.html", "w") as f:
-        f.write(data)
+
     # Check that the password input is of type password
     assert (
         '<input class="form-control" id="text" name="text" type="password" value="">'
@@ -4192,7 +4266,7 @@ def match_page_title_and_icon(data: str, title: str, icon_html: str) -> bool:
 
 def test_page_title(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -4267,18 +4341,17 @@ def test_page_title(
     raises=TypeError,
     strict=True,
 )
-def test_sqlalite_session_raises(app: Flask, sqla_db_ext: T_ANY_SQLA_PROVIDER) -> None:
+def test_sqlalite_session_raises(app: Flask, sqla_db_ext: SQLAProviderProtocol) -> None:
     if sqla_db_ext.__class__.__name__ != "SQLALiteProvider":
         pytest.skip("Only relevant for SQLALiteProvider")
 
-    Model, _ = create_models(sqla_db_ext)
     with app.app_context():
-        sqla_db_ext.create_all()
+        Model, _ = create_models(sqla_db_ext)
 
-    ModelView(Model, sqla_db_ext.db.session)  # type: ignore[arg-type]
+        ModelView(Model, sqla_db_ext.db.session)
 
 
-def _current_session(sqla_db_ext: T_ANY_SQLA_PROVIDER) -> Session:
+def _current_session(sqla_db_ext: SQLAProviderProtocol) -> Session:
     """Return the concrete ``Session`` bound to the current app context."""
     session = sqla_db_ext.db.session
     if isinstance(session, scoped_session):
@@ -4288,7 +4361,7 @@ def _current_session(sqla_db_ext: T_ANY_SQLA_PROVIDER) -> Session:
 
 def test_unique_validator_uses_request_scoped_session(
     app: Flask,
-    sqla_db_ext: T_ANY_SQLA_PROVIDER,
+    sqla_db_ext: SQLAProviderProtocol,
     admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
@@ -4301,11 +4374,12 @@ def test_unique_validator_uses_request_scoped_session(
         id = Column(Integer, primary_key=True)
         value = Column(String, unique=True)
 
-    sqla_db_ext.create_all()
+    with app.app_context():
+        sqla_db_ext.create_all()
 
-    # The ``sqla_db_ext`` fixture has already pushed an app context; this is the
-    # "startup" session that the validator must not hold on to.
-    scaffold_session = _current_session(sqla_db_ext)
+        # The ``sqla_db_ext`` fixture has already pushed an app context; this is the
+        # "startup" session that the validator must not hold on to.
+        scaffold_session = _current_session(sqla_db_ext)
 
     param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
     view = ModelView(UniqueTable, param)
@@ -4349,3 +4423,136 @@ def test_unique_validator_uses_request_scoped_session(
     # Nothing is left holding a connection open after the request ends.
     assert not request_session.in_transaction()
     assert not scaffold_session.in_transaction()
+
+
+def test_context_sensitive_column_defaults(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
+    """Context-sensitive SQLAlchemy column defaults must not crash form rendering
+    and should still be evaluated by SQLAlchemy on insert when left blank."""
+
+    def add_mr(context: t.Any) -> str:
+        name: str = context.get_current_parameters().get("first_name") or ""
+        return f"Mr. {name}" if name else name
+
+    def plus_12(context: t.Any) -> int:
+        counter: int = context.get_current_parameters()["counter"]
+        return counter + 12
+
+    def guarded_context(context: t.Any) -> str:
+        if context is None:
+            return "preview"
+        return f"ctx:{context.get_current_parameters().get('first_name', '')}"
+
+    class CallableContextDefault:
+        def __call__(self, context: t.Any) -> str:
+            return f"obj:{context.get_current_parameters().get('first_name', '')}"
+
+    class ContextDefaultModel(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+        __tablename__ = "context_default_model"
+        id = Column(Integer, primary_key=True)
+        first_name = Column(String(100), nullable=False)
+        counter = Column(Integer, nullable=False)
+        greeting = Column(String(100), nullable=True, default=add_mr)
+        computed_int = Column(Integer, nullable=True, default=plus_12)
+        callable_obj = Column(
+            String(100), nullable=True, default=CallableContextDefault()
+        )
+        guarded = Column(String(100), nullable=True, default=guarded_context)
+        zero_arg = Column(String(100), nullable=True, default=lambda: "zero-val")
+
+    with app.app_context():
+        sqla_db_ext.create_all()
+
+    param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+    view = CustomModelView(ContextDefaultModel, param)
+    admin.add_view(view)
+
+    client = app.test_client()
+
+    rv = client.get("/admin/contextdefaultmodel/new/")
+    assert rv.status_code == 200
+    assert b'value="zero-val"' in rv.data
+    assert b'value="preview"' in rv.data
+
+    rv = client.post(
+        "/admin/contextdefaultmodel/new/",
+        data={
+            "first_name": "John",
+            "counter": "30",
+            "greeting": "",
+            "computed_int": "",
+            "callable_obj": "",
+            "guarded": "",
+            "zero_arg": "zero-val",
+        },
+    )
+    assert rv.status_code == 302
+
+    with app.app_context():
+        created = _current_session(sqla_db_ext).query(ContextDefaultModel).one()
+    assert created.greeting == "Mr. John"
+    assert created.computed_int == 42
+    assert created.callable_obj == "obj:John"
+    assert created.guarded == "ctx:John"
+    assert created.zero_arg == "zero-val"
+
+    rv = client.post(
+        "/admin/contextdefaultmodel/new/",
+        data={
+            "first_name": "Jane",
+            "counter": "10",
+            "greeting": "Dr. Jane",
+            "computed_int": "99",
+            "callable_obj": "custom",
+            "guarded": "manual",
+            "zero_arg": "override",
+        },
+    )
+    assert rv.status_code == 302
+
+    with app.app_context():
+        overridden = (
+            _current_session(sqla_db_ext)
+            .query(ContextDefaultModel)
+            .filter_by(first_name="Jane")
+            .one()
+        )
+    assert overridden.greeting == "Dr. Jane"
+    assert overridden.computed_int == 99
+    assert overridden.callable_obj == "custom"
+    assert overridden.guarded == "manual"
+    assert overridden.zero_arg == "override"
+
+
+def test_zero_arg_default_attribute_error_is_not_swallowed(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
+    """AttributeError from a zero-arg column default must propagate rather than
+    being mistaken for a context-sensitive default."""
+
+    def broken_default() -> str:
+        none_val: t.Any = None
+        return str(none_val.missing_attribute)
+
+    class BrokenDefaultModel(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+        __tablename__ = "broken_default_model"
+        id = Column(Integer, primary_key=True)
+        name = Column(String(100), nullable=True, default=broken_default)
+
+    with app.app_context():
+        sqla_db_ext.create_all()
+
+    param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+    view = CustomModelView(BrokenDefaultModel, param)
+    admin.add_view(view)
+
+    with app.test_request_context("/"):
+        with pytest.raises(AttributeError):
+            view.create_form()
