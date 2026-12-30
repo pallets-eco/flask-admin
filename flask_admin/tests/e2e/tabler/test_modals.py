@@ -1,9 +1,11 @@
 """End-to-end tests for create/edit/details modals with the Tabler theme (htmx)."""
 
+import pytest
 from playwright.sync_api import expect
 from playwright.sync_api import Locator
 from playwright.sync_api import Page
 
+from flask_admin.tests.e2e.app_factory import BookView
 from flask_admin.tests.e2e.helpers import author_names
 from flask_admin.tests.e2e.helpers import LiveServer
 from flask_admin.tests.e2e.helpers import row
@@ -18,7 +20,7 @@ def _modal(page: Page) -> Locator:
 
 def _open_create(page: Page, live_server: LiveServer) -> Locator:
     page.goto(f"{live_server.url}{LIST_PATH}")
-    page.locator("#fa_list").get_by_role("link", name="Create").click()
+    page.locator("#fa_list a[title='Create New Record']").click()
     name = _modal(page).locator("input[name=name]")
     expect(name).to_be_visible()
     return name
@@ -88,7 +90,25 @@ def test_details_modal_can_be_filtered(page: Page, live_server: LiveServer) -> N
 def test_failed_load_is_reported(page: Page, live_server: LiveServer) -> None:
     page.goto(f"{live_server.url}{LIST_PATH}")
     page.route("**/authormodal/new/**", lambda route: route.fulfill(status=500))
-    page.locator("#fa_list").get_by_role("link", name="Create").click()
+    page.locator("#fa_list a[title='Create New Record']").click()
     expect(_modal(page).get_by_role("alert")).to_have_text(
         "Something went wrong. Please try again."
+    )
+
+
+def test_dropdown_search_works_in_a_modal(
+    page: Page, live_server: LiveServer, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Bootstrap's focus trap would move the focus from the search box to the modal
+    monkeypatch.setattr(BookView, "create_modal", True)
+    page.goto(f"{live_server.url}/admin/book/")
+    page.locator("#fa_list a[title='Create New Record']").click()
+    _modal(page).locator(".select2-container").first.click()
+    page.locator(".select2-drop-active input.select2-input").click()
+    page.keyboard.type("Dick")
+    options = page.locator(".select2-drop-active .select2-results li")
+    expect(options).to_have_text(["Charles Dickens"])
+    options.click()
+    expect(_modal(page).locator(".select2-chosen").first).to_have_text(
+        "Charles Dickens"
     )
