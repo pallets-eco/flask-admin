@@ -85,6 +85,7 @@ class TablerTheme(Theme):
     """
 
     folder: typing.Literal["tabler"] = field(default="tabler", kw_only=True)
+    inline_editing: typing.Literal["htmx"] = field(default="htmx", kw_only=True)
     base_template: str = "admin/base.html"
     fluid: bool = False
     primary: TablerPrimary | None = None

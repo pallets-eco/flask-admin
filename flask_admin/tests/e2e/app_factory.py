@@ -22,6 +22,8 @@ db = SQLAlchemy()
 class Author(db.Model):  # type: ignore[misc, name-defined]
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(64), nullable=False)
+    nickname = db.Column(db.String(64))
+    born_on = db.Column(db.Date)
 
     def __str__(self) -> str:
         return self.name
@@ -41,7 +43,7 @@ class AuthorView(ModelView):
     can_view_details = True
     column_filters = ["name"]
     column_searchable_list = ["name"]
-    column_editable_list = ["name"]
+    column_editable_list = ["name", "nickname", "born_on"]
     form_args = {
         "name": {"validators": [InputRequired()]},
     }

@@ -1,6 +1,6 @@
 # SQLAlchemy column_editable_list Example
 
-This example demonstrates inline editing in Flask-Admin list views using `column_editable_list`. It covers all supported field types:
+This example demonstrates inline editing in Flask-Admin list views using `column_editable_list` and the Tabler theme. It covers all supported field types:
 
 - **StringField** - text input
 - **TextAreaField** - text area
@@ -23,6 +23,12 @@ cd flask-admin/examples/sqla_column_editable
 ```
 
 > This example uses [`uv`](https://docs.astral.sh/uv/) to manage its dependencies and developer environment.
+
+The Tabler theme's assets are not part of the repository yet. Install them once from the repository root (requires NPM):
+
+```shell
+make setup-assets
+```
 
 Run the example using `uv`, which will manage the environment and dependencies automatically:
 

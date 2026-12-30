@@ -229,7 +229,7 @@ def test_query_ajax_model_loader_initialization(db: t.Any) -> None:
     assert loader.options == {"fields": ["name"]}
 
 
-def test_column_editable_list(app: Flask, db: t.Any, admin: Admin) -> None:
+def test_column_editable_list(app: Flask, db: t.Any, tabler_admin: Admin) -> None:
     class EditableModel(Document):  # type: ignore[misc]
         meta = {"collection": "editable_test"}
         test1 = StringField(max_length=20)
@@ -255,10 +255,10 @@ def test_column_editable_list(app: Flask, db: t.Any, admin: Admin) -> None:
         column_editable_list = ["ref"]
 
     view = EditableModelView(EditableModel, "EditableModel", endpoint="editable_model")
-    admin.add_view(view)
+    tabler_admin.add_view(view)
 
     view2 = RelatedModelView(RelatedModel, "RelatedModel", endpoint="editable_related")
-    admin.add_view(view2)
+    tabler_admin.add_view(view2)
 
     # Seed data
     obj1 = EditableModel(test1="val1", test2="val2").save()

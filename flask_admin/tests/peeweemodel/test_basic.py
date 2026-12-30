@@ -299,6 +299,25 @@ def test_column_editable_list(
     assert "test1_val_3" in data
 
 
+def test_ajax_edit(app: Flask, db: t.Any, tabler_admin: Admin) -> None:
+    Model1, Model2 = create_models(db)
+    form_args = {"test1": {"validators": [validators.Length(max=20)]}}
+    tabler_admin.add_view(
+        CustomModelView(Model1, column_editable_list=["test1"], form_args=form_args)
+    )
+    fill_db(Model1, Model2)
+    client = app.test_client()
+    url = "/admin/model1/ajax/edit/?pk=1&field=test1"
+
+    assert 'class="editable-cell"' in client.get("/admin/model1/").text
+
+    rv = client.post(url, data={"test1": "inline-edit"})
+    assert rv.status_code == 200
+    assert "inline-edit" in rv.text
+
+    assert client.post(url, data={"test1": "x" * 21}).status_code == 422
+
+
 def test_details_view(app: Flask, db: peewee.SqliteDatabase, admin: Admin) -> None:
     Model1, Model2 = create_models(db)
 

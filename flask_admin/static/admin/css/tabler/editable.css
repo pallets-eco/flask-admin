@@ -1,0 +1,75 @@
+/* Inline editing in the list view (column_editable_list) */
+.editable-cell {
+  padding: 0;
+  border: 0;
+  border-bottom: 1px dashed var(--tblr-primary);
+  background: none;
+  color: var(--tblr-primary);
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+
+.editable-cell:hover {
+  border-bottom-style: solid;
+}
+
+.editable-empty {
+  font-style: italic;
+  opacity: .75;
+}
+
+.editable-popover {
+  position: fixed;
+  z-index: 1050;
+  padding: .75rem 1rem;
+  border: 1px solid var(--tblr-border-color);
+  border-radius: var(--tblr-border-radius);
+  background: var(--tblr-bg-surface);
+  box-shadow: 0 .25rem .5rem rgba(0, 0, 0, .1);
+  white-space: nowrap;
+}
+
+/* arrow pointing to the edited cell */
+.editable-popover::before {
+  position: absolute;
+  top: -6px;
+  left: 20px;
+  width: 12px;
+  height: 12px;
+  border-top: 1px solid var(--tblr-border-color);
+  border-left: 1px solid var(--tblr-border-color);
+  background: var(--tblr-bg-surface);
+  content: "";
+  transform: rotate(45deg);
+}
+
+.editable-form {
+  gap: .5rem;
+}
+
+.editable-form .form-control,
+.editable-form .form-select {
+  min-width: 10em;
+}
+
+.editable-form textarea.form-control {
+  min-width: 15em;
+  min-height: 7.5em;
+}
+
+.editable-form .btn-sm {
+  padding: .375rem .5rem;
+  font-size: .875rem;
+}
+
+.editable-popover-error {
+  max-width: 20rem;
+  margin-top: 4px;
+  font-size: 12px;
+  white-space: normal;
+}
+
+.editable-popover-error:first-child {
+  margin-top: 0;
+}

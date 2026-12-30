@@ -2748,7 +2748,8 @@ class BaseModelView(BaseView, ActionsMixin):
     def ajax_edit(self) -> str | tuple[str, int]:
         """
         Inline edit form of a single value in list view, as HTML fragments for
-        themes with ``inline_editing="htmx"``. The value is identified by the ``pk`` and ``field`` query arguments.
+        themes with ``inline_editing="htmx"``. The value is identified by the ``pk``
+        and ``field`` query arguments.
 
         ``GET`` returns the form. ``POST`` saves it and returns the updated cell as
         an out-of-band swap, or the form with its errors and status code 422.

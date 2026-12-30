@@ -10,8 +10,10 @@ from flask_admin import form
 from flask_admin.model.form import create_editable_list_form
 from flask_admin.tests.test_model import MockModelView
 from flask_admin.tests.test_model import Model
+from flask_admin.theme import Bootstrap4Theme
 from flask_admin.theme import BootstrapTheme
 from flask_admin.theme import TablerTheme
+from flask_admin.theme import Theme
 
 
 def _make_app(template_folder: Path | None = None) -> Flask:
@@ -41,6 +43,11 @@ class EditableMockModelView(MockModelView):
         # create_editable_list_form swaps the widget on the form's unbound fields,
         # so it gets its own form instead of test_model's shared one.
         return create_editable_list_form(form.BaseForm, EditableForm, widget)
+
+    def get_list(self, *args, **kwargs):  # type: ignore[no-untyped-def]
+        # The list view goes over the rows twice when columns are editable
+        count, rows = super().get_list(*args, **kwargs)
+        return count, list(rows)
 
 
 @pytest.mark.filterwarnings("ignore:unclosed file:ResourceWarning")
@@ -121,17 +128,28 @@ def test_tabler_brand_links_to_index_view() -> None:
 
 
 @pytest.mark.filterwarnings("ignore:unclosed file:ResourceWarning")
-def test_tabler_editable_columns_expose_bootstrap_global() -> None:
-    app = _make_app()
-    admin = Admin(app, theme=TablerTheme())
-    admin.add_view(EditableMockModelView(Model, column_editable_list=["col1"]))
+def test_inline_editing_is_chosen_by_the_theme() -> None:
+    def list_view(theme: Theme) -> str:
+        app = _make_app()
+        admin = Admin(app, theme=theme)
+        admin.add_view(EditableMockModelView(Model, column_editable_list=["col1"]))
+        client = app.test_client()
+        # x-editable themes have no templates for the htmx endpoint
+        uses_htmx = theme.inline_editing == "htmx"
+        rv = client.get("/admin/model/ajax/edit/?pk=1&field=col1")
+        assert rv.status_code == (200 if uses_htmx else 404)
+        return client.get("/admin/model/").get_data(as_text=True)
 
-    data = app.test_client().get("/admin/model/").get_data(as_text=True)
+    data = list_view(TablerTheme())
+    assert 'class="editable-cell' in data
+    assert 'id="editable-popover"' in data
+    assert "vendor/htmx/htmx.min.js" in data
+    assert "x-editable" not in data
 
-    alias = "window.bootstrap = window.bootstrap || window.tabler;"
-    editable = "bootstrap5-editable/js/bootstrap-editable.min.js"
-    assert alias in data
-    assert data.index(alias) < data.index(editable)
+    data = list_view(Bootstrap4Theme())
+    assert 'data-role="x-editable"' in data
+    assert "vendor/x-editable/js/bootstrap4-editable.min.js" in data
+    assert "htmx" not in data
 
 
 @pytest.mark.filterwarnings("ignore:unclosed file:ResourceWarning")

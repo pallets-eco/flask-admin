@@ -256,7 +256,9 @@ class HTMXEditableWidget:
             "aria-haspopup": "dialog",
             "hx-get": get_editable_url(pk, field.name),
             "hx-target": "#editable-popover",
-            "hx-swap": "innerHTML",
+            # Without a settle delay, htmx handles the form as soon as it is shown.
+            # Otherwise a quick Enter would submit it natively and lose the value.
+            "hx-swap": "innerHTML settle:0ms",
             # only the last clicked cell may open the popover
             "hx-sync": "#editable-popover:replace",
         }

@@ -68,6 +68,7 @@ except ImportError:
 from flask_admin.tests.conftest import SQLAProviderProtocol
 from flask_admin.tests.conftest import T_LITERAL_SESSION_OR_DB
 from flask_admin.tests.pagination import check_page_sizes
+from flask_admin.theme import TablerTheme
 
 
 class CustomModelView(ModelView):
@@ -747,7 +748,7 @@ def test_column_editable_list(
         # Test in-line edit field rendering
         rv = client.get("/admin/model1/")
         data = rv.data.decode("utf-8")
-        assert "hx-get=" in data
+        assert 'data-role="x-editable"' in data
 
         # Form - Test basic in-line edit functionality
         rv = client.post(
@@ -816,7 +817,7 @@ def test_column_editable_list(
 def test_ajax_edit_endpoint(
     app: Flask,
     sqla_db_ext: SQLAProviderProtocol,
-    admin: Admin,
+    tabler_admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
     """Tests the GET /ajax/edit/ endpoint returns an edit form fragment."""
@@ -827,11 +828,11 @@ def test_ajax_edit_endpoint(
         view = CustomModelView(
             Model1, param, column_editable_list=["test1", "enum_field"]
         )
-        admin.add_view(view)
+        tabler_admin.add_view(view)
 
         # Add view2 before any requests so Flask can register the blueprint
         view2 = CustomModelView(Model2, param)
-        admin.add_view(view2)
+        tabler_admin.add_view(view2)
 
         fill_db(sqla_db_ext, Model1, Model2)
 
@@ -860,7 +861,7 @@ def test_ajax_edit_endpoint(
 def test_ajax_edit_save(
     app: Flask,
     sqla_db_ext: SQLAProviderProtocol,
-    admin: Admin,
+    tabler_admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
     """POST /ajax/edit/ swaps the cell out-of-band, or returns the form with 422."""
@@ -873,7 +874,7 @@ def test_ajax_edit_save(
     with app.app_context():
         Model1, Model2 = create_models(sqla_db_ext)
         param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
-        admin.add_view(
+        tabler_admin.add_view(
             RejectingView(Model1, param, column_editable_list=["test1", "enum_field"])
         )
         fill_db(sqla_db_ext, Model1, Model2)
@@ -929,7 +930,7 @@ def test_editable_list_works_with_strict_csp(
     """Inline editing needs neither inline styles nor ``eval`` (trigger filters)."""
     with app.app_context():
         Model1, Model2 = create_models(sqla_db_ext)
-        admin = Admin(app, csp_nonce_generator=lambda: "nonce")
+        admin = Admin(app, theme=TablerTheme(), csp_nonce_generator=lambda: "nonce")
         admin.add_view(
             CustomModelView(Model1, sqla_db_ext.db, column_editable_list=["test1"])
         )
@@ -951,7 +952,7 @@ def test_editable_list_works_with_strict_csp(
 def test_ajax_edit_unchanged_unique_value(
     app: Flask,
     sqla_db_ext: SQLAProviderProtocol,
-    admin: Admin,
+    tabler_admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
     """Saving a unique value without changing it is not a duplicate."""
@@ -964,7 +965,7 @@ def test_ajax_edit_unchanged_unique_value(
 
         sqla_db_ext.create_all()
         param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
-        admin.add_view(
+        tabler_admin.add_view(
             CustomModelView(
                 UniqueModel, param, endpoint="unique", column_editable_list=["name"]
             )
@@ -983,7 +984,7 @@ def test_ajax_edit_unchanged_unique_value(
 def test_editable_endpoints_require_can_edit(
     app: Flask,
     sqla_db_ext: SQLAProviderProtocol,
-    admin: Admin,
+    tabler_admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
     """Both inline-edit endpoints must 404 when the view forbids editing,
@@ -998,7 +999,7 @@ def test_editable_endpoints_require_can_edit(
             column_editable_list=["test1"],
             can_edit=False,
         )
-        admin.add_view(view)
+        tabler_admin.add_view(view)
 
         fill_db(sqla_db_ext, Model1, Model2)
 
@@ -1026,7 +1027,7 @@ def test_editable_endpoints_require_can_edit(
 def test_editable_custom_list_widget_used_after_update(
     app: Flask,
     sqla_db_ext: SQLAProviderProtocol,
-    admin: Admin,
+    tabler_admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
     """A custom display widget passed to ``scaffold_list_form`` must also render
@@ -1048,7 +1049,7 @@ def test_editable_custom_list_widget_used_after_update(
 
         param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
         view = CustomListWidgetView(Model1, param, column_editable_list=["test1"])
-        admin.add_view(view)
+        tabler_admin.add_view(view)
 
         fill_db(sqla_db_ext, Model1, Model2)
 
@@ -1077,14 +1078,14 @@ def test_editable_boolean_options_localized(
 ) -> None:
     """The Yes/No options of the inline boolean editor are translated."""
     app.config["BABEL_DEFAULT_LOCALE"] = "tr"
-    admin = request.getfixturevalue("admin")
+    tabler_admin = request.getfixturevalue("tabler_admin")
 
     with app.app_context():
         Model1, Model2 = create_models(sqla_db_ext)
 
         param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
         view = CustomModelView(Model1, param, column_editable_list=["bool_field"])
-        admin.add_view(view)
+        tabler_admin.add_view(view)
 
         fill_db(sqla_db_ext, Model1, Model2)
 
@@ -1100,7 +1101,7 @@ def test_editable_boolean_options_localized(
 def test_editable_list_field_types(
     app: Flask,
     sqla_db_ext: SQLAProviderProtocol,
-    admin: Admin,
+    tabler_admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
     """Tests inline editing for various field types."""
@@ -1119,7 +1120,7 @@ def test_editable_list_field_types(
                 "datetime_field",
             ],
         )
-        admin.add_view(view)
+        tabler_admin.add_view(view)
 
         view2 = CustomModelView(
             Model2,
@@ -1129,7 +1130,7 @@ def test_editable_list_field_types(
                 "float_field",
             ],
         )
-        admin.add_view(view2)
+        tabler_admin.add_view(view2)
 
         fill_db(sqla_db_ext, Model1, Model2)
 
@@ -1234,7 +1235,7 @@ def test_editable_list_field_types(
 def test_editable_partial_update_preserves_other_fields(
     app: Flask,
     sqla_db_ext: SQLAProviderProtocol,
-    admin: Admin,
+    tabler_admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
     """An inline update must touch only the edited field.
@@ -1247,7 +1248,7 @@ def test_editable_partial_update_preserves_other_fields(
         Model1, Model2 = create_models(sqla_db_ext)
 
         param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
-        admin.add_view(
+        tabler_admin.add_view(
             CustomModelView(Model1, param, column_editable_list=["test1", "bool_field"])
         )
 
@@ -1287,7 +1288,7 @@ def test_editable_partial_update_preserves_other_fields(
 def test_editable_widgets_isolated_between_views(
     app: Flask,
     sqla_db_ext: SQLAProviderProtocol,
-    admin: Admin,
+    tabler_admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
     """Two editable views must not share ``_original_widgets`` state.
@@ -1303,11 +1304,11 @@ def test_editable_widgets_isolated_between_views(
 
         param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
         # View A: a date field is editable (original widget = datepicker).
-        admin.add_view(
+        tabler_admin.add_view(
             CustomModelView(Model1, param, column_editable_list=["date_field"])
         )
         # View B: a plain string field is editable (original widget = text input).
-        admin.add_view(
+        tabler_admin.add_view(
             CustomModelView(
                 Model2, param, endpoint="model2", column_editable_list=["string_field"]
             )
@@ -1468,6 +1469,54 @@ def test_editable_list_special_pks(
         param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
         view = CustomModelView(Model1, param, column_editable_list=["val1"])
         admin.add_view(view)
+
+        sqla_db_ext.db.session.add(Model1("1-1", "test1"))
+        sqla_db_ext.db.session.add(Model1("1-5", "test2"))
+        sqla_db_ext.db.session.commit()
+
+        client = app.test_client()
+
+        # Form - Test basic in-line edit functionality
+        rv = client.post(
+            "/admin/model1/ajax/update/",
+            data={
+                "list_form_pk": "1-1",
+                "val1": "change-success-1",
+            },
+        )
+        data = rv.data.decode("utf-8")
+        assert "Record was successfully saved." == data
+
+        # ensure the value has changed
+        rv = client.get("/admin/model1/")
+        data = rv.data.decode("utf-8")
+        assert "change-success-1" in data
+
+
+def test_ajax_edit_special_pks(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    tabler_admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
+    """Tests the htmx editor + a primary key with special characters"""
+    with app.app_context():
+
+        class Model1(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+            __tablename__ = "model1"
+
+            def __init__(self, id: t.Any = None, val1: t.Any = None) -> None:
+                self.id = id
+                self.val1 = val1
+
+            id = Column(String(20), primary_key=True)  # type: ignore[assignment]
+            val1 = Column(String(20))
+
+        sqla_db_ext.create_all()
+
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+        view = CustomModelView(Model1, param, column_editable_list=["val1"])
+        tabler_admin.add_view(view)
 
         sqla_db_ext.db.session.add(Model1("1-1", "test1"))
         sqla_db_ext.db.session.add(Model1("1-5", "test2"))
@@ -3911,7 +3960,7 @@ def test_customising_page_size(
         M1, _ = create_models(sqla_db_ext)
 
         sqla_db_ext.db.session.add_all(
-            [M1(test1=str(f"instance-{x + 1:03d}")) for x in range(101)]
+            [M1(test1=str(f"instance-{x+1:03d}")) for x in range(101)]
         )
 
         param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)

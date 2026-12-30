@@ -160,16 +160,10 @@
                                         {%- endif -%}
                                     {% endblock list_row_actions_column %}
                                     {% for c, name in list_columns %}
-                                        <td class="col-{{ c }}">
+                                        <td class="col-{{ c }}"{% if admin_view.is_editable(c) %} id="{{ get_editable_cell_id(get_pk_value(row), c) }}"{% endif %}>
                                             {% if admin_view.is_editable(c) %}
                                                 {% set form = list_forms[get_pk_value(row)] %}
-                                                {% if form.csrf_token is defined and form.csrf_token %}
-                                                    {{ form[c](pk=get_pk_value(row) , display_value=get_value(row, c), csrf=form.csrf_token._value()) }}
-                                                {% elif csrf_token is defined and csrf_token %}
-                                                    {{ form[c](pk=get_pk_value(row) , display_value=get_value(row, c), csrf=csrf_token()) }}
-                                                {% else %}
-                                                    {{ form[c](pk=get_pk_value(row) , display_value=get_value(row, c)) }}
-                                                {% endif %}
+                                                {{ form[c](pk=get_pk_value(row), display_value=get_value(row, c)) }}
                                             {% else %}
                                                 {{ get_value(row, c) }}
                                             {% endif %}
@@ -212,6 +206,11 @@
     {% if filter_groups %}
         <div id="filter-groups-data" style="display:none;">{{ filter_groups|tojson|safe }}</div>
         <div id="active-filters-data" style="display:none;">{{ active_filters|tojson|safe }}</div>
+    {% endif %}
+    {% if editable_columns %}
+        <div id="editable-popover"
+             data-server-error="{{ _gettext('Something went wrong. Please try again.') }}"
+             data-network-error="{{ _gettext('Network error. Please try again.') }}"></div>
     {% endif %}
     {{ lib.form_js() }}
     <script {{ admin_csp_nonce_attribute }} src="{{ admin_static.url(filename='admin/js/tabler_modal.js') }}"

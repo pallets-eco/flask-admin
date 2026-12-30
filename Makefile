@@ -176,6 +176,3 @@ setup-assets:
 	@echo "Copying Tabler..."
 	mkdir -p $(VENDOR_PATH)/tabler
 	cp -a $(NODE_MODULES)/@tabler/core/dist/. $(VENDOR_PATH)/tabler/
-	@echo "Copying X-editable..."
-	mkdir -p $(VENDOR_PATH)/skycyclone/x-editable
-	cp -a $(NODE_MODULES)/X-editable/dist/. $(VENDOR_PATH)/skycyclone/x-editable/

@@ -3,27 +3,13 @@ Changelog
 
 [unreleased]
 ------------------
-Breaking changes:
+New functionality:
 
-* XEditableWidget has been replaced by HTMXEditableWidget, which removes the dependency on the unmaintained
-  x-editable library. XEditableWidget remains as a deprecated alias, but HTMXEditableWidget should be used for any new
-  development and existing code should be migrated accordingly.
-  Subsequently, the ``get_kwargs`` method on ``XEditableWidget`` no
-  longer has any effect. It existed solely to produce x-editable data
-  attributes which are not used in the new implementation. To customise
-  inline edit rendering, override ``HTMXEditableWidget.__call__`` instead::
-
-      from flask_admin.model.widgets import HTMXEditableWidget
-
-      class CustomWidget(HTMXEditableWidget):
-          def __call__(self, field, **kwargs):
-              # custom rendering logic
-              return super().__call__(field, **kwargs)
-
-  The list view now edits values through the new ``ajax/edit/`` endpoint, which returns HTML fragments. The
-  ``ajax/update/`` endpoint and its plain text responses are unchanged. Custom list templates that render editable
-  cells themselves need the ``id`` from ``get_editable_cell_id()`` on the ``<td>`` and the ``#editable-popover``
-  element, see ``admin/model/list.html``.
+* Added the Tabler theme, ``flask_admin.theme.TablerTheme`` (closes #2443). It edits ``column_editable_list`` values
+  with htmx through the new ``ajax/edit/`` endpoint, which returns HTML fragments. To customise its cells, pass an
+  instance of a ``flask_admin.model.widgets.HTMXEditableWidget`` subclass to ``scaffold_list_form()``. Other themes can
+  opt in with ``Theme.inline_editing``. The Bootstrap 4 theme still uses x-editable, and ``XEditableWidget`` and
+  ``ajax/update/`` keep working as before.
 
 Bugfixes:
 

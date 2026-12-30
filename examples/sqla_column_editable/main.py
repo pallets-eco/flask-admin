@@ -6,7 +6,7 @@ from datetime import time
 from flask import Flask
 from flask_admin import Admin
 from flask_admin.contrib.sqla import ModelView
-from flask_admin.theme import Bootstrap4Theme
+from flask_admin.theme import TablerTheme
 from flask_sqlalchemy import SQLAlchemy
 
 db = SQLAlchemy()
@@ -104,9 +104,7 @@ app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///db.sqlite"
 
 db.init_app(app)
 
-admin = Admin(
-    app, name="Click any editable column value to edit inline", theme=Bootstrap4Theme(inline_editing="htmx")
-)
+admin = Admin(app, name="Inline editing", theme=TablerTheme())
 admin.add_view(DishView(Dish, db, name="Dishes"))
 admin.add_view(CuisineView(Cuisine, db, name="Cuisines"))
 
