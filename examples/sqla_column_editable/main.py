@@ -37,7 +37,7 @@ class Dish(db.Model):
     description = db.Column(db.Text, nullable=True)
     # IntegerField
     calories = db.Column(db.Integer, nullable=True)
-    # FloatField
+    # DecimalField
     price = db.Column(db.Float, nullable=False)
     # BooleanField
     vegetarian = db.Column(db.Boolean, default=False)
@@ -76,7 +76,7 @@ class DishView(ModelView):
     column_editable_list = [
         "name",  # StringField
         "description",  # TextAreaField
-        "price",  # FloatField
+        "price",  # DecimalField
         "calories",  # IntegerField
         "vegetarian",  # BooleanField
         "available",  # BooleanField
@@ -157,7 +157,7 @@ with app.app_context():
         ]
         db.session.add_all(dishes)
         db.session.commit()
-        print("Seeded 5 cuisines and 6 dishes.")
+        print(f"Seeded {len(cuisines)} cuisines and {len(dishes)} dishes.")
 
 
 if __name__ == "__main__":

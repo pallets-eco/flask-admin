@@ -169,7 +169,7 @@ VENDOR_PATH = flask_admin/static/vendor
 .PHONY: setup-assets
 setup-assets:
 	@echo "Installing dependencies..."
-	npm install --no-optional
+	npm install --omit=optional
 	@echo "Copying Font Awesome..."
 	mkdir -p $(VENDOR_PATH)/fontawesome
 	cp -a $(NODE_MODULES)/@fortawesome/fontawesome-free/. $(VENDOR_PATH)/fontawesome/

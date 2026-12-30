@@ -1,11 +1,11 @@
 # SQLAlchemy column_editable_list Example
 
-This example demonstrates inline editing in Flask-Admin list views using `column_editable_list` and the Tabler theme. It covers all supported field types:
+This example demonstrates inline editing in Flask-Admin list views using `column_editable_list` and the Tabler theme. It covers these field types:
 
 - **StringField** - text input
 - **TextAreaField** - text area
 - **IntegerField** - number input
-- **FloatField** - number input (decimal)
+- **DecimalField** - number input, for a `Float` column
 - **BooleanField** - Yes/No select
 - **DateField** - date picker
 - **TimeField** - time picker
