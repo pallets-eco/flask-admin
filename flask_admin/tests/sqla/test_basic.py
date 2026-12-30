@@ -4170,6 +4170,11 @@ class _ZeroEnum(enum.Enum):
     one = 1
 
 
+class _StrEnumLabel(str, enum.Enum):
+    zero = "Zero"
+    one = "One"
+
+
 @pytest.mark.parametrize(
     "choices, impl, values, label",
     [
@@ -4189,6 +4194,13 @@ class _ZeroEnum(enum.Enum):
             (0, 1),
             "Zero",
             id="lazy-label",
+        ),
+        pytest.param(
+            [(0, _StrEnumLabel.zero), (1, _StrEnumLabel.one)],
+            Integer,
+            (0, 1),
+            "Zero",
+            id="str-enum-label",
         ),
     ],
 )

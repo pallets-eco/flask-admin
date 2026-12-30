@@ -601,7 +601,7 @@ class EnumFilterNotInList(FilterNotInList):
 
 def _iter_choice_pairs(
     column: T_SQLALCHEMY_COLUMN | T_INSTRUMENTED_ATTRIBUTE,
-) -> t.Iterator[tuple[t.Any, T_TRANSLATABLE]]:
+) -> t.Iterator[tuple[t.Any, str]]:
     """Yield ``(stored value, label)`` pairs from a ``ChoiceType`` column.
 
     ``ChoiceType.choices`` is either an ``Enum`` class, whose member names are
@@ -614,7 +614,10 @@ def _iter_choice_pairs(
         for member in members:
             yield member.value, member.name
     else:
-        yield from choices
+        for value, label in choices:
+            # Keep ``str`` subclasses: ``str()`` turns a ``(str, Enum)`` label
+            # into ``Class.member`` instead of its text.
+            yield value, label if isinstance(label, str) else str(label)
 
 
 def _choice_values_with_label(
@@ -622,7 +625,7 @@ def _choice_values_with_label(
 ) -> list[t.Any]:
     """Return the stored value whose label equals ``user_query``, if any."""
     for value, label in _iter_choice_pairs(column):
-        if str(label) == user_query:
+        if label == user_query:
             return [value]
     return []
 
@@ -633,9 +636,7 @@ def _choice_values_containing(
     """Return the stored values whose label contains ``user_query``, ignoring case."""
     needle = user_query.lower()
     return [
-        value
-        for value, label in _iter_choice_pairs(column)
-        if needle in str(label).lower()
+        value for value, label in _iter_choice_pairs(column) if needle in label.lower()
     ]
 
 
