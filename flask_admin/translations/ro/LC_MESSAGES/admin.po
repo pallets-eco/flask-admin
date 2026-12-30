@@ -639,6 +639,51 @@ msgstr "Ceva nu a mers bine. Încercați din nou."
 msgid "Network error. Please try again."
 msgstr "Eroare de rețea. Încercați din nou."
 
+#: ../flask_admin/templates/tabler/admin/base.html:50
+msgid "Toggle navigation"
+msgstr "Comută navigarea"
+
+#: ../flask_admin/templates/tabler/admin/base.html:98
+msgid "Enable dark mode"
+msgstr "Activează modul întunecat"
+
+#: ../flask_admin/templates/tabler/admin/base.html:106
+msgid "Enable light mode"
+msgstr "Activează modul luminos"
+
+#: ../flask_admin/templates/tabler/admin/base.html:128
+msgid "Admin"
+msgstr "Administrare"
+
+#: ../flask_admin/templates/tabler/admin/file/list.html:82
+msgid "Actions"
+msgstr "Acțiuni"
+
+#: ../flask_admin/templates/tabler/admin/model/inline_list_base.html:20
+msgid "Remove"
+msgstr "Elimină"
+
+#: ../flask_admin/templates/tabler/admin/model/layout.html:87
+#, python-format
+msgid "Search: %(placeholder)s"
+msgstr "Caută: %(placeholder)s"
+
+#: ../flask_admin/templates/tabler/admin/model/layout.html:92
+msgid "Clear search"
+msgstr "Șterge căutarea"
+
+#: ../flask_admin/templates/tabler/admin/model/modals/create.html:9
+msgid "The changes you made will be lost if you navigate away from this page."
+msgstr "Modificările făcute se vor pierde dacă părăsiți această pagină."
+
+#: ../flask_admin/templates/tabler/admin/model/modals/create.html:12
+msgid "Full Screen"
+msgstr "Ecran complet"
+
+#: ../flask_admin/templates/tabler/admin/model/modals/details.html:9
+msgid "Are you sure you want to leave this page?"
+msgstr "Sigur doriți să părăsiți această pagină?"
+
 #: ../flask_admin/tests/test_compat.py:123
 msgid "Alpha"
 msgstr ""

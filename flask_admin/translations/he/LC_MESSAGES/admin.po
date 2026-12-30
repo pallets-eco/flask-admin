@@ -641,6 +641,51 @@ msgstr "משהו השתבש. נסה שוב."
 msgid "Network error. Please try again."
 msgstr "שגיאת רשת. נסה שוב."
 
+#: ../flask_admin/templates/tabler/admin/base.html:50
+msgid "Toggle navigation"
+msgstr "הצג או הסתר ניווט"
+
+#: ../flask_admin/templates/tabler/admin/base.html:98
+msgid "Enable dark mode"
+msgstr "הפעל מצב כהה"
+
+#: ../flask_admin/templates/tabler/admin/base.html:106
+msgid "Enable light mode"
+msgstr "הפעל מצב בהיר"
+
+#: ../flask_admin/templates/tabler/admin/base.html:128
+msgid "Admin"
+msgstr "ניהול"
+
+#: ../flask_admin/templates/tabler/admin/file/list.html:82
+msgid "Actions"
+msgstr "פעולות"
+
+#: ../flask_admin/templates/tabler/admin/model/inline_list_base.html:20
+msgid "Remove"
+msgstr "הסר"
+
+#: ../flask_admin/templates/tabler/admin/model/layout.html:87
+#, python-format
+msgid "Search: %(placeholder)s"
+msgstr "חיפוש: %(placeholder)s"
+
+#: ../flask_admin/templates/tabler/admin/model/layout.html:92
+msgid "Clear search"
+msgstr "נקה חיפוש"
+
+#: ../flask_admin/templates/tabler/admin/model/modals/create.html:9
+msgid "The changes you made will be lost if you navigate away from this page."
+msgstr "השינויים שביצעת יאבדו אם תעזוב דף זה."
+
+#: ../flask_admin/templates/tabler/admin/model/modals/create.html:12
+msgid "Full Screen"
+msgstr "מסך מלא"
+
+#: ../flask_admin/templates/tabler/admin/model/modals/details.html:9
+msgid "Are you sure you want to leave this page?"
+msgstr "האם אתה בטוח שברצונך לעזוב דף זה?"
+
 #: ../flask_admin/tests/test_compat.py:123
 msgid "Alpha"
 msgstr ""

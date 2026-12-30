@@ -634,6 +634,51 @@ msgstr "問題が発生しました。もう一度お試しください。"
 msgid "Network error. Please try again."
 msgstr "ネットワークエラーです。もう一度お試しください。"
 
+#: ../flask_admin/templates/tabler/admin/base.html:50
+msgid "Toggle navigation"
+msgstr "ナビゲーションの表示切り替え"
+
+#: ../flask_admin/templates/tabler/admin/base.html:98
+msgid "Enable dark mode"
+msgstr "ダークモードを有効にする"
+
+#: ../flask_admin/templates/tabler/admin/base.html:106
+msgid "Enable light mode"
+msgstr "ライトモードを有効にする"
+
+#: ../flask_admin/templates/tabler/admin/base.html:128
+msgid "Admin"
+msgstr "管理"
+
+#: ../flask_admin/templates/tabler/admin/file/list.html:82
+msgid "Actions"
+msgstr "操作"
+
+#: ../flask_admin/templates/tabler/admin/model/inline_list_base.html:20
+msgid "Remove"
+msgstr "削除"
+
+#: ../flask_admin/templates/tabler/admin/model/layout.html:87
+#, python-format
+msgid "Search: %(placeholder)s"
+msgstr "検索: %(placeholder)s"
+
+#: ../flask_admin/templates/tabler/admin/model/layout.html:92
+msgid "Clear search"
+msgstr "検索をクリア"
+
+#: ../flask_admin/templates/tabler/admin/model/modals/create.html:9
+msgid "The changes you made will be lost if you navigate away from this page."
+msgstr "このページを離れると、変更内容は失われます。"
+
+#: ../flask_admin/templates/tabler/admin/model/modals/create.html:12
+msgid "Full Screen"
+msgstr "全画面表示"
+
+#: ../flask_admin/templates/tabler/admin/model/modals/details.html:9
+msgid "Are you sure you want to leave this page?"
+msgstr "このページを離れてもよろしいですか？"
+
 #: ../flask_admin/tests/test_compat.py:123
 msgid "Alpha"
 msgstr ""

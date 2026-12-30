@@ -636,6 +636,51 @@ msgstr "Midagi läks valesti. Palun proovige uuesti."
 msgid "Network error. Please try again."
 msgstr "Võrgu viga. Palun proovige uuesti."
 
+#: ../flask_admin/templates/tabler/admin/base.html:50
+msgid "Toggle navigation"
+msgstr "Näita või peida menüü"
+
+#: ../flask_admin/templates/tabler/admin/base.html:98
+msgid "Enable dark mode"
+msgstr "Lülita tume režiim sisse"
+
+#: ../flask_admin/templates/tabler/admin/base.html:106
+msgid "Enable light mode"
+msgstr "Lülita hele režiim sisse"
+
+#: ../flask_admin/templates/tabler/admin/base.html:128
+msgid "Admin"
+msgstr "Haldus"
+
+#: ../flask_admin/templates/tabler/admin/file/list.html:82
+msgid "Actions"
+msgstr "Tegevused"
+
+#: ../flask_admin/templates/tabler/admin/model/inline_list_base.html:20
+msgid "Remove"
+msgstr "Eemalda"
+
+#: ../flask_admin/templates/tabler/admin/model/layout.html:87
+#, python-format
+msgid "Search: %(placeholder)s"
+msgstr "Otsi: %(placeholder)s"
+
+#: ../flask_admin/templates/tabler/admin/model/layout.html:92
+msgid "Clear search"
+msgstr "Tühjenda otsing"
+
+#: ../flask_admin/templates/tabler/admin/model/modals/create.html:9
+msgid "The changes you made will be lost if you navigate away from this page."
+msgstr "Sellelt lehelt lahkumisel lähevad tehtud muudatused kaotsi."
+
+#: ../flask_admin/templates/tabler/admin/model/modals/create.html:12
+msgid "Full Screen"
+msgstr "Täisekraan"
+
+#: ../flask_admin/templates/tabler/admin/model/modals/details.html:9
+msgid "Are you sure you want to leave this page?"
+msgstr "Kas soovite kindlasti sellelt lehelt lahkuda?"
+
 #: ../flask_admin/tests/test_compat.py:123
 msgid "Alpha"
 msgstr ""
