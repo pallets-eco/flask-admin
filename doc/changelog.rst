@@ -7,6 +7,10 @@ Changelog
 Bugfixes:
 
 * FileAdmin: broken symlinks (missing target, symlink loop, or a target that passes through a regular file) no longer cause an HTTP 500. They are listed with a size of 0 and an empty date, and can be deleted or renamed when the link's target is inside the FileAdmin base path. Browsing into or downloading one returns 404, and editing or uploading over one no longer creates its missing target. ``LocalFileStorage.path_exists()`` now returns ``True`` for broken symlinks (closes #2388).
+* Form validation errors containing Flask-Babel's LazyString are now correctly detected and displayed (closes #3021).
+* SQLAlchemy backend: the ``ChoiceType`` "equals" and "not equal" filters now work for falsy choices such as ``0`` or an empty string. Previously "equals" returned no rows and "not equal" returned every row (closes #3043).
+* ``JSONField`` now renders falsy JSON values such as ``0``, ``false`` and ``[]`` as themselves instead of ``{}``, so editing a record no longer silently replaces such a value with an empty object on save.
+* Corrected the Vietnamese translations.
 
 2.2.2
 ------------------

@@ -6,6 +6,7 @@ import uuid
 from datetime import date
 from datetime import datetime
 from datetime import time
+from functools import partial
 
 import arrow
 import pytest
@@ -63,6 +64,7 @@ except ImportError:
     SQLAProvider = None  # type: ignore[misc, assignment]
 from flask_admin.tests.conftest import SQLAProviderProtocol
 from flask_admin.tests.conftest import T_LITERAL_SESSION_OR_DB
+from flask_admin.tests.pagination import check_page_sizes
 
 
 class CustomModelView(ModelView):
@@ -2091,6 +2093,66 @@ def test_enum_filter_dotted_path(
         assert flt.column is Model1.enum_type_field  # type: ignore[attr-defined]
 
 
+@pytest.mark.parametrize("column_name", ["listed", "enumerated", "blank"])
+def test_choice_type_filter_falsy_value(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+    column_name: str,
+) -> None:
+    """Choices stored as ``0`` or ``""`` can be filtered like any other choice."""
+
+    class Status(enum.Enum):
+        Inactive = 0
+        Active = 1
+
+    with app.app_context():
+
+        class Account(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+            __tablename__ = "account"
+            id = Column(Integer, primary_key=True)
+            name = Column(String)
+            listed = Column(
+                ChoiceType([(0, "Inactive"), (1, "Active")], impl=Integer())
+            )
+            enumerated = Column(ChoiceType(Status, impl=Integer()))
+            blank = Column(ChoiceType([("", "Inactive"), ("active", "Active")]))
+
+        sqla_db_ext.create_all()
+        sqla_db_ext.db.session.add_all(
+            [
+                Account(name="off", listed=0, enumerated=Status.Inactive, blank=""),
+                Account(name="on", listed=1, enumerated=Status.Active, blank="active"),
+                Account(name="unset"),
+            ]
+        )
+        sqla_db_ext.db.session.commit()
+
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+        view = CustomModelView(
+            Account,
+            param,
+            column_list=["name"],
+            column_filters=[
+                filters.ChoiceTypeEqualFilter(getattr(Account, column_name), "Status"),
+                filters.ChoiceTypeNotEqualFilter(
+                    getattr(Account, column_name), "Status"
+                ),
+            ],
+        )
+        admin.add_view(view)
+
+        def names(flt: int) -> list[str]:
+            _, rows = view.get_list(
+                0, "name", False, None, [(flt, "Status", "Inactive")]
+            )
+            return [row.name for row in t.cast(list[t.Any], rows)]
+
+        assert names(0) == ["off"]
+        assert names(1) == ["on", "unset"]
+
+
 def test_hybrid_property(
     app: Flask,
     sqla_db_ext: SQLAProviderProtocol,
@@ -3330,82 +3392,7 @@ def test_customising_page_size(
         )
 
         param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
-        view1 = CustomModelView(
-            M1, param, endpoint="view1", page_size=20, can_set_page_size=False
-        )
-        admin.add_view(view1)
-
-        view2 = CustomModelView(
-            M1, param, endpoint="view2", page_size=5, can_set_page_size=False
-        )
-        admin.add_view(view2)
-
-        view3 = CustomModelView(
-            M1, param, endpoint="view3", page_size=20, can_set_page_size=True
-        )
-        admin.add_view(view3)
-
-        view4 = CustomModelView(
-            M1,
-            param,
-            endpoint="view4",
-            page_size=5,
-            page_size_options=(5, 10, 15),
-            can_set_page_size=True,
-        )
-        admin.add_view(view4)
-
-        client = app.test_client()
-
-        rv = client.get("/admin/view1/")
-        assert "instance-020" in rv.text
-        assert "instance-021" not in rv.text
-
-        # `can_set_page_size=False`, so only the default of 20 is available.
-        rv = client.get("/admin/view1/?page_size=50")
-        assert "instance-020" in rv.text
-        assert "instance-021" not in rv.text
-
-        # Check view2, which has `page_size=5` to change the default page size
-        rv = client.get("/admin/view2/")
-        assert "instance-005" in rv.text
-        assert "instance-006" not in rv.text
-
-        # Check view3, which has `can_set_page_size=True`
-        rv = client.get("/admin/view3/")
-        assert "instance-020" in rv.text
-        assert "instance-021" not in rv.text
-
-        rv = client.get("/admin/view3/?page_size=50")
-        assert "instance-050" in rv.text
-        assert "instance-051" not in rv.text
-
-        rv = client.get("/admin/view3/?page_size=100")
-        assert "instance-100" in rv.text
-        assert "instance-101" not in rv.text
-
-        # Invalid page sizes are reset to the default
-        rv = client.get("/admin/view3/?page_size=1")
-        assert "instance-020" in rv.text
-        assert "instance-021" not in rv.text
-
-        # Check view4, which has custom `page_size_options`
-        rv = client.get("/admin/view4/")
-        assert "instance-005" in rv.text
-        assert "instance-006" not in rv.text
-
-        # Invalid page sizes are reset to the default
-        rv = client.get("/admin/view4/?page_size=1")
-        assert "instance-005" in rv.text
-        assert "instance-006" not in rv.text
-
-        rv = client.get("/admin/view4/?page_size=10")
-        assert "instance-010" in rv.text
-        assert "instance-011" not in rv.text
-
-        rv = client.get("/admin/view4/?page_size=15")
-        assert "instance-015" in rv.text
-        assert "instance-016" not in rv.text
+        check_page_sizes(app, admin, partial(CustomModelView, M1, param))
 
 
 def test_unlimited_page_size(
