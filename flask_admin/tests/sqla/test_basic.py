@@ -26,6 +26,7 @@ from sqlalchemy import String
 from sqlalchemy import Table
 from sqlalchemy import Text
 from sqlalchemy import Time
+from sqlalchemy import types as sqltypes
 from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import backref
 from sqlalchemy.orm import relationship
@@ -808,6 +809,40 @@ def test_column_editable_list(
         rv = client.get("/admin/model2/")
         data = rv.data.decode("utf-8")
         assert "test1_val_3" in data
+
+
+@pytest.mark.parametrize("column_type", [Float, sqltypes.FLOAT, sqltypes.REAL])
+def test_float_columns_are_in_forms(
+    app: Flask, sqla_db_ext: SQLAProviderProtocol, admin: Admin, column_type: t.Any
+) -> None:
+    # Float is not a subclass of Numeric on SQLAlchemy >= 2.1
+    with app.app_context():
+
+        class FloatModel(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+            __tablename__ = "float_model"
+            id = Column(Integer, primary_key=True)
+            value = Column(column_type)
+
+        sqla_db_ext.create_all()
+        view = CustomModelView(
+            FloatModel,
+            sqla_db_ext.db,
+            endpoint="float",
+            column_editable_list=["value"],
+        )
+        admin.add_view(view)
+        client = app.test_client()
+
+        assert isinstance(view.create_form()["value"], fields.DecimalField)
+
+        rv = client.post("/admin/float/new/", data={"value": "1.5"})
+        assert rv.status_code == 302
+        assert float(sqla_db_ext.db.session.query(FloatModel).one().value) == 1.5
+
+        # The list view failed as well when the column was editable
+        rv = client.get("/admin/float/")
+        assert rv.status_code == 200
+        assert "1.5" in rv.text
 
 
 def test_details_view(
