@@ -4,44 +4,40 @@ import csv
 import datetime
 import io
 import re
-import typing as t
 
 from playwright.sync_api import expect
 from playwright.sync_api import Locator
 from playwright.sync_api import Page
 
-from flask_admin.tests.e2e.app_factory import Author
 from flask_admin.tests.e2e.app_factory import Book
-from flask_admin.tests.e2e.app_factory import db
+from flask_admin.tests.e2e.helpers import add_books
+from flask_admin.tests.e2e.helpers import author_id
+from flask_admin.tests.e2e.helpers import LiveServer
+from flask_admin.tests.e2e.helpers import url_query
 
 BOOK_LIST = "/admin/book/"
 
 
-def _add_books(live_server: dict[str, t.Any]) -> None:
+def _add_books(live_server: LiveServer) -> None:
     """Add three books on top of the seeded "Pride and Prejudice" (279 pages)."""
-    with live_server["app"].app_context():
-        jane = Author.query.filter_by(name="Jane Austen").one()
-        dickens = Author.query.filter_by(name="Charles Dickens").one()
-        db.session.add_all(
-            [
-                Book(
-                    title="Short Tale",
-                    pages=50,
-                    published=datetime.date(2001, 5, 1),
-                    author=jane,
-                ),
-                Book(
-                    title="Long Novel",
-                    pages=500,
-                    published=datetime.date(2010, 6, 15),
-                    author=dickens,
-                ),
-                Book(
-                    title="Mid Story", pages=150, published=datetime.date(2020, 1, 10)
-                ),
-            ]
-        )
-        db.session.commit()
+    jane_id = author_id(live_server, "Jane Austen")
+    dickens_id = author_id(live_server, "Charles Dickens")
+    add_books(
+        live_server,
+        Book(
+            title="Short Tale",
+            pages=50,
+            published=datetime.date(2001, 5, 1),
+            author_id=jane_id,
+        ),
+        Book(
+            title="Long Novel",
+            pages=500,
+            published=datetime.date(2010, 6, 15),
+            author_id=dickens_id,
+        ),
+        Book(title="Mid Story", pages=150, published=datetime.date(2020, 1, 10)),
+    )
 
 
 def _titles(page: Page) -> list[str]:
@@ -75,9 +71,9 @@ def _apply_filters(page: Page) -> None:
 # -- filters ------------------------------------------------------------------
 
 
-def test_integer_filter_greater_than(page: Page, live_server: dict[str, t.Any]) -> None:
+def test_integer_filter_greater_than(page: Page, live_server: LiveServer) -> None:
     _add_books(live_server)
-    page.goto(f"{live_server['url']}{BOOK_LIST}")
+    page.goto(f"{live_server.url}{BOOK_LIST}")
     assert len(_titles(page)) == 4
     row = _add_filter(page, "Pages")
     _choose_option(page, row.locator(".select2-container.filter-op"), "greater than")
@@ -92,11 +88,9 @@ def test_integer_filter_greater_than(page: Page, live_server: dict[str, t.Any]) 
     expect(page.locator("table.filters input.filter-val")).to_have_value("100")
 
 
-def test_dropdown_filter_selects_option(
-    page: Page, live_server: dict[str, t.Any]
-) -> None:
+def test_dropdown_filter_selects_option(page: Page, live_server: LiveServer) -> None:
     _add_books(live_server)
-    page.goto(f"{live_server['url']}{BOOK_LIST}")
+    page.goto(f"{live_server.url}{BOOK_LIST}")
     row = _add_filter(page, "Author Dropdown")
     _choose_option(
         page, row.locator(".select2-container.filter-val"), "Charles Dickens"
@@ -106,19 +100,19 @@ def test_dropdown_filter_selects_option(
 
 
 def test_relation_filter_contains_author_name(
-    page: Page, live_server: dict[str, t.Any]
+    page: Page, live_server: LiveServer
 ) -> None:
     _add_books(live_server)
-    page.goto(f"{live_server['url']}{BOOK_LIST}")
+    page.goto(f"{live_server.url}{BOOK_LIST}")
     row = _add_filter(page, "Author / Name")
     row.locator("input.filter-val").fill("Austen")
     _apply_filters(page)
     assert sorted(_titles(page)) == ["Pride and Prejudice", "Short Tale"]
 
 
-def test_date_between_filter(page: Page, live_server: dict[str, t.Any]) -> None:
+def test_date_between_filter(page: Page, live_server: LiveServer) -> None:
     _add_books(live_server)
-    page.goto(f"{live_server['url']}{BOOK_LIST}")
+    page.goto(f"{live_server.url}{BOOK_LIST}")
     row = _add_filter(page, "Published")
     _choose_option(page, row.locator(".select2-container.filter-op"), "between")
     date_range = row.locator("input.filter-val")
@@ -130,14 +124,15 @@ def test_date_between_filter(page: Page, live_server: dict[str, t.Any]) -> None:
     expect(page.locator(".daterangepicker:visible")).to_have_count(0)
     _apply_filters(page)
     assert sorted(_titles(page)) == ["Long Novel", "Short Tale"]
-    assert "2000-01-01" in page.url
+    # The query key encodes the filter position and index, so only the value is checked.
+    assert list(url_query(page).values()) == [["2000-01-01 to 2015-12-31"]]
 
 
 def test_remove_one_of_two_filters_and_reapply(
-    page: Page, live_server: dict[str, t.Any]
+    page: Page, live_server: LiveServer
 ) -> None:
     _add_books(live_server)
-    page.goto(f"{live_server['url']}{BOOK_LIST}")
+    page.goto(f"{live_server.url}{BOOK_LIST}")
     pages_row = _add_filter(page, "Pages")
     _choose_option(
         page, pages_row.locator(".select2-container.filter-op"), "greater than"
@@ -157,10 +152,10 @@ def test_remove_one_of_two_filters_and_reapply(
 
 
 def test_reset_filters_clears_active_filter(
-    page: Page, live_server: dict[str, t.Any]
+    page: Page, live_server: LiveServer
 ) -> None:
     _add_books(live_server)
-    page.goto(f"{live_server['url']}{BOOK_LIST}")
+    page.goto(f"{live_server.url}{BOOK_LIST}")
     row = _add_filter(page, "Title")
     row.locator("input.filter-val").fill("Novel")
     _apply_filters(page)
@@ -168,14 +163,14 @@ def test_reset_filters_clears_active_filter(
     with page.expect_navigation():
         page.get_by_role("link", name="Reset Filters").click()
     assert len(_titles(page)) == 4
-    assert "flt" not in page.url
+    assert url_query(page) == {"page_size": ["20"]}
     expect(page.locator("table.filters tr")).to_have_count(0)
 
 
 def test_removing_the_only_filter_hides_apply_button(
-    page: Page, live_server: dict[str, t.Any]
+    page: Page, live_server: LiveServer
 ) -> None:
-    page.goto(f"{live_server['url']}{BOOK_LIST}")
+    page.goto(f"{live_server.url}{BOOK_LIST}")
     row = _add_filter(page, "Title")
     row.locator("input.filter-val").fill("Novel")
     apply_button = page.get_by_role("button", name="Apply", exact=True)
@@ -197,9 +192,9 @@ def _download_csv(page: Page) -> list[dict[str, str]]:
     return list(csv.DictReader(io.StringIO(path.read_text(encoding="utf-8"))))
 
 
-def test_export_all_rows(page: Page, live_server: dict[str, t.Any]) -> None:
+def test_export_all_rows(page: Page, live_server: LiveServer) -> None:
     _add_books(live_server)
-    page.goto(f"{live_server['url']}{BOOK_LIST}")
+    page.goto(f"{live_server.url}{BOOK_LIST}")
     rows = _download_csv(page)
     assert sorted(row["Title"] for row in rows) == [
         "Long Novel",
@@ -209,11 +204,9 @@ def test_export_all_rows(page: Page, live_server: dict[str, t.Any]) -> None:
     ]
 
 
-def test_export_respects_active_filter(
-    page: Page, live_server: dict[str, t.Any]
-) -> None:
+def test_export_respects_active_filter(page: Page, live_server: LiveServer) -> None:
     _add_books(live_server)
-    page.goto(f"{live_server['url']}{BOOK_LIST}")
+    page.goto(f"{live_server.url}{BOOK_LIST}")
     row = _add_filter(page, "Pages")
     _choose_option(page, row.locator(".select2-container.filter-op"), "smaller than")
     row.locator("input.filter-val").fill("200")
@@ -224,9 +217,9 @@ def test_export_respects_active_filter(
     assert {r["Pages"] for r in rows} == {"50", "150"}
 
 
-def test_export_respects_search(page: Page, live_server: dict[str, t.Any]) -> None:
+def test_export_respects_search(page: Page, live_server: LiveServer) -> None:
     _add_books(live_server)
-    page.goto(f"{live_server['url']}{BOOK_LIST}")
+    page.goto(f"{live_server.url}{BOOK_LIST}")
     page.locator('input[name="search"]').fill("Novel")
     with page.expect_navigation():
         page.get_by_role("button", name="Search", exact=True).click()
@@ -240,23 +233,20 @@ def test_export_respects_search(page: Page, live_server: dict[str, t.Any]) -> No
 
 
 def test_page_size_dropdown_changes_row_count(
-    page: Page, live_server: dict[str, t.Any]
+    page: Page, live_server: LiveServer
 ) -> None:
-    with live_server["app"].app_context():
-        for index in range(11):
-            db.session.add(Book(title=f"Filler {index:02d}"))
-        db.session.commit()
-    page.goto(f"{live_server['url']}{BOOK_LIST}")
+    add_books(live_server, *(Book(title=f"Filler {index:02d}") for index in range(11)))
+    page.goto(f"{live_server.url}{BOOK_LIST}")
     rows = page.locator("table.model-list tbody tr")
     expect(rows).to_have_count(12)
     page.locator("a.dropdown-toggle", has_text="20 items").click()
     with page.expect_navigation():
         page.locator(".dropdown-menu .dropdown-item", has_text="10 items").click()
-    assert "page_size=10" in page.url
+    assert url_query(page) == {"page_size": ["10"]}
     expect(rows).to_have_count(10)
     expect(page.locator("a.dropdown-toggle", has_text="10 items")).to_be_visible()
     # The remaining two rows are on page 2, and the size is kept when paging.
     with page.expect_navigation():
         page.locator("ul.pagination").get_by_role("link", name="2", exact=True).click()
-    assert "page_size=10" in page.url
+    assert url_query(page) == {"page": ["1"], "page_size": ["10"]}
     expect(rows).to_have_count(2)
