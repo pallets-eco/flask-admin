@@ -96,17 +96,17 @@ def session_live_server(
 
 
 @pytest.fixture(scope="session")
-def csrf_live_server(
+def session_csrf_server(
     tmp_path_factory: pytest.TempPathFactory,
 ) -> t.Generator[LiveServer, None, None]:
     yield from _start_server(tmp_path_factory, "e2e-csrf", csrf=True)
 
 
 @pytest.fixture()
-def csrf_server(csrf_live_server: LiveServer) -> LiveServer:
+def csrf_server(session_csrf_server: LiveServer) -> LiveServer:
     """The CSRF-enabled server with a freshly seeded database."""
-    _seed_database(csrf_live_server)
-    return csrf_live_server
+    _seed_database(session_csrf_server)
+    return session_csrf_server
 
 
 @pytest.fixture()
