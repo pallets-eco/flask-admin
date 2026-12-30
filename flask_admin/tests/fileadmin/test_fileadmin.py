@@ -629,66 +629,35 @@ class TestLocalFileAdmin(Base.FileAdminTests):
     ) -> None:
         root = op.join(str(tmp_path), "base")
         os.mkdir(root)
-        outside_file = op.join(str(tmp_path), "outside.txt")
-        with open(outside_file, "w") as f:
-            f.write("secret")
         os.symlink(op.join(str(tmp_path), "gone", "abs.txt"), op.join(root, "abs.txt"))
         os.symlink("../gone.txt", op.join(root, "rel.txt"))
-        os.symlink("../gone-bulk.txt", op.join(root, "bulk.txt"))
-        os.symlink(outside_file, op.join(root, "valid.txt"))
-        os.symlink("missing.txt", op.join(str(tmp_path), "beside.txt"))
 
-        class MyFileAdmin(FileAdmin):
-            editable_extensions = ("txt",)
-
-        admin.add_view(MyFileAdmin(root, name="Files"))
+        admin.add_view(FileAdmin(root, name="Files"))
         client = app.test_client()
 
-        rv = client.get("/admin/myfileadmin/")
+        rv = client.get("/admin/fileadmin/")
         assert rv.status_code == 200
         data = rv.data.decode("utf-8")
-        for name in ("abs.txt", "rel.txt", "bulk.txt", "valid.txt"):
+        for name in ("abs.txt", "rel.txt"):
             assert f"path={name}" in data
 
-        # Following a link whose target is outside the base path is refused.
-        for url in (
-            "/admin/myfileadmin/download/abs.txt",
-            "/admin/myfileadmin/download/valid.txt",
-            "/admin/myfileadmin/b/rel.txt",
-            "/admin/myfileadmin/edit/?path=valid.txt",
-        ):
-            assert client.get(url).status_code == 404
-
-        # A broken link can still be deleted or renamed, because that acts on
-        # the link itself.
-        rv = client.post("/admin/myfileadmin/delete/", data=dict(path="abs.txt"))
-        assert rv.status_code == 302
-        assert not op.lexists(op.join(root, "abs.txt"))
-
+        # A link whose target is outside the base path is refused, even when
+        # the target does not exist.
+        rv = client.post("/admin/fileadmin/delete/", data=dict(path="abs.txt"))
+        assert rv.status_code == 404
         rv = client.post(
-            "/admin/myfileadmin/rename/?path=rel.txt",
+            "/admin/fileadmin/rename/?path=rel.txt",
             data=dict(name="renamed.txt", path="rel.txt"),
         )
-        assert rv.status_code == 302
-        assert os.readlink(op.join(root, "renamed.txt")) == "../gone.txt"
-
+        assert rv.status_code == 404
         rv = client.post(
-            "/admin/myfileadmin/action/",
-            data=dict(action="delete", rowid=["bulk.txt"]),
+            "/admin/fileadmin/action/",
+            data=dict(action="delete", rowid=["rel.txt"]),
         )
-        assert rv.status_code == 302
-        assert not op.lexists(op.join(root, "bulk.txt"))
-
-        # A working link to a file outside the base path is still refused,
-        # and so is a broken link outside the base path.
-        rv = client.post("/admin/myfileadmin/delete/", data=dict(path="valid.txt"))
         assert rv.status_code == 404
-        assert op.lexists(op.join(root, "valid.txt"))
-        rv = client.post("/admin/myfileadmin/delete/", data=dict(path="../beside.txt"))
-        assert rv.status_code == 404
-        assert op.lexists(op.join(str(tmp_path), "beside.txt"))
-        with open(outside_file) as f:
-            assert f.read() == "secret"
+        assert op.lexists(op.join(root, "abs.txt"))
+        assert op.lexists(op.join(root, "rel.txt"))
+        assert not op.lexists(op.join(root, "renamed.txt"))
 
     def test_get_files_windows_symlink_loop(
         self, app: Flask, admin: Admin, tmp_path: Path, monkeypatch: pytest.MonkeyPatch

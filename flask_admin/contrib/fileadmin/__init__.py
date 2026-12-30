@@ -784,20 +784,13 @@ class BaseFileAdmin(BaseView, ActionsMixin):
 
         return self.get_url(route, path=path, **kwargs)
 
-    def _normalize_path(
-        self, path: str | None, *, allow_broken_link: bool = False
-    ) -> tuple[str, str, str]:
+    def _normalize_path(self, path: str | None) -> tuple[str, str, str]:
         """
         Verify and normalize path.
 
         If the path is not relative to the base directory, will raise a 404 exception.
 
         If the path does not exist, this will also raise a 404 exception.
-
-        With `allow_broken_link`, a broken symlink in a local storage is checked
-        by the folder that holds it instead of by its target, which may be
-        outside the base directory. Use it only for operations that act on the
-        link itself and never follow it, such as delete and rename.
         """
         base_path = self.get_base_path()
         if path is None:
@@ -812,27 +805,13 @@ class BaseFileAdmin(BaseView, ActionsMixin):
 
             directory = self.normpath(directory)
 
-            if allow_broken_link and self._is_local_broken_link(directory):
-                inside = op.basename(path) not in ("", ".", "..") and (
-                    self.is_in_folder(base_path, op.dirname(path))
-                )
-            else:
-                inside = self.is_in_folder(base_path, path)
-
-            if not inside:
+            if not self.is_in_folder(base_path, path):
                 abort(404)
 
         if not self.storage.path_exists(directory):  # type: ignore[union-attr]
             abort(404)
 
         return base_path, directory, path
-
-    def _is_local_broken_link(self, path: str) -> bool:
-        return (
-            isinstance(self.storage, LocalFileStorage)
-            and op.islink(path)
-            and not op.exists(path)
-        )
 
     def is_action_allowed(self, name: str) -> bool:
         if name == "delete" and not self.can_delete:
@@ -1288,9 +1267,7 @@ class BaseFileAdmin(BaseView, ActionsMixin):
 
         if self.validate_form(form):
             # Get path and verify if it is valid
-            base_path, full_path, path = self._normalize_path(
-                path, allow_broken_link=True
-            )
+            base_path, full_path, path = self._normalize_path(path)
 
             if not self.can_delete:
                 flash(gettext("Deletion is disabled."), "error")
@@ -1357,9 +1334,7 @@ class BaseFileAdmin(BaseView, ActionsMixin):
             form.name.data = op.basename(path)
 
         if path:
-            base_path, full_path, path = self._normalize_path(
-                path, allow_broken_link=True
-            )
+            base_path, full_path, path = self._normalize_path(path)
 
             return_url = self._get_dir_url(".index_view", op.dirname(path))
         else:
@@ -1533,9 +1508,7 @@ class BaseFileAdmin(BaseView, ActionsMixin):
             return
 
         for path in items:
-            base_path, full_path, path = self._normalize_path(
-                path, allow_broken_link=True
-            )
+            base_path, full_path, path = self._normalize_path(path)
 
             if self.is_accessible_path(path):
                 try:
