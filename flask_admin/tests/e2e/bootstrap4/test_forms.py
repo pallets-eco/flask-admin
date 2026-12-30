@@ -105,18 +105,20 @@ def test_ajax_select2_edit_prefills_current_author(
 
 # -- date and datetime pickers ------------------------------------------------
 
+# A February date, the month a picked day is most likely to fall outside of.
+PICKER_NOW = datetime.datetime(2027, 2, 10, 12, 0)
+
 
 def test_datepicker_pick_a_day_saves_date(page: Page, live_server: LiveServer) -> None:
+    # The picker opens on the browser's current month, so pin the clock to keep
+    # the test independent of the day it runs on (February is the short month).
+    page.clock.set_fixed_time(PICKER_NOW)
     page.goto(f"{live_server.url}/admin/book/new/")
     page.locator("#title").fill("Picked Date")
     picker = _open_picker(page, "published")
     calendar = picker.locator(".calendar.first")
-    # The picker opens on the current month, so read it back instead of
-    # assuming a date.
-    month = int(calendar.locator("select.monthselect").input_value()) + 1
-    year = int(calendar.locator("select.yearselect").input_value())
     calendar.locator("td.available:not(.off)", has_text=re.compile(r"^15$")).click()
-    expected = datetime.date(year, month, 15)
+    expected = datetime.date(2027, 2, 15)
     expect(page.locator("#published")).to_have_value(expected.isoformat())
     expect(page.locator(".daterangepicker:visible")).to_have_count(0)
     with page.expect_navigation():
@@ -142,18 +144,17 @@ def test_datepicker_typed_value_saves_date(page: Page, live_server: LiveServer) 
 def test_datetimepicker_pick_day_and_time_saves_datetime(
     page: Page, live_server: LiveServer
 ) -> None:
+    page.clock.set_fixed_time(PICKER_NOW)
     page.goto(f"{live_server.url}/admin/book/new/")
     page.locator("#title").fill("Picked DateTime")
     picker = _open_picker(page, "created_at")
     calendar = picker.locator(".calendar.first")
-    month = int(calendar.locator("select.monthselect").input_value()) + 1
-    year = int(calendar.locator("select.yearselect").input_value())
     calendar.locator("td.available:not(.off)", has_text=re.compile(r"^15$")).click()
     calendar.locator("select.hourselect").select_option("10")
     calendar.locator("select.minuteselect").select_option("30")
     # With a time picker the value is only written once "Apply" is pressed.
     picker.get_by_role("button", name="Apply").click()
-    expected = datetime.datetime(year, month, 15, 10, 30)
+    expected = datetime.datetime(2027, 2, 15, 10, 30)
     expect(page.locator("#created_at")).to_have_value(str(expected))
     with page.expect_navigation():
         page.get_by_role("button", name="Save", exact=True).click()
