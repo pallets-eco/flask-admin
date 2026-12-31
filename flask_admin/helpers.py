@@ -8,6 +8,7 @@ from urllib.parse import urlparse
 from flask import current_app
 from flask import flash
 from flask import g
+from flask import has_request_context
 from flask import request
 from flask import url_for
 from flask.typing import ResponseReturnValue
@@ -42,11 +43,29 @@ def get_current_view() -> t.Any | None:
     return getattr(g, "_admin_view", None)
 
 
+def is_htmx_theme() -> bool:
+    """
+    Check if the theme of the current administrative view uses htmx.
+    """
+    view = get_current_view()
+    return bool(
+        view
+        and view.admin
+        # a custom theme object may not derive from Theme
+        and getattr(view.admin.theme, "inline_editing", None) == "htmx"
+    )
+
+
 def is_htmx_modal_request() -> bool:
     """
-    Check if htmx sent the current request for a modal window.
+    Check if a modal window of an htmx theme sent the current request.
     """
-    return "HX-Request" in request.headers and bool(request.args.get("modal"))
+    return (
+        has_request_context()
+        and "HX-Request" in request.headers
+        and bool(request.args.get("modal"))
+        and is_htmx_theme()
+    )
 
 
 def make_htmx_modal_response(rv: ResponseReturnValue) -> Response:

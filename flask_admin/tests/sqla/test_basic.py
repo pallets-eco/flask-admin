@@ -1026,6 +1026,37 @@ def test_editable_endpoints_require_can_edit(
         assert rv.status_code == 404
 
 
+def test_ajax_update_follows_is_editable(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
+    """A view may allow inline editing without the edit page."""
+
+    class InlineOnlyView(CustomModelView):
+        def is_editable(self, name: str) -> bool:
+            return name in (self.column_editable_list or ())
+
+    with app.app_context():
+        Model1, Model2 = create_models(sqla_db_ext)
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+        admin.add_view(
+            InlineOnlyView(
+                Model1, param, column_editable_list=["test1"], can_edit=False
+            )
+        )
+        fill_db(sqla_db_ext, Model1, Model2)
+
+        rv = app.test_client().post(
+            "/admin/model1/ajax/update/",
+            data={"list_form_pk": "1", "test1": "inline"},
+        )
+
+        assert rv.status_code == 200
+        assert rv.text == "Record was successfully saved."
+
+
 def test_editable_custom_list_widget_used_after_update(
     app: Flask,
     sqla_db_ext: SQLAProviderProtocol,

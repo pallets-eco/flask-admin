@@ -9,6 +9,7 @@ from sqlalchemy import ARRAY
 from sqlalchemy import Column
 from sqlalchemy import Float
 from sqlalchemy import Integer
+from sqlalchemy import Numeric
 from sqlalchemy import String
 from werkzeug.datastructures import MultiDict
 from wtforms.fields import FieldList
@@ -18,6 +19,7 @@ from flask_admin.contrib.sqla.fields import QuerySelectField
 from flask_admin.contrib.sqla.fields import QuerySelectMultipleField
 from flask_admin.contrib.sqla.form import AdminModelConverter
 from flask_admin.contrib.sqla.validators import ItemsRequired
+from flask_admin.model.form import converts
 
 sqla_admin_model_converters = [
     method_name
@@ -248,3 +250,23 @@ def test_query_select_field_renders_and_validates() -> None:
     assert 'value="__None"' in rendered
     assert 'value="1"' in rendered
     assert 'value="2"' in rendered
+
+
+def test_custom_numeric_converter_covers_float() -> None:
+    class CustomConverter(AdminModelConverter):
+        # The last method name in alphabetical order wins
+        @converts("Numeric")
+        def numeric_as_text(
+            self, column: t.Any, field_args: t.Any, **extra: t.Any
+        ) -> StringField:
+            return StringField(**field_args)
+
+    converter = CustomConverter(None, None)  # type: ignore[arg-type]
+    column: Column[t.Any] = Column("x", Float)
+    found = converter.get_converter(column)
+
+    assert found is not None
+    if issubclass(Float, Numeric):
+        assert found == converter.numeric_as_text
+    else:  # SQLAlchemy >= 2.1
+        assert found == converter.handle_decimal_types

@@ -61,8 +61,10 @@ from flask_admin._compat import text_type
 from flask_admin.actions import ActionsMixin
 from flask_admin.babel import gettext
 from flask_admin.babel import ngettext
+from flask_admin.base import Admin
 from flask_admin.base import BaseView
 from flask_admin.base import expose
+from flask_admin.blueprints import _BlueprintWithHostSupport
 from flask_admin.form import BaseForm
 from flask_admin.form import FormOpts
 from flask_admin.form import rules
@@ -70,6 +72,7 @@ from flask_admin.helpers import flash_errors
 from flask_admin.helpers import get_form_data
 from flask_admin.helpers import get_redirect_target
 from flask_admin.helpers import is_form_submitted
+from flask_admin.helpers import is_htmx_theme
 from flask_admin.helpers import validate_form_on_submit
 from flask_admin.model import filters
 from flask_admin.model import template
@@ -2740,6 +2743,16 @@ class BaseModelView(BaseView, ActionsMixin):
             errors=errors,
         )
 
+    def create_blueprint(self, admin: Admin) -> _BlueprintWithHostSupport:
+        # Only htmx themes need this endpoint, and a view may already use its URL
+        if (
+            getattr(admin.theme, "inline_editing", None) != "htmx"
+            and type(self).ajax_edit is BaseModelView.ajax_edit
+        ):
+            urls = self._urls  # type: ignore[has-type]
+            self._urls = [url for url in urls if url[1] != "ajax_edit"]
+        return super().create_blueprint(admin)
+
     @pass_context
     def _get_edited_value(
         self, context: Context, model: T_ORM_MODEL, name: str
@@ -2765,12 +2778,7 @@ class BaseModelView(BaseView, ActionsMixin):
         ``GET`` returns the form. ``POST`` saves it and returns the updated cell as
         an out-of-band swap, or the form with its errors and status code 422.
         """
-        if (
-            not self.admin
-            or self.admin.theme.inline_editing != "htmx"
-            or not self.can_edit
-            or not self.column_editable_list
-        ):
+        if not is_htmx_theme() or not self.column_editable_list:
             abort(404)
 
         pk = request.args.get("pk")
@@ -2855,7 +2863,7 @@ class BaseModelView(BaseView, ActionsMixin):
             });
 
         """
-        if not self.can_edit or not self.column_editable_list:
+        if not any(self.is_editable(name) for name in self.column_editable_list or ()):
             abort(404)
 
         form = self.list_form()  # returns a form of all fields

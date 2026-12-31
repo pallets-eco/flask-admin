@@ -1,5 +1,6 @@
 import re
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from bs4 import BeautifulSoup
@@ -9,6 +10,8 @@ from wtforms import fields
 
 import flask_admin
 from flask_admin import Admin
+from flask_admin import BaseView
+from flask_admin import expose
 from flask_admin import form
 from flask_admin.contrib.fileadmin import FileAdmin
 from flask_admin.menu import MenuDivider
@@ -379,6 +382,80 @@ def test_tabler_modal_form_responses() -> None:
     rv = client.post("/admin/model/new/?modal=True", data=data)
     assert rv.status_code == 302
     assert rv.location == "/admin/model/"
+
+
+@pytest.mark.filterwarnings("ignore:unclosed file:ResourceWarning")
+def test_bootstrap4_modal_responses_do_not_depend_on_htmx() -> None:
+    app = _make_app()
+    admin = Admin(app, theme=Bootstrap4Theme())
+    admin.add_view(MockModelView(Model, create_modal=True))
+
+    rv = app.test_client().post(
+        "/admin/model/new/?modal=True",
+        data={"col1": "a", "col2": "b", "col3": "c"},
+        headers={"HX-Request": "true"},
+    )
+
+    assert rv.status_code == 302
+    assert rv.location == "/admin/model/"
+    assert "HX-Redirect" not in rv.headers
+
+
+def test_exposed_view_runs_without_a_request() -> None:
+    class PlainView(BaseView):
+        @expose("/")
+        def index(self) -> str:
+            return "ok"
+
+    app = _make_app()
+    view = PlainView(endpoint="plain")
+    Admin(app).add_view(view)
+
+    with app.app_context():
+        assert view.index() == "ok"
+
+
+@pytest.mark.filterwarnings("ignore:unclosed file:ResourceWarning")
+def test_theme_object_without_inline_editing_uses_x_editable() -> None:
+    app = _make_app()
+    theme = SimpleNamespace(
+        folder="bootstrap4",
+        base_template="admin/base.html",
+        swatch="default",
+        fluid=False,
+    )
+    admin = Admin(app, theme=theme)  # type: ignore[arg-type]
+    admin.add_view(EditableMockModelView(Model, column_editable_list=["col1"]))
+
+    page = _get(app, "/admin/model/")
+
+    assert page.select("a[data-role='x-editable']")
+    assert not page.select("[hx-get]")
+
+
+def test_bootstrap4_view_can_use_the_ajax_edit_url_itself() -> None:
+    class OwnEditorView(EditableMockModelView):
+        @expose("/ajax/edit/")
+        def own_editor(self) -> str:
+            return "own editor"
+
+    app = _make_app()
+    admin = Admin(app, theme=Bootstrap4Theme())
+    admin.add_view(OwnEditorView(Model, column_editable_list=["col1"]))
+    admin.add_view(EditableMockModelView(Model, endpoint="other"))
+
+    assert app.test_client().get("/admin/model/ajax/edit/").text == "own editor"
+    rules = [str(rule) for rule in app.url_map.iter_rules()]
+    assert "/admin/other/ajax/edit/" not in rules
+
+
+def test_default_list_widget_is_still_an_x_editable_widget() -> None:
+    class EditableForm(form.BaseForm):
+        col1 = fields.StringField()
+
+    list_form = create_editable_list_form(form.BaseForm, EditableForm)
+
+    assert isinstance(list_form()["col1"].widget, XEditableWidget)
 
 
 EDIT_URL = "/admin/model/ajax/edit/?pk=1&field=col1"

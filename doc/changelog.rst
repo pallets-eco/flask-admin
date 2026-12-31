@@ -16,7 +16,7 @@ New functionality:
 
 Bugfixes:
 
-* ``ajax/update/`` now returns 404 when ``can_edit`` is ``False``. The list view was already read-only in that case.
+* ``ajax/update/`` now returns 404 when ``is_editable()`` allows no column, for example because ``can_edit`` is ``False``. The list view was already read-only in that case.
 * Form validation errors containing Flask-Babel's LazyString are now correctly detected and displayed (closes #3021).
 * SQLAlchemy backend: the ``ChoiceType`` "equals" and "not equal" filters now work for falsy choices such as ``0`` or an empty string. Previously "equals" returned no rows and "not equal" returned every row (closes #3043).
 * ``JSONField`` now renders falsy JSON values such as ``0``, ``false`` and ``[]`` as themselves instead of ``{}``, so editing a record no longer silently replaces such a value with an empty object on save.

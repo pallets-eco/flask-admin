@@ -18,6 +18,7 @@ from .._types import T_ORM_MODEL
 from .._types import T_SQLALCHEMY_COLUMN
 from .._types import T_WIDGET
 from .widgets import EditableWidget
+from .widgets import XEditableWidget as XEditableWidget  # still importable from here
 
 
 def converts(*args: t.Any) -> Callable[[t.Any], t.Any]:
@@ -72,7 +73,7 @@ class BaseListForm(BaseForm):
 def create_editable_list_form(
     form_base_class: type[wtforms.Form],
     form_class: type[wtforms.Form],
-    widget: T_WIDGET | None = None,
+    widget: t.Callable[..., t.Any] | None = None,
 ) -> type[BaseListForm]:
     """
     Create a form class for the editable list view.

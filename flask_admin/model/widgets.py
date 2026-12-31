@@ -17,8 +17,8 @@ from flask_admin._types import T_AJAX_SELECT_FIELD
 from flask_admin.babel import gettext
 from flask_admin.form import RenderTemplateWidget
 from flask_admin.form import Select2Field
-from flask_admin.helpers import get_current_view
 from flask_admin.helpers import get_url
+from flask_admin.helpers import is_htmx_theme
 
 
 class InlineFieldListWidget(RenderTemplateWidget):
@@ -85,11 +85,6 @@ class AjaxSelect2Widget:
         return Markup(f"<input {html_params(name=field.name, **kwargs)}>")
 
 
-def _theme_uses_htmx() -> bool:
-    view = get_current_view()
-    return bool(view and view.admin and view.admin.theme.inline_editing == "htmx")
-
-
 class XEditableWidget:
     """
     WTForms widget that provides in-line editing for the list view.
@@ -99,7 +94,7 @@ class XEditableWidget:
     """
 
     def __call__(self, field: Field, **kwargs: t.Any) -> str:
-        if _theme_uses_htmx():
+        if is_htmx_theme():
             warnings.warn(
                 f"{type(self).__name__} can't be edited in this theme, because it"
                 " doesn't load x-editable. Subclass HTMXEditableWidget instead.",
@@ -280,17 +275,19 @@ class HTMXEditableWidget:
         return Markup(f"<button {html_params(**params)}>{display_value}</button>")
 
 
-class EditableWidget:
+class EditableWidget(XEditableWidget):
     """
     Default widget of the editable list view. Renders what the theme's
     ``inline_editing`` setting asks for.
+
+    ``XEditableWidget`` used to be the default, so code that checks for it keeps
+    working.
     """
 
     def __init__(self) -> None:
         self._htmx_widget = HTMXEditableWidget()
-        self._x_editable_widget = XEditableWidget()
 
     def __call__(self, field: Field, **kwargs: t.Any) -> str:
-        if _theme_uses_htmx():
+        if is_htmx_theme():
             return self._htmx_widget(field, **kwargs)
-        return self._x_editable_widget(field, **kwargs)
+        return super().__call__(field, **kwargs)
