@@ -464,25 +464,17 @@ class TestLocalFileAdmin(Base.FileAdminTests):
             shutil.rmtree(outside_dir, ignore_errors=True)
 
 
-def test_fileadmin_rename_refuses_existing_target(tmp_path: os.PathLike[str]) -> None:
-    babel_mod = pytest.importorskip("flask_babel")
-    from pathlib import Path
+def test_fileadmin_rename_refuses_existing_target(
+    app: Flask, admin: Admin, tmp_path: os.PathLike[str]
+) -> None:
+    draft = op.join(tmp_path, "draft.txt")
+    report = op.join(tmp_path, "report.txt")
+    with open(draft, "w", encoding="utf-8") as fp:
+        fp.write("draft")
+    with open(report, "w", encoding="utf-8") as fp:
+        fp.write("important report")
 
-    from flask import Flask
-
-    from flask_admin import Admin
-    from flask_admin.contrib.fileadmin import FileAdmin
-
-    root = Path(tmp_path)
-    draft = root / "draft.txt"
-    report = root / "report.txt"
-    draft.write_text("draft", encoding="utf-8")
-    report.write_text("important report", encoding="utf-8")
-
-    app = Flask(__name__)
-    app.config.update(SECRET_KEY="x", WTF_CSRF_ENABLED=False)
-    babel_mod.Babel(app)
-    Admin(app).add_view(FileAdmin(str(root), name="Files"))
+    admin.add_view(FileAdmin(str(tmp_path), name="Files"))
 
     client = app.test_client()
     rv = client.post(
@@ -491,6 +483,7 @@ def test_fileadmin_rename_refuses_existing_target(tmp_path: os.PathLike[str]) ->
         follow_redirects=True,
     )
     assert rv.status_code == 200
-    assert draft.exists()
-    assert report.read_text(encoding="utf-8") == "important report"
-    assert "already exists" in rv.data.decode("utf-8")
+    assert op.exists(draft)
+    with open(report, encoding="utf-8") as fp:
+        assert fp.read() == "important report"
+    assert "already exists" in rv.get_data(as_text=True)
