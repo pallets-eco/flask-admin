@@ -10,7 +10,7 @@ Bugfixes:
 * SQLAlchemy backend: the ``ChoiceType`` "equals" and "not equal" filters now work for falsy choices such as ``0`` or an empty string. Previously "equals" returned no rows and "not equal" returned every row (closes #3043).
 * ``JSONField`` now renders falsy JSON values such as ``0``, ``false`` and ``[]`` as themselves instead of ``{}``, so editing a record no longer silently replaces such a value with an empty object on save.
 * Corrected the Vietnamese translations.
-* SQLAlchemy backend: all four ``ChoiceType`` filters now handle a choice stored as ``None`` (#3012).
+* SQLAlchemy backend: all four ``ChoiceType`` filters now handle a choice stored as ``None`` and labels that are not strings, e.g. ``(1, 10)``. Previously the "contains" and "not contains" filters raised ``AttributeError`` for such labels.
 
 Dev:
 

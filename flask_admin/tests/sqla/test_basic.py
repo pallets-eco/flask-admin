@@ -4202,6 +4202,7 @@ class _StrEnumLabel(str, enum.Enum):
             "Zero",
             id="str-enum-label",
         ),
+        pytest.param([(0, 10), (1, 20)], Integer, (0, 1), "10", id="non-string-label"),
     ],
 )
 def test_choice_type_filters_edge_values(
