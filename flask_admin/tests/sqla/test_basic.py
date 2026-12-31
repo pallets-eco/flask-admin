@@ -26,6 +26,7 @@ from sqlalchemy import String
 from sqlalchemy import Table
 from sqlalchemy import Text
 from sqlalchemy import Time
+from sqlalchemy import types as sqltypes
 from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import backref
 from sqlalchemy.orm import relationship
@@ -53,9 +54,11 @@ from flask_admin.contrib.fileadmin import FileAdmin
 from flask_admin.contrib.sqla import filters
 from flask_admin.contrib.sqla import ModelView
 from flask_admin.contrib.sqla import tools
+from flask_admin.contrib.sqla.form import AdminModelConverter
 from flask_admin.contrib.sqla.validators import Unique
 from flask_admin.form.fields import DateTimeField
 from flask_admin.form.fields import Select2Field
+from flask_admin.model.form import converts
 from flask_admin.tests import flask_babel_test_decorator
 from flask_admin.tests.conftest import skip_or_return_session_or_db
 
@@ -809,6 +812,103 @@ def test_column_editable_list(
         rv = client.get("/admin/model2/")
         data = rv.data.decode("utf-8")
         assert "test1_val_3" in data
+
+
+@pytest.mark.parametrize(
+    "type_name",
+    [
+        "Float",
+        "FLOAT",
+        "REAL",
+        pytest.param(
+            "Double",
+            marks=pytest.mark.skipif(
+                not hasattr(sqltypes, "Double"),
+                reason="Double was added in SQLAlchemy 2.0",
+            ),
+        ),
+    ],
+)
+def test_float_columns_are_in_forms(
+    app: Flask, sqla_db_ext: SQLAProviderProtocol, admin: Admin, type_name: str
+) -> None:
+    # Float is not a subclass of Numeric on SQLAlchemy >= 2.1
+    class FloatModel(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+        __tablename__ = "float_model"
+        id = Column(Integer, primary_key=True)
+        value = Column(getattr(sqltypes, type_name))
+
+    view = CustomModelView(
+        FloatModel,
+        sqla_db_ext.db,
+        endpoint="float",
+        column_editable_list=["value"],
+    )
+    admin.add_view(view)
+    client = app.test_client()
+
+    with app.app_context():
+        sqla_db_ext.create_all()
+        form = view.create_form()
+        assert isinstance(form["value"], fields.DecimalField)
+
+        rv = client.post("/admin/float/new/", data={"value": "1.5"})
+        assert rv.status_code == 302
+
+        created = sqla_db_ext.db.session.query(FloatModel).one()
+        assert float(created.value) == 1.5
+
+    # The list view failed as well when the column was editable
+    rv = client.get("/admin/float/")
+    assert rv.status_code == 200
+    assert 'data-value="1.5"' in rv.text
+
+
+class CustomFloatConverter(AdminModelConverter):
+    @converts("Float")
+    def convert_float(self, field_args: t.Any, **extra: t.Any) -> fields.StringField:
+        return fields.StringField(**field_args)
+
+
+class CustomNumericConverter(AdminModelConverter):
+    @converts("Numeric")
+    def numeric_to_string(
+        self, field_args: t.Any, **extra: t.Any
+    ) -> fields.StringField:
+        return fields.StringField(**field_args)
+
+
+@pytest.mark.parametrize(
+    "converter",
+    [
+        CustomFloatConverter,
+        pytest.param(
+            CustomNumericConverter,
+            marks=pytest.mark.skipif(
+                not issubclass(Float, sqltypes.Numeric),
+                reason="Float is not a subclass of Numeric on SQLAlchemy >= 2.1",
+            ),
+        ),
+    ],
+)
+def test_custom_converter_is_used_for_float_columns(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    converter: type[AdminModelConverter],
+) -> None:
+    class FloatModel(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+        __tablename__ = "float_model"
+        id = Column(Integer, primary_key=True)
+        value = Column(Float)
+
+    class FloatModelView(CustomModelView):
+        model_form_converter = converter
+
+    view = FloatModelView(FloatModel, sqla_db_ext.db)
+
+    with app.app_context():
+        form = view.create_form()
+    assert isinstance(form["value"], fields.StringField)
 
 
 def test_details_view(
