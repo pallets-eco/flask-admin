@@ -65,3 +65,9 @@ class TestAzureFileAdmin(Base.FileAdminTests):
         storage.write_file("pics.png", b"data")
         storage.delete_tree("pics")
         assert names() == ["img.png", "img2/b.png", "pics.png"]
+
+        storage.write_file("pics.png.bak", b"data")
+        # a file is not a folder just because other names start with its name
+        assert not storage.is_dir("pics.png")
+        storage.delete_file("pics.png")
+        assert names() == ["img.png", "img2/b.png", "pics.png.bak"]

@@ -7,7 +7,6 @@ from datetime import timedelta
 
 try:
     from azure.core.exceptions import ResourceExistsError
-    from azure.core.exceptions import ResourceNotFoundError
     from azure.storage.blob import BlobProperties
     from azure.storage.blob import BlobServiceClient
     from azure.storage.blob import ContainerClient
@@ -153,10 +152,7 @@ class AzureStorage(BaseFileStorage):
         blobs = self._container_client.list_blobs(
             name_starts_with=self._as_prefix(path)
         )
-        for blob in blobs:
-            if blob.name != path:
-                return True
-        return False
+        return next(iter(blobs), None) is not None
 
     def path_exists(self, path: str | None) -> bool:
         path = self._ensure_blob_path(path)
@@ -168,13 +164,11 @@ class AzureStorage(BaseFileStorage):
             return False
 
         # Return true if it exists as either a directory or a file
-        if path:
-            # BlobClient.exists() is missing in the oldest supported SDK
-            try:
-                self._container_client.get_blob_client(path).get_blob_properties()
-                return True
-            except ResourceNotFoundError:
-                pass
+        # listing needs no read permission, and an exact match always comes first
+        blobs = self._container_client.list_blobs(name_starts_with=path)
+        first = next(iter(blobs), None)
+        if first is not None and first.name == path:
+            return True
         return self.is_dir(path)
 
     def get_base_path(self) -> str:
