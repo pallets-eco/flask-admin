@@ -6,6 +6,8 @@ Changelog
 
 Bugfixes:
 
+* SQLAlchemy relationship filter labels now follow the current locale when
+  using lazy translations (closes #2527).
 * The map widget now lets you edit or delete individual polygons in an existing
   ``MULTIPOLYGON`` field (closes #1610).
 * Form validation errors containing Flask-Babel's LazyString are now correctly detected and displayed (closes #3021).
