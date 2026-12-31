@@ -4207,7 +4207,6 @@ class _StrEnumLabel(str, enum.Enum):
 )
 def test_choice_type_filters_edge_values(
     app: Flask,
-    babel: object | None,
     sqla_db_ext: SQLAProviderProtocol,
     choices: t.Any,
     impl: type[Integer] | type[String],
