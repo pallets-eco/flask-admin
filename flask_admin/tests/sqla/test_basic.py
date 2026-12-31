@@ -811,42 +811,57 @@ def test_column_editable_list(
         assert "test1_val_3" in data
 
 
-@pytest.mark.parametrize("type_name", ["Float", "FLOAT", "REAL", "Double"])
+@pytest.mark.parametrize(
+    "type_name",
+    [
+        "Float",
+        "FLOAT",
+        "REAL",
+        pytest.param(
+            "Double",
+            marks=pytest.mark.skipif(
+                not hasattr(sqltypes, "Double"),
+                reason="Double was added in SQLAlchemy 2.0",
+            ),
+        ),
+    ],
+)
 def test_float_columns_are_in_forms(
     app: Flask, sqla_db_ext: SQLAProviderProtocol, admin: Admin, type_name: str
 ) -> None:
-    column_type = getattr(sqltypes, type_name, None)
-    if column_type is None:
-        pytest.skip(f"{type_name} requires SQLAlchemy 2")
-
     # Float is not a subclass of Numeric on SQLAlchemy >= 2.1
+    class FloatModel(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+        __tablename__ = "float_model"
+        id = Column(Integer, primary_key=True)
+        value = Column(getattr(sqltypes, type_name))
+
     with app.app_context():
-
-        class FloatModel(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
-            __tablename__ = "float_model"
-            id = Column(Integer, primary_key=True)
-            value = Column(column_type)
-
         sqla_db_ext.create_all()
-        view = CustomModelView(
-            FloatModel,
-            sqla_db_ext.db,
-            endpoint="float",
-            column_editable_list=["value"],
-        )
-        admin.add_view(view)
-        client = app.test_client()
 
-        assert isinstance(view.create_form()["value"], fields.DecimalField)
+    view = CustomModelView(
+        FloatModel,
+        sqla_db_ext.db,
+        endpoint="float",
+        column_editable_list=["value"],
+    )
+    admin.add_view(view)
+    client = app.test_client()
 
-        rv = client.post("/admin/float/new/", data={"value": "1.5"})
-        assert rv.status_code == 302
-        assert float(sqla_db_ext.db.session.query(FloatModel).one().value) == 1.5
+    with app.app_context():
+        form = view.create_form()
+    assert isinstance(form["value"], fields.DecimalField)
 
-        # The list view failed as well when the column was editable
-        rv = client.get("/admin/float/")
-        assert rv.status_code == 200
-        assert "1.5" in rv.text
+    rv = client.post("/admin/float/new/", data={"value": "1.5"})
+    assert rv.status_code == 302
+
+    with app.app_context():
+        created = sqla_db_ext.db.session.query(FloatModel).one()
+    assert float(created.value) == 1.5
+
+    # The list view failed as well when the column was editable
+    rv = client.get("/admin/float/")
+    assert rv.status_code == 200
+    assert 'data-value="1.5"' in rv.text
 
 
 def test_details_view(
