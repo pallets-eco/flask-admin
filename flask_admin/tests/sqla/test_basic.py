@@ -849,14 +849,13 @@ def test_float_columns_are_in_forms(
     with app.app_context():
         sqla_db_ext.create_all()
         form = view.create_form()
-    assert isinstance(form["value"], fields.DecimalField)
+        assert isinstance(form["value"], fields.DecimalField)
 
-    rv = client.post("/admin/float/new/", data={"value": "1.5"})
-    assert rv.status_code == 302
+        rv = client.post("/admin/float/new/", data={"value": "1.5"})
+        assert rv.status_code == 302
 
-    with app.app_context():
         created = sqla_db_ext.db.session.query(FloatModel).one()
-    assert float(created.value) == 1.5
+        assert float(created.value) == 1.5
 
     # The list view failed as well when the column was editable
     rv = client.get("/admin/float/")
