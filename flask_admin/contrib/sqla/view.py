@@ -29,6 +29,7 @@ from flask_admin._compat import text_type
 from flask_admin.actions import action
 from flask_admin.babel import gettext
 from flask_admin.babel import lazy_gettext
+from flask_admin.babel import LazyString
 from flask_admin.babel import ngettext
 from flask_admin.contrib.sqla import filters as sqla_filters
 from flask_admin.contrib.sqla import form
@@ -58,6 +59,13 @@ from .typefmt import DEFAULT_FORMATTERS
 
 # Set up logger
 log = logging.getLogger("flask-admin.sqla")
+
+
+def _join_filter_labels(*labels: str) -> str:
+    # Filter names are cached on the view, but the locale can change per request.
+    if LazyString is not str and any(isinstance(label, LazyString) for label in labels):
+        return t_cast(str, LazyString(lambda: " / ".join(map(str, labels))))
+    return " / ".join(map(str, labels))
 
 
 class ModelView(BaseModelView):
@@ -752,9 +760,9 @@ class ModelView(BaseModelView):
                     if column.foreign_keys or column.primary_key:
                         continue
 
-                    visible_name = (
-                        f"{self.get_column_name(attr.prop.target.name)}"
-                        f" / {self.get_column_name(p.key)}"
+                    visible_name = _join_filter_labels(
+                        self.get_column_name(attr.prop.target.name),
+                        self.get_column_name(p.key),
                     )
 
                     type_name = type(column.type).__name__
@@ -802,17 +810,14 @@ class ModelView(BaseModelView):
                 and tools.need_join(self.model, column.table)
                 and name not in self.column_labels
             ):
+                labels = (
+                    self.get_column_name(column.table.name),
+                    self.get_column_name(column.name),
+                )
                 if joined_column_name:
-                    visible_name = (
-                        f"{joined_column_name}"
-                        f" / {self.get_column_name(column.table.name)}"
-                        f" / {self.get_column_name(column.name)}"
-                    )
+                    visible_name = _join_filter_labels(joined_column_name, *labels)
                 else:
-                    visible_name = (
-                        f"{self.get_column_name(column.table.name)}"
-                        f" / {self.get_column_name(column.name)}"
-                    )
+                    visible_name = _join_filter_labels(*labels)
             else:
                 if not isinstance(name, string_types):
                     visible_name = self.get_column_name(name.property.key)
