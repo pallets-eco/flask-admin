@@ -4140,7 +4140,7 @@ def test_choice_type_filters(
             [
                 Model1(test1="one", **{column_name: values[0]}),
                 Model1(test1="two", **{column_name: values[1]}),
-                Model1(test1="none"),
+                Model1(test1="null"),
             ]
         )
         session.commit()
@@ -4152,15 +4152,15 @@ def test_choice_type_filters(
 
         assert matches(filters.ChoiceTypeEqualFilter, labels[0]) == ["one"]
         assert matches(filters.ChoiceTypeEqualFilter, "missing") == []
-        assert matches(filters.ChoiceTypeNotEqualFilter, labels[0]) == ["none", "two"]
+        assert matches(filters.ChoiceTypeNotEqualFilter, labels[0]) == ["null", "two"]
         assert matches(filters.ChoiceTypeNotEqualFilter, "missing") == [
-            "none",
+            "null",
             "one",
             "two",
         ]
         assert matches(filters.ChoiceTypeLikeFilter, labels[0][:3].upper()) == ["one"]
         assert matches(filters.ChoiceTypeNotLikeFilter, labels[0][:3]) == [
-            "none",
+            "null",
             "two",
         ]
 
@@ -4229,6 +4229,7 @@ def test_choice_type_filters_edge_values(
             [
                 EdgeChoiceModel(name="first", status=values[0]),
                 EdgeChoiceModel(name="second", status=values[1]),
+                EdgeChoiceModel(name="null"),
             ]
         )
         session.commit()
@@ -4238,7 +4239,14 @@ def test_choice_type_filters_edge_values(
             rows = flt.apply(session.query(EdgeChoiceModel), query)
             return sorted(m.name for m in rows)
 
-        assert matches(filters.ChoiceTypeEqualFilter, label) == ["first"]
-        assert matches(filters.ChoiceTypeNotEqualFilter, label) == ["second"]
-        assert matches(filters.ChoiceTypeLikeFilter, label[:3].upper()) == ["first"]
-        assert matches(filters.ChoiceTypeNotLikeFilter, label[:3]) == ["second"]
+        # A choice stored as ``None`` is NULL in the database, so it matches the
+        # NULL row too. For any other choice the NULL row is a non-match.
+        if values[0] is None:
+            matching, others = ["first", "null"], ["second"]
+        else:
+            matching, others = ["first"], ["null", "second"]
+
+        assert matches(filters.ChoiceTypeEqualFilter, label) == matching
+        assert matches(filters.ChoiceTypeNotEqualFilter, label) == others
+        assert matches(filters.ChoiceTypeLikeFilter, label[:3].upper()) == matching
+        assert matches(filters.ChoiceTypeNotLikeFilter, label[:3]) == others
