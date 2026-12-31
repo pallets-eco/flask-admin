@@ -13,6 +13,10 @@ Bugfixes:
 * Corrected the Vietnamese translations.
 * FileAdmin: deleting a symlink to a directory now removes only the link instead of failing with "Cannot call rmtree on a symbolic link" (closes #3049).
 
+Dev:
+
+* Add comprehensive Playwright end-to-end tests for Bootstrap 4 covering model views, form widgets, modals, filtering, exports, pagination, FileAdmin, bulk actions, and CSRF protection, with dedicated tox and CI integration.
+
 2.2.2
 ------------------
 
