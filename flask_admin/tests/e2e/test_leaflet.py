@@ -4,13 +4,12 @@ import json
 import typing as t
 
 import pytest
+from playwright.sync_api import Page
 from wtforms import Form
 from wtforms import TextAreaField
 
 from flask_admin.contrib.geoa.widgets import LeafletWidget
-
-# Keep ordinary pytest collection working until the e2e fixtures land in #3042.
-pytest.importorskip("flask_admin.tests.e2e.app_factory")
+from flask_admin.tests.e2e.helpers import LiveServer
 
 Geometry = dict[str, t.Any]
 OpenMap = t.Callable[[Geometry], None]
@@ -28,10 +27,10 @@ class MapForm(Form):
 
 
 @pytest.fixture()
-def open_map(page: t.Any, live_server: dict[str, t.Any]) -> OpenMap:
+def open_map(page: Page, live_server: LiveServer) -> OpenMap:
     # Only the local widget assets are needed, not PostGIS or a tile service.
     page.route("**/tiles/**", lambda route: route.abort())
-    static = f"{live_server['url']}/admin/static"
+    static = f"{live_server.url}/admin/static"
 
     def load(geometry: Geometry) -> None:
         form = MapForm(boundary=json.dumps(geometry))
@@ -60,11 +59,11 @@ def open_map(page: t.Any, live_server: dict[str, t.Any]) -> OpenMap:
     return load
 
 
-def _action(page: t.Any, name: str) -> None:
+def _action(page: Page, name: str) -> None:
     page.locator(".leaflet-draw-actions:visible").get_by_text(name, exact=True).click()
 
 
-def _draw_rectangle(page: t.Any) -> None:
+def _draw_rectangle(page: Page) -> None:
     page.locator(".leaflet-draw-draw-rectangle").click()
     box = page.locator(".leaflet-container").bounding_box()
     assert box is not None
@@ -74,7 +73,7 @@ def _draw_rectangle(page: t.Any) -> None:
     page.mouse.up()
 
 
-def test_edit_multipolygon(page: t.Any, open_map: OpenMap) -> None:
+def test_edit_multipolygon(page: Page, open_map: OpenMap) -> None:
     open_map(MULTI)
     field = page.locator("#boundary")
     paths = page.locator("path.leaflet-interactive")
@@ -114,7 +113,7 @@ def test_edit_multipolygon(page: t.Any, open_map: OpenMap) -> None:
 
 
 @pytest.mark.parametrize("index", [0, 1])
-def test_delete_multipolygon_member(page: t.Any, open_map: OpenMap, index: int) -> None:
+def test_delete_multipolygon_member(page: Page, open_map: OpenMap, index: int) -> None:
     open_map(MULTI)
     field = page.locator("#boundary")
     paths = page.locator("path.leaflet-interactive")
@@ -156,7 +155,7 @@ def test_delete_multipolygon_member(page: t.Any, open_map: OpenMap, index: int) 
     assert field.input_value() == ""
 
 
-def test_delete_preserves_narrow_polygon(page: t.Any, open_map: OpenMap) -> None:
+def test_delete_preserves_narrow_polygon(page: Page, open_map: OpenMap) -> None:
     narrow = [[[6.123456789, 0], [6.123456790, 0], [6.123456790, 1], [6.123456789, 0]]]
     open_map({"type": "MultiPolygon", "coordinates": [LEFT, narrow]})
     page.locator(".leaflet-draw-edit-remove").click()
@@ -168,7 +167,7 @@ def test_delete_preserves_narrow_polygon(page: t.Any, open_map: OpenMap) -> None
     }
 
 
-def test_legacy_uppercase_multipolygon(page: t.Any, open_map: OpenMap) -> None:
+def test_legacy_uppercase_multipolygon(page: Page, open_map: OpenMap) -> None:
     open_map({**MULTI, "type": "MULTIPOLYGON"})
     assert page.locator("path.leaflet-interactive").count() == 2
     page.locator(".leaflet-draw-edit-edit").click()
@@ -176,7 +175,7 @@ def test_legacy_uppercase_multipolygon(page: t.Any, open_map: OpenMap) -> None:
     assert json.loads(page.locator("#boundary").input_value()) == MULTI
 
 
-def test_draw_replaces_ordinary_polygon(page: t.Any, open_map: OpenMap) -> None:
+def test_draw_replaces_ordinary_polygon(page: Page, open_map: OpenMap) -> None:
     open_map({"type": "Polygon", "coordinates": LEFT})
     page.locator(".leaflet-draw-edit-edit").click()
     _action(page, "Save")
