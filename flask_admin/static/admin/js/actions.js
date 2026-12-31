@@ -28,14 +28,24 @@ var AdminModelActions = function(actionErrorMessage, actionConfirmations) {
         return false;
     };
 
-    // Delegated, because the Tabler theme replaces the list without reloading the page
-    $(document).on('change', '.action-rowtoggle', function() {
-        $('input.action-checkbox').prop('checked', this.checked);
+    $(function() {
+        $('.action-rowtoggle').change(function() {
+            $('input.action-checkbox').prop('checked', this.checked);
+        });
     });
 
-    $(document).on('change', 'input.action-checkbox', function() {
-        var allInputsChecked = $('input.action-checkbox:not(:checked)').length === 0;
-        $('.action-rowtoggle').prop('checked', allInputsChecked);
+    $(function() {
+        var inputs = $('input.action-checkbox');
+        inputs.change(function() {
+            var allInputsChecked = true;
+            for (var i = 0; i < inputs.length; i++) {
+                if (!inputs[i].checked) {
+                    allInputsChecked = false;
+                    break;
+                }
+            }
+            $('.action-rowtoggle').attr('checked', allInputsChecked);
+        });
     });
 };
 var modelActions = new AdminModelActions(JSON.parse($('#message-data').text()), JSON.parse($('#actions-confirmation-data').text()));

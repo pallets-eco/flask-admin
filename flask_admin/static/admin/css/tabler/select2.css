@@ -1,0 +1,136 @@
+/* Select2 3.x with the look of Tabler's form controls, in light and dark mode.
+   Loaded after vendor/select2/select2.css, which has the layout. */
+.select2-container.form-control,
+.select2-container.form-select {
+  display: block;
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.select2-container .select2-choice,
+.select2-container-multi .select2-choices,
+.select2-container-multi.select2-container-active .select2-choices {
+  min-height: calc(1.4285714286em + .875rem + 2px);
+  border: 1px solid var(--tblr-border-color);
+  border-radius: var(--tblr-border-radius);
+  background: var(--tblr-bg-forms);
+  color: var(--tblr-body-color);
+  box-shadow: none;
+}
+
+.select2-container .select2-choice {
+  height: auto;
+  padding: .4375rem .75rem;
+  line-height: 1.4285714286;
+}
+
+.select2-container .select2-choice > .select2-chosen {
+  margin-right: 1.5rem;
+}
+
+.select2-container.select2-allowclear .select2-choice > .select2-chosen {
+  margin-right: 2.75rem;
+}
+
+.select2-container .select2-choice abbr {
+  top: calc(50% - 6px);
+  right: 2rem;
+}
+
+.select2-container .select2-choice .select2-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: none;
+}
+
+.select2-container .select2-choice .select2-arrow b,
+.select2-dropdown-open .select2-choice .select2-arrow b {
+  width: .5rem;
+  height: .5rem;
+  margin-top: -.25rem;
+  border: solid currentcolor;
+  border-width: 0 1px 1px 0;
+  background: none;
+  transform: rotate(45deg);
+}
+
+.select2-container-active .select2-choice,
+.select2-container-multi.select2-container-active .select2-choices,
+.select2-dropdown-open .select2-choice,
+.select2-dropdown-open.select2-drop-above .select2-choice,
+.select2-dropdown-open.select2-drop-above .select2-choices {
+  border-color: var(--tblr-primary);
+  background: var(--tblr-bg-forms);
+  box-shadow: 0 0 0 .25rem rgba(var(--tblr-primary-rgb), .25);
+}
+
+.is-invalid .select2-choice,
+.is-invalid .select2-choices {
+  border-color: var(--tblr-danger);
+}
+
+.select2-container.select2-container-disabled .select2-choice,
+.select2-container-multi.select2-container-disabled .select2-choices {
+  border-color: var(--tblr-border-color);
+  background: var(--tblr-bg-surface-secondary);
+  opacity: .65;
+}
+
+/* Multiple values */
+.select2-container-multi .select2-choices .select2-search-field input {
+  height: auto;
+  margin: 0;
+  padding: .4375rem .75rem;
+  color: var(--tblr-body-color);
+  font-family: inherit;
+}
+
+.select2-container-multi .select2-choices .select2-search-choice {
+  margin: .375rem 0 .25rem .375rem;
+  border: 1px solid var(--tblr-border-color);
+  border-radius: var(--tblr-border-radius-sm);
+  background: var(--tblr-bg-surface-secondary);
+  color: var(--tblr-body-color);
+  box-shadow: none;
+}
+
+.select2-container-multi .select2-choices .select2-search-choice-focus {
+  border-color: var(--tblr-primary);
+}
+
+/* Dropdown, a child of <body> */
+.select2-drop,
+.select2-drop.select2-drop-above,
+.select2-drop-active {
+  border: 1px solid var(--tblr-border-color);
+  background: var(--tblr-bg-surface);
+  color: var(--tblr-body-color);
+  box-shadow: var(--tblr-shadow-dropdown);
+}
+
+.select2-search input,
+.select2-search input.select2-active,
+.select2-drop.select2-drop-above .select2-search input {
+  border: 1px solid var(--tblr-border-color);
+  border-radius: var(--tblr-border-radius-sm);
+  background: var(--tblr-bg-forms);
+  color: var(--tblr-body-color);
+  font-family: inherit;
+}
+
+.select2-results .select2-highlighted {
+  background: var(--tblr-primary);
+  color: var(--tblr-primary-fg);
+}
+
+.select2-results .select2-no-results,
+.select2-results .select2-searching,
+.select2-results .select2-selection-limit {
+  background: none;
+  color: var(--tblr-secondary);
+}

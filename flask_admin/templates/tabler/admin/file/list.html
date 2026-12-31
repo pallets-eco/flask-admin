@@ -76,6 +76,7 @@
                                                 <input type="checkbox"
                                                        name="rowid"
                                                        class="action-checkbox"
+                                                   form="action_form"
                                                        value="{{ path }}" />
                                             {% endif %}
                                         </td>
@@ -213,9 +214,7 @@
 {% endblock body %}
 {% block tail %}
     {{ super() }}
-    {{ actionslib.script(_gettext('Please select at least one file.') ,
-    actions,
-    actions_confirmation) }}
+    {{ actionslib.script(_gettext('Please select at least one file.'), actions) }}
     {{ lib.form_js() }}
     {{ lib.htmx_js() }}
 {% endblock tail %}

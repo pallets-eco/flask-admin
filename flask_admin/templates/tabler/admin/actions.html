@@ -8,9 +8,14 @@
        aria-expanded="false">{{ _gettext("With selected") }}</a>
     <div class="dropdown-menu">
         {% for p in actions %}
-            <a class="dropdown-item"
-               href="javascript:void(0)"
-               onclick="return modelActions.execute('{{ p[0] }}');">{{ _gettext(p[1]) }}</a>
+            <button type="submit"
+                    form="action_form"
+                    name="action"
+                    value="{{ p[0] }}"
+                    class="dropdown-item"
+                    {% if actions_confirmation is defined and p[0] in actions_confirmation %}data-confirm="{{ actions_confirmation[p[0]] }}"{% endif %}>
+                {{ _gettext(p[1]) }}
+            </button>
         {% endfor %}
     </div>
 {% endmacro %}
@@ -30,14 +35,12 @@
             {% else %}
                 {{ action_form.url() }}
             {% endif %}
-            {{ action_form.action() }}
         </form>
     {% endif %}
 {% endmacro %}
-{% macro script(message, actions, actions_confirmation) %}
+{% macro script(message, actions) %}
     {% if actions %}
-        <div id="actions-confirmation-data" class="d-none">{{ actions_confirmation|tojson|safe }}</div>
-        <div id="message-data" class="d-none">{{ message|tojson|safe }}</div>
-        <script {{ admin_csp_nonce_attribute }} src="{{ admin_static.url(filename='admin/js/actions.js', v='1.0.1') }}"></script>
+        <script {{ admin_csp_nonce_attribute }} src="{{ admin_static.url(filename='admin/js/tabler_actions.js', v='1.0.0') }}"
+                data-empty-message="{{ message }}"></script>
     {% endif %}
 {% endmacro %}

@@ -1,0 +1,153 @@
+/* Layout of vendor/bootstrap-daterangepicker/daterangepicker.js with the look of
+   Tabler's dropdowns, in light and dark mode. */
+.daterangepicker {
+  position: absolute;
+  max-width: none;
+  padding: .5rem;
+  z-index: 3000;
+}
+
+.daterangepicker.opensleft .ranges,
+.daterangepicker.opensleft .calendar {
+  float: left;
+  margin: .25rem;
+}
+
+.daterangepicker.opensright .ranges,
+.daterangepicker.opensright .calendar,
+.daterangepicker.openscenter .ranges,
+.daterangepicker.openscenter .calendar {
+  float: right;
+  margin: .25rem;
+}
+
+.daterangepicker.single .ranges,
+.daterangepicker.single .calendar {
+  float: none;
+}
+
+.daterangepicker .calendar {
+  display: none;
+  max-width: 270px;
+}
+
+.daterangepicker.show-calendar .calendar {
+  display: block;
+}
+
+.daterangepicker .calendar-time {
+  margin-top: .5rem;
+  text-align: center;
+}
+
+.daterangepicker table {
+  width: 100%;
+  margin: 0;
+}
+
+.daterangepicker td,
+.daterangepicker th {
+  min-width: 2rem;
+  height: 1.75rem;
+  border-radius: var(--tblr-border-radius);
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.daterangepicker th.month {
+  width: auto;
+}
+
+.daterangepicker td.off,
+.daterangepicker td.disabled,
+.daterangepicker option.disabled,
+.daterangepicker td.week,
+.daterangepicker th.week {
+  color: var(--tblr-disabled-color);
+}
+
+.daterangepicker td.available:hover,
+.daterangepicker td.available.today,
+.daterangepicker th.available:hover {
+  background: var(--tblr-bg-surface-secondary);
+}
+
+.daterangepicker td.in-range {
+  border-radius: 0;
+  background: var(--tblr-primary-lt);
+}
+
+.daterangepicker td.start-date {
+  border-radius: var(--tblr-border-radius) 0 0 var(--tblr-border-radius);
+}
+
+.daterangepicker td.end-date {
+  border-radius: 0 var(--tblr-border-radius) var(--tblr-border-radius) 0;
+}
+
+.daterangepicker td.start-date.end-date {
+  border-radius: var(--tblr-border-radius);
+}
+
+.daterangepicker td.active,
+.daterangepicker td.active:hover,
+.daterangepicker td.today.active {
+  background: var(--tblr-primary);
+  color: var(--tblr-primary-fg);
+}
+
+.daterangepicker select {
+  margin: 0;
+  padding: .125rem;
+  border: 1px solid var(--tblr-border-color);
+  border-radius: var(--tblr-border-radius-sm);
+  background: var(--tblr-bg-forms);
+  color: var(--tblr-body-color);
+}
+
+/* Ranges */
+.daterangepicker .ranges {
+  width: 160px;
+}
+
+.daterangepicker .ranges ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.daterangepicker .ranges li {
+  margin-bottom: .5rem;
+  padding: .25rem .75rem;
+  border-radius: var(--tblr-border-radius);
+  background: var(--tblr-bg-surface-secondary);
+  cursor: pointer;
+}
+
+.daterangepicker .ranges li.active,
+.daterangepicker .ranges li:hover {
+  background: var(--tblr-primary);
+  color: var(--tblr-primary-fg);
+}
+
+.daterangepicker .daterangepicker_start_input,
+.daterangepicker .daterangepicker_end_input {
+  float: left;
+  width: 74px;
+}
+
+.daterangepicker .daterangepicker_end_input {
+  margin-left: .5rem;
+}
+
+.daterangepicker .ranges .input-mini {
+  width: 100%;
+  margin-bottom: .5rem;
+  padding: .25rem;
+  border: 1px solid var(--tblr-border-color);
+  border-radius: var(--tblr-border-radius-sm);
+  background: var(--tblr-bg-forms);
+  color: var(--tblr-body-color);
+  font-size: .6875rem;
+}

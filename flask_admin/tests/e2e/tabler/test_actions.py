@@ -2,17 +2,23 @@
 
 import re
 
+import pytest
+from flask import request
+from flask import Response
+from playwright.sync_api import Dialog
 from playwright.sync_api import expect
 from playwright.sync_api import Page
 
+from flask_admin.contrib.sqla import ModelView
 from flask_admin.tests.e2e.helpers import author_names
 from flask_admin.tests.e2e.helpers import LiveServer
 from flask_admin.tests.e2e.helpers import row
+from flask_admin.tests.e2e.helpers import url_query
 
 
 def _delete_selected(page: Page) -> None:
     page.get_by_text("With selected").click()
-    page.locator(".dropdown-menu .dropdown-item", has_text="Delete").first.click()
+    page.locator("button[form=action_form]", has_text="Delete").click()
 
 
 def test_bulk_delete(page: Page, csrf_server: LiveServer) -> None:
@@ -22,6 +28,67 @@ def test_bulk_delete(page: Page, csrf_server: LiveServer) -> None:
     with page.expect_navigation():
         _delete_selected(page)
     assert author_names(csrf_server) == ["Jane Austen"]
+
+
+def test_bulk_delete_can_be_dismissed(page: Page, live_server: LiveServer) -> None:
+    page.goto(f"{live_server.url}/admin/author/")
+    messages: list[str] = []
+
+    def dismiss(dialog: Dialog) -> None:
+        messages.append(dialog.message)
+        dialog.dismiss()
+
+    page.on("dialog", dismiss)
+    _delete_selected(page)
+    row(page, "Charles Dickens").locator("input.action-checkbox").check()
+    _delete_selected(page)
+    assert messages == [
+        "Please select at least one record.",
+        "Are you sure you want to delete selected records?",
+    ]
+    assert author_names(live_server) == ["Charles Dickens", "Jane Austen"]
+
+
+def test_bulk_delete_returns_to_the_sorted_list(
+    page: Page, live_server: LiveServer
+) -> None:
+    page.goto(f"{live_server.url}/admin/author/")
+    page.get_by_role("link", name="Name", exact=True).click()
+    expect(page).to_have_url(f"{live_server.url}/admin/author/?sort=0&page_size=20")
+    row(page, "Charles Dickens").locator("input.action-checkbox").check()
+    page.once("dialog", lambda dialog: dialog.accept())
+    with page.expect_navigation():
+        _delete_selected(page)
+    assert url_query(page)["sort"] == ["0"]
+    assert author_names(live_server) == ["Jane Austen"]
+
+
+def test_bulk_delete_files(page: Page, live_server: LiveServer) -> None:
+    page.goto(f"{live_server.url}/admin/fileadmin/")
+    page.locator(".action-rowtoggle").check()
+    page.once("dialog", lambda dialog: dialog.accept())
+    with page.expect_navigation():
+        _delete_selected(page)
+    assert list(live_server.files_dir.iterdir()) == []
+
+
+def test_action_can_return_a_file(
+    page: Page, live_server: LiveServer, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(
+        ModelView,
+        "handle_action",
+        lambda self: Response(
+            ",".join(request.form.getlist("rowid")),
+            headers={"Content-Disposition": "attachment; filename=ids.csv"},
+        ),
+    )
+    page.goto(f"{live_server.url}/admin/author/")
+    page.locator(".action-rowtoggle").check()
+    page.once("dialog", lambda dialog: dialog.accept())
+    with page.expect_download() as download:
+        _delete_selected(page)
+    assert download.value.path().read_text() == "1,2"
 
 
 def test_row_delete(page: Page, csrf_server: LiveServer) -> None:

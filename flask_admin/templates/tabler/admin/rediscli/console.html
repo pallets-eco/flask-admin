@@ -3,7 +3,7 @@
 {% import "admin/static.html" as admin_static with context %}
 {% block head %}
     {{ super() }}
-    <link {{ admin_csp_nonce_attribute }} href="{{ admin_static.url(filename='admin/css/bootstrap4/rediscli.css', v='1.0.0') }}"
+    <link {{ admin_csp_nonce_attribute }} href="{{ admin_static.url(filename='admin/css/tabler/rediscli.css', v='1.0.0') }}"
           rel="stylesheet">
 {% endblock head %}
 {% block body %}
@@ -16,7 +16,7 @@
                 <div class="console-container"></div>
                 <div class="console-line mb-4">
                     <form action="#">
-                        <input type="text">
+                        <input type="text" class="form-control">
                     </form>
                 </div>
             </div>

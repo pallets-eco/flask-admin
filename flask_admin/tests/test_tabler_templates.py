@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 
 import pytest
@@ -6,6 +7,7 @@ from flask import Flask
 from jinja2 import StrictUndefined
 from wtforms import fields
 
+import flask_admin
 from flask_admin import Admin
 from flask_admin import form
 from flask_admin.contrib.fileadmin import FileAdmin
@@ -502,3 +504,17 @@ def test_x_editable_widget_warns_when_the_theme_uses_htmx() -> None:
 
     with pytest.warns(UserWarning, match="Subclass HTMXEditableWidget instead"):
         app.test_client().get("/admin/model/")
+
+
+def test_tabler_uses_nothing_of_bootstrap_4() -> None:
+    package = Path(flask_admin.__file__).parent
+    files = [
+        path
+        for folder in ("templates/tabler", "static/admin/css/tabler")
+        for path in (package / folder).rglob("*.*")
+    ]
+    files += (package / "static/admin/js").glob("tabler_*.js")
+    assert files
+
+    pattern = re.compile("bootstrap-?4|bs4", re.IGNORECASE)
+    assert [path for path in files if pattern.search(path.read_text())] == []
