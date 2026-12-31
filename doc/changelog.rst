@@ -1,7 +1,6 @@
 Changelog
 =========
 
-Unreleased
 [unreleased]
 ------------------
 
