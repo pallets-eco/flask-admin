@@ -53,9 +53,11 @@ from flask_admin.contrib.fileadmin import FileAdmin
 from flask_admin.contrib.sqla import filters
 from flask_admin.contrib.sqla import ModelView
 from flask_admin.contrib.sqla import tools
+from flask_admin.contrib.sqla.form import AdminModelConverter
 from flask_admin.contrib.sqla.validators import Unique
 from flask_admin.form.fields import DateTimeField
 from flask_admin.form.fields import Select2Field
+from flask_admin.model.form import converts
 from flask_admin.tests import flask_babel_test_decorator
 from flask_admin.tests.conftest import skip_or_return_session_or_db
 
@@ -835,9 +837,6 @@ def test_float_columns_are_in_forms(
         id = Column(Integer, primary_key=True)
         value = Column(getattr(sqltypes, type_name))
 
-    with app.app_context():
-        sqla_db_ext.create_all()
-
     view = CustomModelView(
         FloatModel,
         sqla_db_ext.db,
@@ -848,6 +847,7 @@ def test_float_columns_are_in_forms(
     client = app.test_client()
 
     with app.app_context():
+        sqla_db_ext.create_all()
         form = view.create_form()
     assert isinstance(form["value"], fields.DecimalField)
 
@@ -862,6 +862,53 @@ def test_float_columns_are_in_forms(
     rv = client.get("/admin/float/")
     assert rv.status_code == 200
     assert 'data-value="1.5"' in rv.text
+
+
+class CustomFloatConverter(AdminModelConverter):
+    @converts("Float")
+    def convert_float(self, field_args: t.Any, **extra: t.Any) -> fields.StringField:
+        return fields.StringField(**field_args)
+
+
+class CustomNumericConverter(AdminModelConverter):
+    @converts("Numeric")
+    def numeric_to_string(
+        self, field_args: t.Any, **extra: t.Any
+    ) -> fields.StringField:
+        return fields.StringField(**field_args)
+
+
+@pytest.mark.parametrize(
+    "converter",
+    [
+        CustomFloatConverter,
+        pytest.param(
+            CustomNumericConverter,
+            marks=pytest.mark.skipif(
+                not issubclass(Float, sqltypes.Numeric),
+                reason="Float is not a subclass of Numeric on SQLAlchemy >= 2.1",
+            ),
+        ),
+    ],
+)
+def test_custom_converter_is_used_for_float_columns(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    converter: type[AdminModelConverter],
+) -> None:
+    class FloatModel(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+        __tablename__ = "float_model"
+        id = Column(Integer, primary_key=True)
+        value = Column(Float)
+
+    class FloatModelView(CustomModelView):
+        model_form_converter = converter
+
+    view = FloatModelView(FloatModel, sqla_db_ext.db)
+
+    with app.app_context():
+        form = view.create_form()
+    assert isinstance(form["value"], fields.StringField)
 
 
 def test_details_view(
