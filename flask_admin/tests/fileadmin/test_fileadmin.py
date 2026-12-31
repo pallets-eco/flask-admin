@@ -463,11 +463,13 @@ class TestLocalFileAdmin(Base.FileAdminTests):
 
             shutil.rmtree(outside_dir, ignore_errors=True)
 
+
 def test_fileadmin_rename_refuses_existing_target(tmp_path: os.PathLike[str]) -> None:
     babel_mod = pytest.importorskip("flask_babel")
     from pathlib import Path
 
     from flask import Flask
+
     from flask_admin import Admin
     from flask_admin.contrib.fileadmin import FileAdmin
 
