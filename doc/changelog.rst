@@ -11,6 +11,10 @@ Bugfixes:
 * ``JSONField`` now renders falsy JSON values such as ``0``, ``false`` and ``[]`` as themselves instead of ``{}``, so editing a record no longer silently replaces such a value with an empty object on save.
 * Corrected the Vietnamese translations.
 
+Dev:
+
+* Add comprehensive Playwright end-to-end tests for Bootstrap 4 covering model views, form widgets, modals, filtering, exports, pagination, FileAdmin, bulk actions, and CSRF protection, with dedicated tox and CI integration.
+
 2.2.2
 ------------------
 
