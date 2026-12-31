@@ -52,7 +52,8 @@ class TestAzureFileAdmin(Base.FileAdminTests):
 
         def names() -> list[str]:
             container = self._client.get_container_client(self._container_name)
-            return sorted(b.name for b in container.list_blobs() if b.name != "dummy.txt")
+            blobs = container.list_blobs()
+            return sorted(b.name for b in blobs if b.name != "dummy.txt")
 
         assert not storage.path_exists("im")
         assert not storage.is_dir("im")
