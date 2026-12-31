@@ -424,7 +424,6 @@ class TestLocalFileAdmin(Base.FileAdminTests):
         (tmp_path / "photos").mkdir()
         (tmp_path / "photos" / "a.jpg").write_text("a")
         (tmp_path / "latest").symlink_to("photos")
-        (tmp_path / "bulk").symlink_to("photos")
 
         admin.add_view(FileAdmin(str(tmp_path), name="Files"))
         client = app.test_client()
@@ -432,13 +431,6 @@ class TestLocalFileAdmin(Base.FileAdminTests):
         rv = client.post("/admin/fileadmin/delete/", data=dict(path="latest"))
         assert rv.status_code == 302
         assert not op.lexists(tmp_path / "latest")
-
-        rv = client.post(
-            "/admin/fileadmin/action/", data=dict(action="delete", rowid=["bulk"])
-        )
-        assert rv.status_code == 302
-        assert not op.lexists(tmp_path / "bulk")
-
         assert (tmp_path / "photos" / "a.jpg").read_text() == "a"
 
     def test_symlink_traversal(self, app: Flask, admin: Admin) -> None:

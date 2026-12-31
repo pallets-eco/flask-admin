@@ -136,7 +136,7 @@ class LocalFileStorage(BaseFileStorage):
         to is left alone.
         """
         if op.islink(directory):
-            os.remove(directory)
+            self.delete_file(directory)
         else:
             shutil.rmtree(directory)
 
