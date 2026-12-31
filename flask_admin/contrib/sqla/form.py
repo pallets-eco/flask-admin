@@ -9,8 +9,6 @@ from enum import EnumMeta
 
 from sqlalchemy import Boolean
 from sqlalchemy import Column
-from sqlalchemy import Float
-from sqlalchemy import Numeric
 from sqlalchemy.orm import ColumnProperty
 from wtforms import fields
 from wtforms import Form
@@ -623,11 +621,9 @@ class AdminModelConverter(ModelConverterBase):
             field_args["validators"].append(validators.NumberRange(min=0))
         return fields.IntegerField(**field_args)
 
-    # Float is not a subclass of Numeric on SQLAlchemy >= 2.1. Before that, a custom
-    # converter for Numeric also has to keep handling Float.
-    @converts(
-        "Numeric", *(() if issubclass(Float, Numeric) else ("Float",))
-    )  # includes DECIMAL, FLOAT, REAL, and DOUBLE
+    # On SQLAlchemy >= 2.1 Float is not a subclass of Numeric, they share NumericCommon.
+    # Registering "Float" instead would override custom Numeric and Float converters.
+    @converts("Numeric", "NumericCommon")  # includes DECIMAL, FLOAT, REAL, and DOUBLE
     def handle_decimal_types(
         self, column: t.Any, field_args: T_FIELD_ARGS_PLACES, **extra: t.Any
     ) -> fields.DecimalField:
