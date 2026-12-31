@@ -1,3 +1,4 @@
+import errno
 import ntpath
 import os
 import os.path as op
@@ -39,6 +40,21 @@ from flask_admin.base import BaseView
 from flask_admin.base import expose
 
 utc_fromtimestamp = partial(datetime.fromtimestamp, tz=UTC)
+
+# errno values raised when a path cannot be followed: a missing target, a
+# symlink loop, or a path that passes through a regular file (for example a
+# broken symlink, or a file opened as a directory).
+_BROKEN_LINK_ERRNOS = frozenset((errno.ENOENT, errno.ELOOP, errno.ENOTDIR))
+# Windows reports a symlink loop as ERROR_CANT_RESOLVE_FILENAME, which Python
+# maps to EINVAL instead of ELOOP.
+_ERROR_CANT_RESOLVE_FILENAME = 1921
+
+
+def _is_broken_link_error(ex: OSError) -> bool:
+    return (
+        ex.errno in _BROKEN_LINK_ERRNOS
+        or getattr(ex, "winerror", None) == _ERROR_CANT_RESOLVE_FILENAME
+    )
 
 
 class BaseFileStorage:
@@ -83,7 +99,9 @@ class LocalFileStorage(BaseFileStorage):
 
         self.separator = os.sep
 
-        if not self.path_exists(self.base_path):
+        # Follow symlinks here: a dangling base path cannot be browsed, even
+        # though path_exists() reports the link itself as existing.
+        if not op.exists(self.base_path):
             raise OSError(
                 f'FileAdmin path "{self.base_path}" does not exist or is not accessible'
             )
@@ -117,14 +135,28 @@ class LocalFileStorage(BaseFileStorage):
         Each tuple represents a file and it should contain the file name,
         the relative path, a flag signifying if it is a directory, the file
         size in bytes and the time last modified in seconds since the epoch
+
+        A broken symlink is listed as a file with size ``0`` and a last
+        modified time of ``0.0``.
+
+        .. versionchanged:: 2.2.3
+            Broken symlinks are listed instead of raising an error.
         """
         items: list[tuple[str, str, bool, int, float]] = []
         for f in os.listdir(directory):
             fp = op.join(directory, f)
             rel_path = op.join(path, f)
             is_dir = self.is_dir(fp)
-            size = op.getsize(fp)
-            last_modified = op.getmtime(fp)
+            try:
+                size = op.getsize(fp)
+                last_modified = op.getmtime(fp)
+            except OSError as ex:
+                # Broken symlink. Other errors, such as permission
+                # problems, are not hidden.
+                if not _is_broken_link_error(ex):
+                    raise
+                size = 0
+                last_modified = 0.0
             items.append((f, rel_path, is_dir, size, last_modified))
         return items
 
@@ -142,9 +174,13 @@ class LocalFileStorage(BaseFileStorage):
 
     def path_exists(self, path: T_PATH_LIKE) -> bool:
         """
-        Check if `path` exists
+        Check if `path` exists. A symlink counts as existing even when its
+        target does not, so a broken symlink can be deleted or renamed.
+
+        .. versionchanged:: 2.2.3
+            Returns ``True`` for broken symlinks.
         """
-        return op.exists(path)
+        return op.lexists(path)
 
     def rename_path(self, src: T_PATH_LIKE, dst: T_PATH_LIKE) -> None:
         """
@@ -177,9 +213,23 @@ class LocalFileStorage(BaseFileStorage):
 
     def write_file(self, path: T_PATH_LIKE, content: str) -> int:
         """
-        Writes `content` to the file located at `file_path`.
+        Writes `content` to the file located at `path`.
+
+        Raises ``FileNotFoundError`` if `path` is a broken symlink, instead
+        of creating its missing target.
         """
-        with open(path, "w", encoding="utf-8") as f:
+        flags = os.O_WRONLY | os.O_TRUNC | getattr(os, "O_BINARY", 0)
+        try:
+            # Open without O_CREAT first, so the missing target of a broken
+            # symlink is never created, even if it disappears after a check.
+            fd = os.open(path, flags)
+        except FileNotFoundError:
+            if op.lexists(path):
+                raise FileNotFoundError(
+                    f"Broken symbolic link: {os.fsdecode(path)}"
+                ) from None
+            fd = os.open(path, flags | os.O_CREAT, 0o666)
+        with open(fd, "w", encoding="utf-8") as f:
             return f.write(content)
 
     def save_file(self, path: str, file_data: FileStorage) -> None:
@@ -960,7 +1010,15 @@ class BaseFileAdmin(BaseView, ActionsMixin):
 
             items.append(("..", parent_path, True, 0, 0))
 
-        for item in self.storage.get_files(path, directory):  # type: ignore[union-attr]
+        try:
+            files = self.storage.get_files(path, directory)  # type: ignore[union-attr]
+        except OSError as ex:
+            # e.g. a broken symlink, or a file opened as a directory
+            if not _is_broken_link_error(ex):
+                raise
+            abort(404)
+
+        for item in files:
             file_name, rel_path, is_dir, size, last_modified = item
             if self.is_accessible_path(rel_path):
                 items.append(item)
@@ -1115,7 +1173,13 @@ class BaseFileAdmin(BaseView, ActionsMixin):
             base_url = urljoin(self.get_url(".index_view"), base_url)
             return redirect(urljoin(quote(base_url), quote(path)))
 
-        return self.storage.send_file(directory)  # type: ignore[union-attr]
+        try:
+            return self.storage.send_file(directory)  # type: ignore[union-attr]
+        except OSError as ex:
+            # e.g. a broken symlink
+            if not _is_broken_link_error(ex):
+                raise
+            abort(404)
 
     @expose("/mkdir/", methods=("GET", "POST"))
     @expose("/mkdir/<path:path>", methods=("GET", "POST"))

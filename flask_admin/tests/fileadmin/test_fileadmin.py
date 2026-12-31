@@ -1,3 +1,4 @@
+import errno
 import os
 import os.path as op
 import shutil
@@ -5,6 +6,7 @@ import tempfile
 import typing as t
 from contextlib import suppress
 from io import BytesIO
+from pathlib import Path
 
 import pytest
 from flask import Flask
@@ -380,6 +382,83 @@ class TestLocalFileAdmin(Base.FileAdminTests):
         except OSError:
             pass
 
+    def test_index_with_broken_symlink(
+        self, app: Flask, admin: Admin, tmp_path: Path
+    ) -> None:
+        root = str(tmp_path)
+        file_name = "broken-link.txt"
+        file_path = op.join(root, file_name)
+        empty_file_name = "empty-file.txt"
+        broken_dir_name = "broken-directory"
+        broken_dir_path = op.join(root, broken_dir_name)
+        loop_name = "loop-link"
+        with open(op.join(root, empty_file_name), "wb"):
+            pass
+        os.symlink("missing.txt", file_path)
+        os.symlink("missing-directory", broken_dir_path)
+        os.symlink(loop_name, op.join(root, loop_name))
+
+        view = FileAdmin(root, "/files", name="Files")
+        admin.add_view(view)
+        storage = view.storage
+        assert isinstance(storage, fileadmin.LocalFileStorage)
+
+        client = app.test_client()
+        rv = client.get("/admin/fileadmin/")
+
+        assert rv.status_code == 200
+        assert f"path={file_name}" in rv.data.decode("utf-8")
+        assert storage.path_exists(file_path)
+        assert storage.path_exists(broken_dir_path)
+        items = {item[0]: item for item in storage.get_files("", root)}
+        broken_link = items[file_name]
+        assert broken_link[3:] == (0, 0.0)
+        assert view.timestamp_format(broken_link[4]) == ""
+        assert items[broken_dir_name][2:] == (False, 0, 0.0)
+        assert items[loop_name][2:] == (False, 0, 0.0)
+        assert items[empty_file_name][3] == 0
+        assert items[empty_file_name][4] > 0
+        assert view.timestamp_format(items[empty_file_name][4]) != ""
+        rv = client.get(f"/admin/fileadmin/b/{broken_dir_name}")
+        assert rv.status_code == 404
+
+        rv = client.post("/admin/fileadmin/delete/", data=dict(path=file_name))
+
+        assert rv.status_code == 302
+        assert not op.lexists(file_path)
+
+    def test_broken_symlink_target_is_not_used(
+        self, app: Flask, admin: Admin, tmp_path: Path
+    ) -> None:
+        root = str(tmp_path)
+        file_name = "broken-link.txt"
+        file_path = op.join(root, file_name)
+        target_path = op.join(root, "missing-target.txt")
+        os.symlink("missing-target.txt", file_path)
+
+        class MyFileAdmin(FileAdmin):
+            editable_extensions = ("txt",)
+
+        # No base_url, so downloads are served by the view itself.
+        view = MyFileAdmin(root, name="Files")
+        admin.add_view(view)
+        client = app.test_client()
+
+        rv = client.get(f"/admin/myfileadmin/download/{file_name}")
+        assert rv.status_code == 404
+
+        rv = client.post(
+            f"/admin/myfileadmin/edit/?path={file_name}",
+            data=dict(content="new_string\n"),
+        )
+        assert rv.status_code == 200
+        assert f"Error saving changes to {file_name}." in rv.data.decode("utf-8")
+        assert not op.exists(target_path)
+        assert op.islink(file_path)
+
+        with pytest.raises(OSError):
+            fileadmin.LocalFileStorage(file_path)
+
     def test_directory_traversal(self, app: Flask, admin: Admin) -> None:
         fileadmin_class = self.fileadmin_class()
         fileadmin_args, fileadmin_kwargs = self.fileadmin_args()
@@ -462,3 +541,169 @@ class TestLocalFileAdmin(Base.FileAdminTests):
                 os.unlink(link_path)
 
             shutil.rmtree(outside_dir, ignore_errors=True)
+
+    def test_broken_symlink_views(
+        self, app: Flask, admin: Admin, tmp_path: Path
+    ) -> None:
+        root = str(tmp_path)
+        with open(op.join(root, "file.txt"), "w"):
+            pass
+        os.symlink("loop-link", op.join(root, "loop-link"))
+        os.symlink("file.txt/missing", op.join(root, "notdir-link"))
+        os.symlink("missing-directory", op.join(root, "broken-directory"))
+        os.symlink("missing.txt", op.join(root, "dummy.txt"))
+        os.symlink("missing-old.txt", op.join(root, "old.txt"))
+
+        view = FileAdmin(root, name="Files")
+        admin.add_view(view)
+        client = app.test_client()
+
+        # Every kind of broken link is listed.
+        rv = client.get("/admin/fileadmin/")
+        assert rv.status_code == 200
+        data = rv.data.decode("utf-8")
+        for name in ("loop-link", "notdir-link", "broken-directory", "dummy.txt"):
+            assert f"path={name}" in data
+
+        # Opening or downloading one is a 404, as is opening a file as a
+        # directory.
+        for name in ("loop-link", "notdir-link", "broken-directory", "file.txt"):
+            assert client.get(f"/admin/fileadmin/b/{name}").status_code == 404
+        for name in ("loop-link", "notdir-link", "dummy.txt"):
+            rv = client.get(f"/admin/fileadmin/download/{name}")
+            assert rv.status_code == 404
+
+        # Uploading over a broken link does not create its missing target.
+        rv = client.post(
+            "/admin/fileadmin/upload/",
+            data=dict(upload=(BytesIO(b"data"), "dummy.txt")),
+            follow_redirects=True,
+        )
+        assert rv.status_code == 200
+        assert "already exists." in rv.data.decode("utf-8")
+        assert not op.exists(op.join(root, "missing.txt"))
+
+        # Creating a directory inside a broken directory link shows an error.
+        rv = client.post(
+            "/admin/fileadmin/mkdir/broken-directory",
+            data=dict(name="new"),
+            follow_redirects=True,
+        )
+        assert rv.status_code == 200
+        assert "Failed to create directory" in rv.data.decode("utf-8")
+        assert not op.exists(op.join(root, "missing-directory"))
+
+        # A broken link can be renamed; the link itself moves.
+        rv = client.post(
+            "/admin/fileadmin/rename/?path=old.txt",
+            data=dict(name="new.txt", path="old.txt"),
+        )
+        assert rv.status_code == 302
+        assert not op.lexists(op.join(root, "old.txt"))
+        assert os.readlink(op.join(root, "new.txt")) == "missing-old.txt"
+
+        # Every kind of broken link can be deleted.
+        for name in ("loop-link", "notdir-link", "broken-directory"):
+            rv = client.post("/admin/fileadmin/delete/", data=dict(path=name))
+            assert rv.status_code == 302
+            assert not op.lexists(op.join(root, name))
+
+    def test_get_files_does_not_hide_other_errors(
+        self, app: Flask, admin: Admin, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        root = str(tmp_path)
+        with open(op.join(root, "file.txt"), "w"):
+            pass
+        admin.add_view(FileAdmin(root, name="Files"))
+
+        def getsize(path: str) -> int:
+            raise PermissionError(errno.EACCES, "Permission denied", path)
+
+        monkeypatch.setattr(fileadmin.op, "getsize", getsize)
+
+        rv = app.test_client().get("/admin/fileadmin/")
+        assert rv.status_code == 500
+
+    def test_broken_symlink_outside_base(
+        self, app: Flask, admin: Admin, tmp_path: Path
+    ) -> None:
+        root = op.join(str(tmp_path), "base")
+        os.mkdir(root)
+        os.symlink(op.join(str(tmp_path), "gone", "abs.txt"), op.join(root, "abs.txt"))
+        os.symlink("../gone.txt", op.join(root, "rel.txt"))
+
+        admin.add_view(FileAdmin(root, name="Files"))
+        client = app.test_client()
+
+        rv = client.get("/admin/fileadmin/")
+        assert rv.status_code == 200
+        data = rv.data.decode("utf-8")
+        for name in ("abs.txt", "rel.txt"):
+            assert f"path={name}" in data
+
+        # A link whose target is outside the base path is refused, even when
+        # the target does not exist.
+        rv = client.post("/admin/fileadmin/delete/", data=dict(path="abs.txt"))
+        assert rv.status_code == 404
+        rv = client.post(
+            "/admin/fileadmin/rename/?path=rel.txt",
+            data=dict(name="renamed.txt", path="rel.txt"),
+        )
+        assert rv.status_code == 404
+        rv = client.post(
+            "/admin/fileadmin/action/",
+            data=dict(action="delete", rowid=["rel.txt"]),
+        )
+        assert rv.status_code == 404
+        assert op.lexists(op.join(root, "abs.txt"))
+        assert op.lexists(op.join(root, "rel.txt"))
+        assert not op.lexists(op.join(root, "renamed.txt"))
+
+    def test_get_files_windows_symlink_loop(
+        self, app: Flask, admin: Admin, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        root = str(tmp_path)
+        with open(op.join(root, "loop-link"), "w"):
+            pass
+        storage = fileadmin.LocalFileStorage(root)
+
+        def getsize(path: str) -> int:
+            # How Python reports a symlink loop on Windows.
+            ex = OSError(errno.EINVAL, "The name of the file cannot be resolved")
+            ex.winerror = 1921  # type: ignore[attr-defined]
+            raise ex
+
+        monkeypatch.setattr(fileadmin.op, "getsize", getsize)
+
+        assert storage.get_files("", root) == [
+            ("loop-link", "loop-link", False, 0, 0.0)
+        ]
+
+        def getsize_einval(path: str) -> int:
+            raise OSError(errno.EINVAL, "Invalid argument")
+
+        monkeypatch.setattr(fileadmin.op, "getsize", getsize_einval)
+
+        with pytest.raises(OSError):
+            storage.get_files("", root)
+
+    def test_write_file(self, tmp_path: Path) -> None:
+        root = str(tmp_path)
+        storage = fileadmin.LocalFileStorage(root)
+
+        new_path = op.join(root, "new.txt")
+        assert storage.write_file(new_path, "new\n") == 4
+        assert storage.read_file(new_path) == b"new\n"
+
+        target_path = op.join(root, "target.txt")
+        link_path = op.join(root, "link.txt")
+        with open(target_path, "w") as f:
+            f.write("old content")
+        os.symlink("target.txt", link_path)
+        storage.write_file(link_path, "linked")
+        assert storage.read_file(target_path) == b"linked"
+
+        os.remove(target_path)
+        with pytest.raises(FileNotFoundError):
+            storage.write_file(link_path, "linked")
+        assert not op.exists(target_path)
