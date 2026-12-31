@@ -5,6 +5,7 @@ import tempfile
 import typing as t
 from contextlib import suppress
 from io import BytesIO
+from pathlib import Path
 
 import pytest
 from flask import Flask
@@ -416,6 +417,29 @@ class TestLocalFileAdmin(Base.FileAdminTests):
 
         finally:
             shutil.rmtree(sibling_dir, ignore_errors=True)
+
+    def test_delete_symlink_to_directory(
+        self, app: Flask, admin: Admin, tmp_path: Path
+    ) -> None:
+        (tmp_path / "photos").mkdir()
+        (tmp_path / "photos" / "a.jpg").write_text("a")
+        (tmp_path / "latest").symlink_to("photos")
+        (tmp_path / "bulk").symlink_to("photos")
+
+        admin.add_view(FileAdmin(str(tmp_path), name="Files"))
+        client = app.test_client()
+
+        rv = client.post("/admin/fileadmin/delete/", data=dict(path="latest"))
+        assert rv.status_code == 302
+        assert not op.lexists(tmp_path / "latest")
+
+        rv = client.post(
+            "/admin/fileadmin/action/", data=dict(action="delete", rowid=["bulk"])
+        )
+        assert rv.status_code == 302
+        assert not op.lexists(tmp_path / "bulk")
+
+        assert (tmp_path / "photos" / "a.jpg").read_text() == "a"
 
     def test_symlink_traversal(self, app: Flask, admin: Admin) -> None:
         fileadmin_class = self.fileadmin_class()

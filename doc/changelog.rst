@@ -10,6 +10,7 @@ Bugfixes:
 * SQLAlchemy backend: the ``ChoiceType`` "equals" and "not equal" filters now work for falsy choices such as ``0`` or an empty string. Previously "equals" returned no rows and "not equal" returned every row (closes #3043).
 * ``JSONField`` now renders falsy JSON values such as ``0``, ``false`` and ``[]`` as themselves instead of ``{}``, so editing a record no longer silently replaces such a value with an empty object on save.
 * Corrected the Vietnamese translations.
+* FileAdmin: deleting a symlink to a directory now removes the link instead of failing with "Cannot call rmtree on a symbolic link". The directory it points to is left alone (closes #3049).
 
 2.2.2
 ------------------
