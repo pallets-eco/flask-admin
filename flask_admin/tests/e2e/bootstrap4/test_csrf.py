@@ -142,9 +142,7 @@ def test_edit_form_with_inline_books_saves_with_token(
     page.goto(f"{csrf_server.url}/admin/author/edit/?id={jane_id}")
     page.get_by_role("button", name="Add Books").click()
     card = page.locator(".inline-field-list .inline-field", has_text="New Books")
-    # Cloned inline rows keep the template's `<label for>` ids on master, so the
-    # input cannot be found by label; select it by type within the new card.
-    card.locator('input[type="text"]').fill("Emma")
+    card.get_by_label("Title *").fill("Emma")
     with page.expect_navigation():
         page.get_by_role("button", name="Save", exact=True).click()
     assert url_path(page) == "/admin/author/"
