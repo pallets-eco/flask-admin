@@ -26,6 +26,7 @@ from sqlalchemy import String
 from sqlalchemy import Table
 from sqlalchemy import Text
 from sqlalchemy import Time
+from sqlalchemy import types as sqltypes
 from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import backref
 from sqlalchemy.orm import relationship
@@ -48,13 +49,16 @@ from flask_admin import Admin
 from flask_admin import form
 from flask_admin._compat import as_unicode
 from flask_admin._compat import iteritems
+from flask_admin.babel import lazy_gettext
 from flask_admin.contrib.fileadmin import FileAdmin
 from flask_admin.contrib.sqla import filters
 from flask_admin.contrib.sqla import ModelView
 from flask_admin.contrib.sqla import tools
+from flask_admin.contrib.sqla.form import AdminModelConverter
 from flask_admin.contrib.sqla.validators import Unique
 from flask_admin.form.fields import DateTimeField
 from flask_admin.form.fields import Select2Field
+from flask_admin.model.form import converts
 from flask_admin.tests import flask_babel_test_decorator
 from flask_admin.tests.conftest import skip_or_return_session_or_db
 
@@ -808,6 +812,103 @@ def test_column_editable_list(
         rv = client.get("/admin/model2/")
         data = rv.data.decode("utf-8")
         assert "test1_val_3" in data
+
+
+@pytest.mark.parametrize(
+    "type_name",
+    [
+        "Float",
+        "FLOAT",
+        "REAL",
+        pytest.param(
+            "Double",
+            marks=pytest.mark.skipif(
+                not hasattr(sqltypes, "Double"),
+                reason="Double was added in SQLAlchemy 2.0",
+            ),
+        ),
+    ],
+)
+def test_float_columns_are_in_forms(
+    app: Flask, sqla_db_ext: SQLAProviderProtocol, admin: Admin, type_name: str
+) -> None:
+    # Float is not a subclass of Numeric on SQLAlchemy >= 2.1
+    class FloatModel(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+        __tablename__ = "float_model"
+        id = Column(Integer, primary_key=True)
+        value = Column(getattr(sqltypes, type_name))
+
+    view = CustomModelView(
+        FloatModel,
+        sqla_db_ext.db,
+        endpoint="float",
+        column_editable_list=["value"],
+    )
+    admin.add_view(view)
+    client = app.test_client()
+
+    with app.app_context():
+        sqla_db_ext.create_all()
+        form = view.create_form()
+        assert isinstance(form["value"], fields.DecimalField)
+
+        rv = client.post("/admin/float/new/", data={"value": "1.5"})
+        assert rv.status_code == 302
+
+        created = sqla_db_ext.db.session.query(FloatModel).one()
+        assert float(created.value) == 1.5
+
+    # The list view failed as well when the column was editable
+    rv = client.get("/admin/float/")
+    assert rv.status_code == 200
+    assert 'data-value="1.5"' in rv.text
+
+
+class CustomFloatConverter(AdminModelConverter):
+    @converts("Float")
+    def convert_float(self, field_args: t.Any, **extra: t.Any) -> fields.StringField:
+        return fields.StringField(**field_args)
+
+
+class CustomNumericConverter(AdminModelConverter):
+    @converts("Numeric")
+    def numeric_to_string(
+        self, field_args: t.Any, **extra: t.Any
+    ) -> fields.StringField:
+        return fields.StringField(**field_args)
+
+
+@pytest.mark.parametrize(
+    "converter",
+    [
+        CustomFloatConverter,
+        pytest.param(
+            CustomNumericConverter,
+            marks=pytest.mark.skipif(
+                not issubclass(Float, sqltypes.Numeric),
+                reason="Float is not a subclass of Numeric on SQLAlchemy >= 2.1",
+            ),
+        ),
+    ],
+)
+def test_custom_converter_is_used_for_float_columns(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    converter: type[AdminModelConverter],
+) -> None:
+    class FloatModel(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+        __tablename__ = "float_model"
+        id = Column(Integer, primary_key=True)
+        value = Column(Float)
+
+    class FloatModelView(CustomModelView):
+        model_form_converter = converter
+
+    view = FloatModelView(FloatModel, sqla_db_ext.db)
+
+    with app.app_context():
+        form = view.create_form()
+    assert isinstance(form["value"], fields.StringField)
 
 
 def test_details_view(
@@ -4110,3 +4211,141 @@ def test_zero_arg_default_attribute_error_is_not_swallowed(
     with app.test_request_context("/"):
         with pytest.raises(AttributeError):
             view.create_form()
+
+
+@pytest.mark.parametrize(
+    "column_name, values, labels",
+    [
+        (
+            "sqla_utils_choice",
+            ("choice-1", "choice-2"),
+            ("First choice", "Second choice"),
+        ),
+        ("sqla_utils_enum", (1, 2), ("first", "second")),
+    ],
+)
+def test_choice_type_filters(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    column_name: str,
+    values: tuple[t.Any, t.Any],
+    labels: tuple[str, str],
+) -> None:
+    with app.app_context():
+        Model1, _ = create_models(sqla_db_ext)
+        engine = sqla_db_ext.db.engine
+
+    with Session(engine) as session:
+        session.add_all(
+            [
+                Model1(test1="one", **{column_name: values[0]}),
+                Model1(test1="two", **{column_name: values[1]}),
+                Model1(test1="null"),
+            ]
+        )
+        session.commit()
+        column = getattr(Model1, column_name)
+
+        def matches(flt_cls: type[filters.BaseSQLAFilter], query: str) -> list[str]:
+            flt = flt_cls(column, "Choice")
+            return sorted(m.test1 for m in flt.apply(session.query(Model1), query))
+
+        assert matches(filters.ChoiceTypeEqualFilter, labels[0]) == ["one"]
+        assert matches(filters.ChoiceTypeEqualFilter, "missing") == []
+        assert matches(filters.ChoiceTypeNotEqualFilter, labels[0]) == ["null", "two"]
+        assert matches(filters.ChoiceTypeNotEqualFilter, "missing") == [
+            "null",
+            "one",
+            "two",
+        ]
+        assert matches(filters.ChoiceTypeLikeFilter, labels[0][:3].upper()) == ["one"]
+        assert matches(filters.ChoiceTypeNotLikeFilter, labels[0][:3]) == [
+            "null",
+            "two",
+        ]
+
+
+class _ZeroEnum(enum.Enum):
+    zero = 0
+    one = 1
+
+
+class _StrEnumLabel(str, enum.Enum):
+    zero = "Zero"
+    one = "One"
+
+
+@pytest.mark.parametrize(
+    "choices, impl, values, label",
+    [
+        pytest.param([(0, "Zero"), (1, "One")], Integer, (0, 1), "Zero", id="int-0"),
+        pytest.param(
+            [("", "Empty"), ("x", "Ex")], String, ("", "x"), "Empty", id="str"
+        ),
+        pytest.param(
+            _ZeroEnum, Integer, (_ZeroEnum.zero, _ZeroEnum.one), "zero", id="enum"
+        ),
+        pytest.param(
+            [(None, "Unset"), (1, "One")], Integer, (None, 1), "Unset", id="none"
+        ),
+        pytest.param(
+            [(0, lazy_gettext("Zero")), (1, lazy_gettext("One"))],
+            Integer,
+            (0, 1),
+            "Zero",
+            id="lazy-label",
+        ),
+        pytest.param(
+            [(0, _StrEnumLabel.zero), (1, _StrEnumLabel.one)],
+            Integer,
+            (0, 1),
+            "Zero",
+            id="str-enum-label",
+        ),
+        pytest.param([(0, 10), (1, 20)], Integer, (0, 1), "10", id="non-string-label"),
+    ],
+)
+def test_choice_type_filters_edge_values(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    choices: t.Any,
+    impl: type[Integer] | type[String],
+    values: tuple[t.Any, t.Any],
+    label: str,
+) -> None:
+    class EdgeChoiceModel(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+        __tablename__ = "edge_choice_model"
+        id = Column(Integer, primary_key=True)
+        name = Column(String(20))
+        status = Column(ChoiceType(choices, impl=impl()))
+
+    with app.app_context():
+        sqla_db_ext.create_all()
+        engine = sqla_db_ext.db.engine
+
+    with Session(engine) as session:
+        session.add_all(
+            [
+                EdgeChoiceModel(name="first", status=values[0]),
+                EdgeChoiceModel(name="second", status=values[1]),
+                EdgeChoiceModel(name="null"),
+            ]
+        )
+        session.commit()
+
+        def matches(flt_cls: type[filters.BaseSQLAFilter], query: str) -> list[str]:
+            flt = flt_cls(EdgeChoiceModel.status, "Status")
+            rows = flt.apply(session.query(EdgeChoiceModel), query)
+            return sorted(m.name for m in rows)
+
+        # A choice stored as ``None`` is NULL in the database, so it matches the
+        # NULL row too. For any other choice the NULL row is a non-match.
+        if values[0] is None:
+            matching, others = ["first", "null"], ["second"]
+        else:
+            matching, others = ["first"], ["null", "second"]
+
+        assert matches(filters.ChoiceTypeEqualFilter, label) == matching
+        assert matches(filters.ChoiceTypeNotEqualFilter, label) == others
+        assert matches(filters.ChoiceTypeLikeFilter, label[:3].upper()) == matching
+        assert matches(filters.ChoiceTypeNotLikeFilter, label[:3]) == others
