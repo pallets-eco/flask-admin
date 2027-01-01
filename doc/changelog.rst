@@ -23,6 +23,10 @@ Dev:
 
 * Add comprehensive Playwright end-to-end tests for Bootstrap 4 covering model views, form widgets, modals, filtering, exports, pagination, FileAdmin, bulk actions, and CSRF protection, with dedicated tox and CI integration.
 
+Misc:
+
+* Bootstrap 4 themes: the swatch stylesheets now load their web fonts from Bunny Fonts (``fonts.bunny.net``) instead of Google Fonts. Bunny's Source Sans Pro (Cosmo, Lumen and Solar themes) lacks 39 characters that Google's has, mostly modifier letters such as ``ʰ`` and ``ˈ``, which now render in a fallback font (closes #2888).
+
 2.2.2
 ------------------
 
