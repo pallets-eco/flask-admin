@@ -107,12 +107,15 @@ class RenderTemplateWidget:
         self.template = template
 
     def __call__(self, field: Field, **kwargs: t.Any) -> str:
+        view = h.get_current_view()
         kwargs.update(
             {
                 "field": field,
                 "_gettext": gettext,
                 "_ngettext": ngettext,
                 "h": h,
+                # Rendered outside the page's context, so pass the theme explicitly
+                "theme": view.admin.theme if view else None,
             }
         )
 

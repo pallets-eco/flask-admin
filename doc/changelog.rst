@@ -4,6 +4,10 @@ Changelog
 [unreleased]
 ------------------
 
+New functionality:
+
+* ``Bootstrap4Theme`` now accepts ``horizontal=True`` to show form labels next to their fields instead of above them (closes #2363).
+
 Bugfixes:
 
 * Rendering a required ``Select2Field`` left blank no longer raises ``UndefinedError`` for the widget's missing ``input_type``; the validation error is shown instead (closes #1672).

@@ -1,0 +1,3 @@
+{% import 'admin/lib.html' as lib with context %}
+{% set render_ctx = h.resolve_ctx() %}
+{{ lib.render_form_fields(form, form_opts=form_opts) }}

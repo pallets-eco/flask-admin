@@ -13,12 +13,17 @@ class Theme:
 class BootstrapTheme(Theme):
     """
     Bootstrap theme for Flask-Admin.
+
+    Set ``horizontal=True`` to show form labels next to their fields instead of
+    above them. Fields inside a :class:`~flask_admin.form.rules.Row` rule keep
+    their labels above.
     """
 
     folder: typing.Literal["bootstrap4"]
     base_template: str = "admin/base.html"
     swatch: str = "default"
     fluid: bool = False
+    horizontal: bool = False
 
 
 @dataclass
