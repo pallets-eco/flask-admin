@@ -37,3 +37,4 @@ doc/_build
 flask_admin/tests/fileadmin/files/*
 /instance/file:mem
 /instance/file:test_different_bind_joins\[with_session_deprecated-SQLALiteProvider\]
+node_modules/

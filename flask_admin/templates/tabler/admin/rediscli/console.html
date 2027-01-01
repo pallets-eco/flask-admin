@@ -1,0 +1,30 @@
+{% extends "admin/master.html" %}
+{% import "admin/lib.html" as lib with context %}
+{% import "admin/static.html" as admin_static with context %}
+{% block head %}
+    {{ super() }}
+    <link {{ admin_csp_nonce_attribute }} href="{{ admin_static.url(filename='admin/css/tabler/rediscli.css', v='1.0.0') }}"
+          rel="stylesheet">
+{% endblock head %}
+{% block body %}
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">{{ admin_view.name }}</h3>
+        </div>
+        <div class="card-body">
+            <div class="console">
+                <div class="console-container"></div>
+                <div class="console-line mb-4">
+                    <form action="#">
+                        <input type="text" class="form-control">
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock body %}
+{% block tail %}
+    {{ super() }}
+    <div id="execute-view-data" class="d-none">{{ admin_view.get_url(".execute_view") |tojson|safe }}</div>
+    <script {{ admin_csp_nonce_attribute }} src="{{ admin_static.url(filename='admin/js/rediscli.js', v='1.0.0') }}"></script>
+{% endblock tail %}

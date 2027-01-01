@@ -623,6 +623,67 @@ msgstr "Zaznacz rekord"
 msgid "Please select at least one record."
 msgstr "Wybierz co najmniej jeden rekord."
 
+#: ../flask_admin/model/widgets.py:248
+msgid "Empty"
+msgstr "Puste"
+
+#: ../flask_admin/model/widgets.py:255
+msgid "Click to edit"
+msgstr "Kliknij, aby edytować"
+
+#: ../flask_admin/templates/tabler/admin/model/list.html:212
+msgid "Something went wrong. Please try again."
+msgstr "Coś poszło nie tak. Spróbuj ponownie."
+
+#: ../flask_admin/templates/tabler/admin/model/list.html:213
+msgid "Network error. Please try again."
+msgstr "Błąd sieci. Spróbuj ponownie."
+
+#: ../flask_admin/templates/tabler/admin/base.html:50
+msgid "Toggle navigation"
+msgstr "Przełącz nawigację"
+
+#: ../flask_admin/templates/tabler/admin/base.html:98
+msgid "Enable dark mode"
+msgstr "Włącz tryb ciemny"
+
+#: ../flask_admin/templates/tabler/admin/base.html:106
+msgid "Enable light mode"
+msgstr "Włącz tryb jasny"
+
+#: ../flask_admin/templates/tabler/admin/base.html:128
+msgid "Admin"
+msgstr "Administracja"
+
+#: ../flask_admin/templates/tabler/admin/file/list.html:82
+msgid "Actions"
+msgstr "Akcje"
+
+#: ../flask_admin/templates/tabler/admin/model/inline_list_base.html:20
+msgid "Remove"
+msgstr "Usuń"
+
+#: ../flask_admin/templates/tabler/admin/model/layout.html:87
+#, python-format
+msgid "Search: %(placeholder)s"
+msgstr "Szukaj: %(placeholder)s"
+
+#: ../flask_admin/templates/tabler/admin/model/layout.html:92
+msgid "Clear search"
+msgstr "Wyczyść wyszukiwanie"
+
+#: ../flask_admin/templates/tabler/admin/model/modals/create.html:9
+msgid "The changes you made will be lost if you navigate away from this page."
+msgstr "Wprowadzone zmiany zostaną utracone, jeśli opuścisz tę stronę."
+
+#: ../flask_admin/templates/tabler/admin/model/modals/create.html:12
+msgid "Full Screen"
+msgstr "Pełny ekran"
+
+#: ../flask_admin/templates/tabler/admin/model/modals/details.html:9
+msgid "Are you sure you want to leave this page?"
+msgstr "Czy na pewno chcesz opuścić tę stronę?"
+
 #: ../flask_admin/tests/test_compat.py:123
 msgid "Alpha"
 msgstr ""

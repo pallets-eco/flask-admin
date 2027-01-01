@@ -26,7 +26,7 @@ def test_create_modal_is_loaded_via_ajax(page: Page, live_server: LiveServer) ->
     assert response_info.value.ok
     expect(_modal(page)).to_be_visible()
     expect(_modal(page).locator(".modal-title")).to_have_text("Create New Record")
-    expect(_modal(page).get_by_label("Name")).to_be_visible()
+    expect(_modal(page).get_by_label("Name *")).to_be_visible()
     # The list page itself was not navigated away from.
     assert url_path(page) == LIST_PATH
 
@@ -36,7 +36,7 @@ def test_create_in_modal_saves_and_shows_in_list(
 ) -> None:
     page.goto(f"{live_server.url}{LIST_PATH}")
     page.get_by_role("link", name="Create", exact=True).click()
-    _modal(page).get_by_label("Name").fill("Modal Person")
+    _modal(page).get_by_label("Name *").fill("Modal Person")
     with page.expect_navigation():
         _modal(page).get_by_role("button", name="Save").click()
     expect(row(page, "Modal Person")).to_be_visible()
@@ -50,7 +50,7 @@ def test_create_in_modal_saves_and_shows_in_list(
 def test_create_in_modal_cancel_keeps_data(page: Page, live_server: LiveServer) -> None:
     page.goto(f"{live_server.url}{LIST_PATH}")
     page.get_by_role("link", name="Create", exact=True).click()
-    _modal(page).get_by_label("Name").fill("Never Saved")
+    _modal(page).get_by_label("Name *").fill("Never Saved")
     _modal(page).get_by_role("button", name="Cancel").click()
     expect(_modal(page)).to_be_hidden()
     assert author_names(live_server) == ["Charles Dickens", "Jane Austen"]
@@ -65,7 +65,7 @@ def test_edit_modal_is_prefilled_and_saves(page: Page, live_server: LiveServer) 
     expect(_modal(page).locator(".modal-title")).to_have_text(
         f"Edit Record #{record_id}"
     )
-    name_input = _modal(page).get_by_label("Name")
+    name_input = _modal(page).get_by_label("Name *")
     expect(name_input).to_have_value("Charles Dickens")
     name_input.fill("Charles J. H. Dickens")
     with page.expect_navigation():

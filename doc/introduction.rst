@@ -393,6 +393,7 @@ For a faster editing experience, enable **inline editing** in the list view::
 
 Editable_list is converts each column into Ajax form so that you can edit & save the new value
 in same row. see the API docs :meth:`~flask_admin.model.BaseModelView.ajax_update` for Ajax example.
+The theme decides which editor is used, see :ref:`theme-inline-editing`.
 
 Another way of inline editing without losing the current context, have the add & edit forms display
 inside a **modal window** on the list page, instead of the dedicated *create*, *edit* and *details*
@@ -751,6 +752,14 @@ body           Content (that's where your view will be displayed)
 tail           Empty area below content
 ============== ========================================================================
 
+With the Tabler theme, the `admin/model/list.html` template replaces the element with ``id="fa_list"`` when the list is
+sorted, paged, searched or filtered. Scripts that need the elements inside of it should use event delegation, or run
+again on the ``adminFormReady`` event::
+
+    $(document).on('adminFormReady', function() {
+        // set up the elements of the list
+    });
+
 In addition to all of the blocks that are inherited from `admin/master.html`, the `admin/model/list.html` template
 also contains the following blocks:
 
@@ -768,6 +777,60 @@ empty_list_message      Message that will be displayed if there are no models fo
 
 Have a look at the `layout` example at https://github.com/pallets-eco/flask-admin/tree/master/examples/custom-layout
 to see how you can take full stylistic control over the admin interface.
+
+.. _theme-inline-editing:
+
+Inline Editing in Your Own Theme
+********************************
+
+A theme chooses how ``column_editable_list`` values are edited with its ``inline_editing`` setting:
+
+- ``"x-editable"`` is the default, and what the Bootstrap 4 theme uses.
+- ``"htmx"`` is what :class:`~flask_admin.theme.TablerTheme` uses. The server renders the edit form, so the
+  theme only has to style it.
+
+To use htmx in your own theme, set it in the theme class::
+
+    from dataclasses import dataclass
+    from pathlib import Path
+    from typing import Literal
+
+    from flask_admin.theme import Theme
+
+    @dataclass
+    class MyTheme(Theme):
+        # contains admin/base.html, admin/model/list.html and so on
+        folder: str = str(Path(__file__).parent / "templates")
+        base_template: str = "admin/base.html"
+        inline_editing: Literal["x-editable", "htmx"] = "htmx"
+
+The theme then needs these templates inside its `admin` folder. The ones in `flask_admin/templates/tabler/admin`
+are a good starting point:
+
+- `model/editable_cell_edit.html` is the form shown in the popover. Its root element needs the ``editable-popover``
+  class and ``data-cell="{{ cell_id }}"``.
+- `model/editable_cell.html` replaces the cell after saving.
+- `model/list.html` needs ``id="{{ get_editable_cell_id(get_pk_value(row), c) }}"`` on the ``<td>`` of editable
+  cells, and an empty ``<div id="editable-popover">`` before the scripts. Its ``data-server-error`` and
+  ``data-network-error`` attributes are the messages for failed requests.
+- `lib.html` has to load jQuery, the libraries of the form widgets (Select2, Moment.js and the date range picker),
+  `admin/js/form.js`, `vendor/htmx/htmx.min.js`, `admin/js/tabler_htmx.js` and `admin/js/editable.js`, in this order.
+  It also sets the ``htmx-config`` meta tag so that htmx shows forms returned with status code 422.
+- `admin/css/tabler/editable.css` positions and styles the popover.
+
+To change how a cell looks, subclass ``HTMXEditableWidget`` and pass an instance to ``scaffold_list_form()``::
+
+    from markupsafe import Markup
+
+    from flask_admin.model.widgets import HTMXEditableWidget
+
+    class CustomWidget(HTMXEditableWidget):
+        def __call__(self, field, **kwargs):
+            return Markup('<i class="fa fa-pencil"></i> ') + super().__call__(field, **kwargs)
+
+    class MyModelView(ModelView):
+        def scaffold_list_form(self, widget=None, validators=None):
+            return super().scaffold_list_form(widget=CustomWidget(), validators=validators)
 
 Template Context Variables
 --------------------------

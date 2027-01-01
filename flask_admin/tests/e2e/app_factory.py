@@ -3,7 +3,8 @@
 Builds a small SQLAlchemy-backed admin (Author with inline Books, Book views
 exercising select2, date pickers, filters, export and page-size options, a
 modal-enabled Author view, plus a FileAdmin instance). The admin is rendered
-with the Bootstrap 4 theme, passed explicitly via ``Bootstrap4Theme()``.
+with the Bootstrap 4 theme unless another ``theme`` is passed to
+:func:`create_app`.
 
 Passing ``csrf=True`` to :func:`create_app` builds the same views on top of
 Flask-Admin's session-based ``SecureForm`` so CSRF handling can be exercised.
@@ -20,9 +21,11 @@ from flask_admin import Admin
 from flask_admin.contrib.fileadmin import FileAdmin
 from flask_admin.contrib.sqla import ModelView
 from flask_admin.contrib.sqla.filters import FilterEqual
+from flask_admin.form import rules
 from flask_admin.form import SecureForm
 from flask_admin.model.form import InlineFormAdmin
 from flask_admin.theme import Bootstrap4Theme
+from flask_admin.theme import Theme
 
 db = SQLAlchemy()
 
@@ -30,6 +33,8 @@ db = SQLAlchemy()
 class Author(db.Model):  # type: ignore[misc, name-defined]
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(64), nullable=False)
+    nickname = db.Column(db.String(64))
+    born_on = db.Column(db.Date)
 
     def __str__(self) -> str:
         return self.name
@@ -57,7 +62,7 @@ class AuthorView(ModelView):
     can_view_details = True
     column_filters = ["name"]
     column_searchable_list = ["name"]
-    column_editable_list = ["name"]
+    column_editable_list = ["name", "nickname", "born_on"]
     form_args = {
         "name": {"validators": [InputRequired()]},
     }
@@ -88,6 +93,7 @@ class BookView(ModelView):
     page_size_options = (10, 20, 50)
     column_list = ["title", "author", "pages", "published", "created_at"]
     column_searchable_list = ["title"]
+    column_editable_list = ["author"]
     column_filters = [
         "title",
         "pages",
@@ -103,11 +109,12 @@ class BookView(ModelView):
 
 
 class BookAjaxView(ModelView):
-    """Book view whose author field is an AJAX-backed select2."""
+    """Book view with an AJAX-backed select2 author field, next to the title."""
 
     column_list = ["title", "author"]
     form_columns = ["title", "author"]
     form_ajax_refs = {"author": {"fields": ["name"]}}
+    form_rules = [rules.Row("title", "author")]
 
 
 class E2EFileAdmin(FileAdmin):
@@ -123,7 +130,7 @@ class BookSecureView(BookView):
     form_base_class = SecureForm
 
 
-def create_app(workdir: Path, csrf: bool = False) -> Flask:
+def create_app(workdir: Path, csrf: bool = False, theme: Theme | None = None) -> Flask:
     app = Flask(__name__)
     app.config["SECRET_KEY"] = "e2e-secret"
     app.config["WTF_CSRF_ENABLED"] = False
@@ -136,7 +143,7 @@ def create_app(workdir: Path, csrf: bool = False) -> Flask:
     Babel(app)
     db.init_app(app)
 
-    admin = Admin(app, name="E2E", theme=Bootstrap4Theme())
+    admin = Admin(app, name="E2E", theme=theme or Bootstrap4Theme())
     if csrf:
         admin.add_view(AuthorSecureView(Author, db.session, endpoint="author"))
         admin.add_view(BookSecureView(Book, db.session, name="Books", endpoint="book"))

@@ -13,6 +13,7 @@ from flask_admin.contrib.sqla._types import T_SCOPED_SESSION
 from flask_admin.contrib.sqla._types import T_SESSION_OR_DB
 from flask_admin.contrib.sqla._types import T_SQLALCHEMY
 from flask_admin.contrib.sqla._types import T_SQLALCHEMY_LITE
+from flask_admin.theme import TablerTheme
 
 try:
     import flask_sqlalchemy  # noqa: F401
@@ -133,6 +134,11 @@ def babel(app: Flask) -> t.Generator[object | None, None, None]:
 def admin(app: Flask, babel: t.Any | None) -> t.Generator[Admin, t.Any, None]:
     admin = Admin(app)
     yield admin
+
+
+@pytest.fixture
+def tabler_admin(app: Flask, babel: t.Any | None) -> t.Generator[Admin, t.Any, None]:
+    yield Admin(app, theme=TablerTheme())
 
 
 def configure_sqla(app: Flask, uri: str, request: pytest.FixtureRequest) -> None:

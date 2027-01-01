@@ -1,4 +1,7 @@
 import typing as t
+import warnings
+from urllib.parse import quote
+from urllib.parse import urlencode
 
 from flask import json
 from markupsafe import escape
@@ -15,6 +18,7 @@ from flask_admin.babel import gettext
 from flask_admin.form import RenderTemplateWidget
 from flask_admin.form import Select2Field
 from flask_admin.helpers import get_url
+from flask_admin.helpers import is_htmx_theme
 
 
 class InlineFieldListWidget(RenderTemplateWidget):
@@ -90,6 +94,13 @@ class XEditableWidget:
     """
 
     def __call__(self, field: Field, **kwargs: t.Any) -> str:
+        if is_htmx_theme():
+            warnings.warn(
+                f"{type(self).__name__} can't be edited in this theme, because it"
+                " doesn't load x-editable. Subclass HTMXEditableWidget instead.",
+                stacklevel=2,
+            )
+
         display_value = kwargs.pop("display_value", "")
         kwargs.setdefault("data-value", display_value)
 
@@ -206,3 +217,77 @@ class XEditableWidget:
             raise Exception(f"Unsupported field type: {type(field)}")
 
         return kwargs
+
+
+def get_editable_cell_id(pk: object, field_name: str) -> str:
+    """
+    Return the ``id`` of the table cell holding an inline editable value.
+
+    Both parts are percent-encoded, so any primary key is safe to use inside an
+    attribute selector.
+    """
+    return f"editable-cell-{quote(field_name, safe='')}-{quote(str(pk), safe='')}"
+
+
+def get_editable_url(pk: object, field_name: str) -> str:
+    """
+    Return the inline edit URL of a value, relative to the list view.
+    """
+    return f"./ajax/edit/?{urlencode({'pk': str(pk), 'field': field_name})}"
+
+
+class HTMXEditableWidget:
+    """
+    WTForms widget providing HTMX-powered inline editing.
+
+    Renders a button that loads the edit form from the ``ajax_edit`` endpoint
+    into the popover shared by all cells of the list view.
+    """
+
+    def __call__(self, field: Field, **kwargs: t.Any) -> str:
+        pk = kwargs.pop("pk", None)
+        if pk is None:
+            raise ValueError("HTMXEditableWidget requires 'pk'")
+
+        display_value = escape(kwargs.get("display_value", ""))
+        css_class = "editable-cell"
+        if not display_value.strip():
+            # an empty button would leave nothing to click on
+            display_value = escape(gettext("Empty"))
+            css_class += " editable-empty"
+
+        params = {
+            "type": "button",
+            "id": f"editable-{field.name}-{pk}",
+            "class": css_class,
+            "title": gettext("Click to edit"),
+            "aria-haspopup": "dialog",
+            "hx-get": get_editable_url(pk, field.name),
+            "hx-target": "#editable-popover",
+            # Without a settle delay, htmx handles the form as soon as it is shown.
+            # Otherwise a quick Enter would submit it natively and lose the value.
+            "hx-swap": "innerHTML settle:0ms",
+            # only the last clicked cell may open the popover
+            "hx-sync": "#editable-popover:replace",
+            # a hung request would keep the editor from closing
+            "hx-request": '{"timeout": 30000}',
+        }
+        return Markup(f"<button {html_params(**params)}>{display_value}</button>")
+
+
+class EditableWidget(XEditableWidget):
+    """
+    Default widget of the editable list view. Renders what the theme's
+    ``inline_editing`` setting asks for.
+
+    ``XEditableWidget`` used to be the default, so code that checks for it keeps
+    working.
+    """
+
+    def __init__(self) -> None:
+        self._htmx_widget = HTMXEditableWidget()
+
+    def __call__(self, field: Field, **kwargs: t.Any) -> str:
+        if is_htmx_theme():
+            return self._htmx_widget(field, **kwargs)
+        return super().__call__(field, **kwargs)

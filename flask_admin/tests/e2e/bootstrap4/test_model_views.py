@@ -132,7 +132,7 @@ def test_edit_can_delete_inline_entry(page: Page, live_server: LiveServer) -> No
 def test_model_list_sorting_toggles_order(page: Page, live_server: LiveServer) -> None:
     page.goto(f"{live_server.url}/admin/author/")
     rows = page.locator("table.model-list tbody tr")
-    name_header_link = page.locator("th.column-header", has_text="Name").locator("a")
+    name_header_link = page.locator("th.col-name a")
     # The first click sorts ascending, the second one descending.
     with page.expect_navigation():
         name_header_link.click()

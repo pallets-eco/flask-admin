@@ -1,11 +1,14 @@
 """Helpers shared by the end-to-end browser tests."""
 
 import datetime
+import threading
+import typing as t
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import parse_qs
 from urllib.parse import urlsplit
 
+import pytest
 from flask import Flask
 from playwright.sync_api import Locator
 from playwright.sync_api import Page
@@ -13,10 +16,13 @@ from sqlalchemy import Engine
 from sqlalchemy import func
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+from werkzeug.serving import make_server
 
 from flask_admin.tests.e2e.app_factory import Author
 from flask_admin.tests.e2e.app_factory import Book
+from flask_admin.tests.e2e.app_factory import create_app
 from flask_admin.tests.e2e.app_factory import db
+from flask_admin.theme import Theme
 
 
 @dataclass(frozen=True)
@@ -33,6 +39,33 @@ class LiveServer:
         # then run on short-lived ``Session`` objects.
         with self.app.app_context():
             return db.engine
+
+
+# -- server ------------------------------------------------------------------
+
+
+def start_server(
+    tmp_path_factory: pytest.TempPathFactory,
+    name: str,
+    csrf: bool = False,
+    theme: Theme | None = None,
+) -> t.Generator[LiveServer, None, None]:
+    """Serve a fresh e2e app in a background thread until the generator closes."""
+    workdir = tmp_path_factory.mktemp(name)
+    app = create_app(workdir, csrf=csrf, theme=theme)
+    server = make_server("127.0.0.1", 0, app)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        yield LiveServer(
+            app=app,
+            url=f"http://127.0.0.1:{server.server_address[1]}",
+            files_dir=workdir / "files",
+        )
+    finally:
+        server.shutdown()
+        thread.join(timeout=10)
+        server.server_close()
 
 
 # -- page helpers -------------------------------------------------------------
@@ -63,6 +96,12 @@ def add_authors(server: LiveServer, *names: str) -> None:
 def get_author(server: LiveServer, author_id: int) -> Author | None:
     with Session(server.engine) as session:
         return session.get(Author, author_id)
+
+
+def first_author(server: LiveServer) -> Author:
+    """The author with the lowest id: "Jane Austen" in the seeded database."""
+    with Session(server.engine) as session:
+        return session.scalars(select(Author).order_by(Author.id).limit(1)).one()
 
 
 def author_names(server: LiveServer) -> list[str]:

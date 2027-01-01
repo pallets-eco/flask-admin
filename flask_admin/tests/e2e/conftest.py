@@ -2,7 +2,6 @@
 
 import datetime
 import shutil
-import threading
 import typing as t
 from pathlib import Path
 
@@ -18,13 +17,12 @@ from playwright.sync_api import Browser  # noqa: E402
 from playwright.sync_api import Page  # noqa: E402
 from playwright.sync_api import sync_playwright  # noqa: E402
 from sqlalchemy.orm import Session  # noqa: E402
-from werkzeug.serving import make_server  # noqa: E402
 
 from flask_admin.tests.e2e.app_factory import Author  # noqa: E402
 from flask_admin.tests.e2e.app_factory import Book  # noqa: E402
-from flask_admin.tests.e2e.app_factory import create_app  # noqa: E402
 from flask_admin.tests.e2e.app_factory import db  # noqa: E402
 from flask_admin.tests.e2e.helpers import LiveServer  # noqa: E402
+from flask_admin.tests.e2e.helpers import start_server  # noqa: E402
 
 E2E_DIR = Path(__file__).parent
 
@@ -45,26 +43,6 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
             item.add_marker(
                 pytest.mark.filterwarnings("ignore:unclosed file:ResourceWarning")
             )
-
-
-def _start_server(
-    tmp_path_factory: pytest.TempPathFactory, name: str, csrf: bool
-) -> t.Generator[LiveServer, None, None]:
-    workdir = tmp_path_factory.mktemp(name)
-    app = create_app(workdir, csrf=csrf)
-    server = make_server("127.0.0.1", 0, app)
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    try:
-        yield LiveServer(
-            app=app,
-            url=f"http://127.0.0.1:{server.server_address[1]}",
-            files_dir=workdir / "files",
-        )
-    finally:
-        server.shutdown()
-        thread.join(timeout=10)
-        server.server_close()
 
 
 def _seed_database(server: LiveServer) -> None:
@@ -92,14 +70,14 @@ def _seed_database(server: LiveServer) -> None:
 def session_live_server(
     tmp_path_factory: pytest.TempPathFactory,
 ) -> t.Generator[LiveServer, None, None]:
-    yield from _start_server(tmp_path_factory, "e2e", csrf=False)
+    yield from start_server(tmp_path_factory, "e2e", csrf=False)
 
 
 @pytest.fixture(scope="session")
 def session_csrf_server(
     tmp_path_factory: pytest.TempPathFactory,
 ) -> t.Generator[LiveServer, None, None]:
-    yield from _start_server(tmp_path_factory, "e2e-csrf", csrf=True)
+    yield from start_server(tmp_path_factory, "e2e-csrf", csrf=True)
 
 
 @pytest.fixture()

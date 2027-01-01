@@ -623,6 +623,67 @@ msgstr "Выбраць запіс"
 msgid "Please select at least one record."
 msgstr "Выберыце, калі ласка, як найменш адзін запіс."
 
+#: ../flask_admin/model/widgets.py:248
+msgid "Empty"
+msgstr "Пуста"
+
+#: ../flask_admin/model/widgets.py:255
+msgid "Click to edit"
+msgstr "Націсніце, каб рэдагаваць"
+
+#: ../flask_admin/templates/tabler/admin/model/list.html:212
+msgid "Something went wrong. Please try again."
+msgstr "Нешта пайшло не так. Паспрабуйце яшчэ раз."
+
+#: ../flask_admin/templates/tabler/admin/model/list.html:213
+msgid "Network error. Please try again."
+msgstr "Памылка сеткі. Паспрабуйце яшчэ раз."
+
+#: ../flask_admin/templates/tabler/admin/base.html:50
+msgid "Toggle navigation"
+msgstr "Паказаць або схаваць навігацыю"
+
+#: ../flask_admin/templates/tabler/admin/base.html:98
+msgid "Enable dark mode"
+msgstr "Уключыць цёмную тэму"
+
+#: ../flask_admin/templates/tabler/admin/base.html:106
+msgid "Enable light mode"
+msgstr "Уключыць светлую тэму"
+
+#: ../flask_admin/templates/tabler/admin/base.html:128
+msgid "Admin"
+msgstr "Адміністраванне"
+
+#: ../flask_admin/templates/tabler/admin/file/list.html:82
+msgid "Actions"
+msgstr "Дзеянні"
+
+#: ../flask_admin/templates/tabler/admin/model/inline_list_base.html:20
+msgid "Remove"
+msgstr "Выдаліць"
+
+#: ../flask_admin/templates/tabler/admin/model/layout.html:87
+#, python-format
+msgid "Search: %(placeholder)s"
+msgstr "Пошук: %(placeholder)s"
+
+#: ../flask_admin/templates/tabler/admin/model/layout.html:92
+msgid "Clear search"
+msgstr "Ачысціць пошук"
+
+#: ../flask_admin/templates/tabler/admin/model/modals/create.html:9
+msgid "The changes you made will be lost if you navigate away from this page."
+msgstr "Калі вы пакінеце гэту старонку, зробленыя змены будуць страчаны."
+
+#: ../flask_admin/templates/tabler/admin/model/modals/create.html:12
+msgid "Full Screen"
+msgstr "На ўвесь экран"
+
+#: ../flask_admin/templates/tabler/admin/model/modals/details.html:9
+msgid "Are you sure you want to leave this page?"
+msgstr "Вы сапраўды хочаце пакінуць гэту старонку?"
+
 #: ../flask_admin/tests/test_compat.py:123
 msgid "Alpha"
 msgstr ""

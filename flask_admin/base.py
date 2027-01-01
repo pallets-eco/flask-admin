@@ -90,7 +90,10 @@ def _wrap_view(f: t.Callable[..., t.Any]) -> t.Callable[..., t.Any]:
         if abort is not None:
             return abort
 
-        return self._run_view(current_app.ensure_sync(f), *args, **kwargs)
+        rv = self._run_view(current_app.ensure_sync(f), *args, **kwargs)
+        if h.is_htmx_modal_request():
+            return h.make_htmx_modal_response(rv)
+        return rv
 
     inner._wrapped = True  # type:ignore[attr-defined]
 

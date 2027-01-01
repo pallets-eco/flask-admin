@@ -3,9 +3,20 @@ Changelog
 
 [unreleased]
 ------------------
+New functionality:
+
+* Added the Tabler theme, ``flask_admin.theme.TablerTheme`` (closes #2443). It edits ``column_editable_list`` values
+  with htmx through the new ``ajax/edit/`` endpoint, which returns HTML fragments. To customise its cells, pass an
+  instance of a ``flask_admin.model.widgets.HTMXEditableWidget`` subclass to ``scaffold_list_form()``. Other themes can
+  opt in with ``Theme.inline_editing``. The Bootstrap 4 theme still uses x-editable, and ``XEditableWidget`` and
+  ``ajax/update/`` keep working as before.
+* The Tabler theme also uses htmx for modal windows and for the list view. A form with errors stays in its modal, and
+  sorting, paging, searching and filtering replace the list without reloading the page.
+* The ``widget`` parameter of ``scaffold_list_form()`` is now typed as a widget instance, which it already had to be.
 
 Bugfixes:
 
+* ``ajax/update/`` now returns 404 when ``is_editable()`` allows no column, for example because ``can_edit`` is ``False``. The list view was already read-only in that case.
 * Rendering a required ``Select2Field`` left blank no longer raises ``UndefinedError`` for the widget's missing ``input_type``; the validation error is shown instead (closes #1672).
 * The map widget now lets you edit or delete individual polygons in an existing
   ``MULTIPOLYGON`` field (closes #1610).

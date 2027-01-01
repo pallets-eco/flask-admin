@@ -61,8 +61,10 @@ from flask_admin._compat import text_type
 from flask_admin.actions import ActionsMixin
 from flask_admin.babel import gettext
 from flask_admin.babel import ngettext
+from flask_admin.base import Admin
 from flask_admin.base import BaseView
 from flask_admin.base import expose
+from flask_admin.blueprints import _BlueprintWithHostSupport
 from flask_admin.form import BaseForm
 from flask_admin.form import FormOpts
 from flask_admin.form import rules
@@ -70,10 +72,13 @@ from flask_admin.helpers import flash_errors
 from flask_admin.helpers import get_form_data
 from flask_admin.helpers import get_redirect_target
 from flask_admin.helpers import is_form_submitted
+from flask_admin.helpers import is_htmx_theme
 from flask_admin.helpers import validate_form_on_submit
 from flask_admin.model import filters
 from flask_admin.model import template
 from flask_admin.model import typefmt
+from flask_admin.model.widgets import get_editable_cell_id
+from flask_admin.model.widgets import get_editable_url
 from flask_admin.tools import rec_getattr
 
 from .ajax import AjaxModelLoader
@@ -1420,7 +1425,7 @@ class BaseModelView(BaseView, ActionsMixin):
 
     def scaffold_list_form(
         self,
-        widget: type[T_WIDGET] | None = None,
+        widget: T_WIDGET | None = None,
         validators: dict[str, T_FIELD_ARGS_VALIDATORS_FILES] | None = None,
     ) -> type[Form]:
         """
@@ -1428,7 +1433,7 @@ class BaseModelView(BaseView, ActionsMixin):
         `self.column_editable_list`.
 
         :param widget:
-            WTForms widget class. Defaults to `XEditableWidget`.
+            WTForms widget instance. Defaults to `EditableWidget()`.
         :param validators:
             `form_args` dict with only validators
             {'name': {'validators': [DataRequired()]}}
@@ -1471,8 +1476,13 @@ class BaseModelView(BaseView, ActionsMixin):
                     return kwargs
 
             class MyModelView(BaseModelView):
-                def get_list_form(self):
-                    return self.scaffold_list_form(widget=CustomWidget)
+                def scaffold_list_form(self, widget=None, validators=None):
+                    return super().scaffold_list_form(
+                        widget=CustomWidget(), validators=validators
+                    )
+
+        Themes with ``inline_editing="htmx"`` need a subclass of
+        ``HTMXEditableWidget`` instead.
         """
         validators: dict[str, T_FIELD_ARGS_VALIDATORS_FILES] | None = None
         if self.form_args:
@@ -2354,6 +2364,7 @@ class BaseModelView(BaseView, ActionsMixin):
             # Misc
             enumerate=enumerate,
             get_pk_value=self.get_pk_value,
+            get_editable_cell_id=get_editable_cell_id,
             get_value=self.get_list_value,
             return_url=self._get_list_url(view_args),  # Extras
             extra_args=view_args.extra_args,
@@ -2715,6 +2726,117 @@ class BaseModelView(BaseView, ActionsMixin):
         ]
         return Response(json.dumps(data), mimetype="application/json")
 
+    def _render_editable_form(
+        self,
+        form: Form,
+        field_name: str,
+        pk: str,
+        errors: t.Sequence[str | tuple[str, str]] = (),
+    ) -> str:
+        return self.render(
+            "admin/model/editable_cell_edit.html",
+            form=form,
+            field=form[field_name],
+            label=self.get_column_name(field_name),
+            cell_id=get_editable_cell_id(pk, field_name),
+            edit_url=get_editable_url(pk, field_name),
+            errors=errors,
+        )
+
+    def create_blueprint(self, admin: Admin) -> _BlueprintWithHostSupport:
+        # Only htmx themes need this endpoint, and a view may already use its URL
+        if (
+            getattr(admin.theme, "inline_editing", None) != "htmx"
+            and type(self).ajax_edit is BaseModelView.ajax_edit
+        ):
+            urls = self._urls  # type: ignore[has-type]
+            self._urls = [url for url in urls if url[1] != "ajax_edit"]
+        return super().create_blueprint(admin)
+
+    @pass_context
+    def _get_edited_value(
+        self, context: Context, model: T_ORM_MODEL, name: str
+    ) -> t.Any:
+        """
+        Value of a single cell, formatted like in the list view.
+
+        Formatters such as ``macro()`` look names up in the list template. Running
+        that template up to its first output is enough to define them.
+        """
+        template = context.environment.get_template(self.list_template)
+        list_context = template.new_context(context.get_all())
+        next(iter(template.root_render_func(list_context)), None)
+        return self.get_list_value(list_context, model, name)
+
+    @expose("/ajax/edit/", methods=("GET", "POST"))
+    def ajax_edit(self) -> str | tuple[str, int] | tuple[str, int, dict[str, str]]:
+        """
+        Inline edit form of a single value in list view, as HTML fragments for
+        themes with ``inline_editing="htmx"``. The value is identified by the ``pk``
+        and ``field`` query arguments.
+
+        ``GET`` returns the form. ``POST`` saves it and returns the updated cell as
+        an out-of-band swap, or the form with its errors and status code 422.
+        """
+        if not is_htmx_theme() or not self.column_editable_list:
+            abort(404)
+
+        pk = request.args.get("pk")
+        field_name = request.args.get("field")
+        if not pk or not field_name or not self.is_editable(field_name):
+            abort(404)
+
+        record = self.get_one(pk)
+        if record is None:
+            return gettext("Record does not exist."), 404
+
+        form = self.list_form(obj=record)
+        field = form[field_name]
+
+        # The list form renders values with the display widget, so bring back the
+        # input widget that create_editable_list_form() replaced
+        display_widget = field.widget
+        original_widgets = getattr(self._list_form_class, "_original_widgets", {})
+        field.widget = original_widgets.get(field_name, type(field).widget)
+
+        if request.method == "GET":
+            return self._render_editable_form(form, field_name, pk)
+
+        # Only validate and save the edited field
+        for other in list(form):
+            if other.name not in (field_name, form.meta.csrf_field_name):
+                del form[other.name]
+
+        if not self.validate_form(form):
+            # An invalid CSRF token or a form-level error leaves the edited field
+            # itself without errors
+            errors: t.Sequence[str | tuple[str, str]] = field.errors or [
+                *(error for other in form for error in other.errors),
+                *getattr(form, "form_errors", ()),  # WTForms >= 3
+            ]
+            return self._render_editable_form(form, field_name, pk, errors), 422
+
+        old_pk = self.get_pk_value(record)
+        if not self.update_model(form, record):
+            errors = get_flashed_messages(category_filter=("error", "danger")) or [
+                gettext("Failed to update record. %(error)s", error="")
+            ]
+            return self._render_editable_form(form, field_name, pk, errors), 422
+
+        if self.get_pk_value(record) != old_pk:
+            # The rest of the row still points to the old primary key
+            return "", 200, {"HX-Refresh": "true"}
+
+        field.widget = display_widget
+        return self.render(
+            "admin/model/editable_cell.html",
+            cell_id=get_editable_cell_id(pk, field_name),
+            field=field,
+            pk=pk,
+            record=record,
+            get_value=self._get_edited_value,
+        )
+
     @expose("/ajax/update/", methods=("POST",))
     def ajax_update(self) -> None | tuple[str, int] | str:
         """
@@ -2741,7 +2863,7 @@ class BaseModelView(BaseView, ActionsMixin):
             });
 
         """
-        if not self.column_editable_list:
+        if not any(self.is_editable(name) for name in self.column_editable_list or ()):
             abort(404)
 
         form = self.list_form()  # returns a form of all fields

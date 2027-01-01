@@ -1,4 +1,5 @@
 import enum
+import json
 import os
 import re
 import typing as t
@@ -7,10 +8,13 @@ from datetime import date
 from datetime import datetime
 from datetime import time
 from functools import partial
+from urllib.parse import urljoin
 
 import arrow
 import pytest
 from _pytest.mark.structures import ParameterSet
+from bs4 import BeautifulSoup
+from bs4 import Tag
 from flask import Flask
 from sqlalchemy import Boolean
 from sqlalchemy import cast
@@ -44,6 +48,7 @@ from wtforms import fields
 from wtforms import PasswordField
 from wtforms import validators
 from wtforms.form import Form
+from wtforms.validators import ValidationError
 
 from flask_admin import Admin
 from flask_admin import form
@@ -59,6 +64,7 @@ from flask_admin.contrib.sqla.validators import Unique
 from flask_admin.form.fields import DateTimeField
 from flask_admin.form.fields import Select2Field
 from flask_admin.model.form import converts
+from flask_admin.model.widgets import get_editable_cell_id
 from flask_admin.tests import flask_babel_test_decorator
 from flask_admin.tests.conftest import skip_or_return_session_or_db
 
@@ -69,6 +75,7 @@ except ImportError:
 from flask_admin.tests.conftest import SQLAProviderProtocol
 from flask_admin.tests.conftest import T_LITERAL_SESSION_OR_DB
 from flask_admin.tests.pagination import check_page_sizes
+from flask_admin.theme import TablerTheme
 
 
 class CustomModelView(ModelView):
@@ -814,6 +821,550 @@ def test_column_editable_list(
         assert "test1_val_3" in data
 
 
+def test_ajax_edit_endpoint(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    tabler_admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
+    """Tests the GET /ajax/edit/ endpoint returns an edit form fragment."""
+    with app.app_context():
+        Model1, Model2 = create_models(sqla_db_ext)
+
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+        view = CustomModelView(
+            Model1, param, column_editable_list=["test1", "enum_field"]
+        )
+        tabler_admin.add_view(view)
+
+        # Add view2 before any requests so Flask can register the blueprint
+        view2 = CustomModelView(Model2, param)
+        tabler_admin.add_view(view2)
+
+        fill_db(sqla_db_ext, Model1, Model2)
+
+        client = app.test_client()
+
+        # Test fetching edit form for a valid field
+        rv = client.get("/admin/model1/ajax/edit/?pk=1&field=test1")
+        data = rv.data.decode("utf-8")
+        assert rv.status_code == 200
+        assert 'hx-post="./ajax/edit/?pk=1&amp;field=test1"' in data
+        assert 'name="test1"' in data
+
+        # Test fetching edit form for non-editable field returns 404
+        rv = client.get("/admin/model1/ajax/edit/?pk=1&field=test2")
+        assert rv.status_code == 404
+
+        # Test fetching edit form for non-existent record returns 404
+        rv = client.get("/admin/model1/ajax/edit/?pk=9999&field=test1")
+        assert rv.status_code == 404
+
+        # Test endpoint without column_editable_list returns 404
+        rv = client.get("/admin/model2/ajax/edit/?pk=1&field=string_field")
+        assert rv.status_code == 404
+
+
+def test_ajax_edit_save(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    tabler_admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
+    """POST /ajax/edit/ swaps the cell out-of-band, or returns the form with 422."""
+
+    class RejectingView(CustomModelView):
+        def on_model_change(self, form: t.Any, model: t.Any, is_created: bool) -> None:
+            if model.test1 == "rejected":
+                raise ValidationError("Rejected by the view")
+
+    with app.app_context():
+        Model1, Model2 = create_models(sqla_db_ext)
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+        tabler_admin.add_view(
+            RejectingView(Model1, param, column_editable_list=["test1", "enum_field"])
+        )
+        fill_db(sqla_db_ext, Model1, Model2)
+        client = app.test_client()
+        url = "/admin/model1/ajax/edit/?pk=1&field="
+
+        # The response targets the id of the cell in the list view
+        soup = BeautifulSoup(client.get("/admin/model1/").data, "html.parser")
+        assert soup.select_one("#editable-popover") is not None
+        cell = soup.select_one("td[id='editable-cell-test1-1'] button.editable-cell")
+        assert cell is not None
+
+        rv = client.post(url + "test1", data={"test1": "saved"})
+        assert rv.status_code == 200
+        swap = BeautifulSoup(rv.data, "html.parser").select_one("[hx-swap-oob]")
+        assert swap is not None
+        assert swap["hx-swap-oob"] == "innerHTML:[id='editable-cell-test1-1']"
+        assert swap.get_text(strip=True) == "saved"
+
+        # An emptied value keeps something to click on
+        rv = client.post(url + "test1", data={"test1": ""})
+        swap = BeautifulSoup(rv.data, "html.parser").select_one("button.editable-cell")
+        assert swap is not None
+        assert swap.get_text() == "Empty"
+
+        # Invalid value: the form comes back with the error linked to the input
+        rv = client.post(url + "enum_field", data={"enum_field": "invalid"})
+        assert rv.status_code == 422
+        soup = BeautifulSoup(rv.data, "html.parser")
+        field = soup.select_one("[name=enum_field]")
+        error = soup.select_one("#editable-popover-error")
+        assert field is not None and error is not None
+        assert field["aria-describedby"] == "editable-popover-error"
+        assert "Not a valid choice" in error.get_text()
+
+        # Rejected while saving: same, and the input is kept
+        rv = client.post(url + "test1", data={"test1": "rejected"})
+        assert rv.status_code == 422
+        soup = BeautifulSoup(rv.data, "html.parser")
+        field = soup.select_one("input[name=test1]")
+        error = soup.select_one("#editable-popover-error")
+        assert field is not None and error is not None
+        assert field["value"] == "rejected"
+        assert "Rejected by the view" in error.get_text()
+
+        rv = client.post("/admin/model1/ajax/edit/?pk=1000&field=test1", data={})
+        assert rv.status_code == 404
+
+
+def test_editable_list_works_with_strict_csp(
+    app: Flask, sqla_db_ext: SQLAProviderProtocol, babel: object | None
+) -> None:
+    """Inline editing needs neither inline styles nor ``eval`` (trigger filters)."""
+    with app.app_context():
+        Model1, Model2 = create_models(sqla_db_ext)
+        admin = Admin(app, theme=TablerTheme(), csp_nonce_generator=lambda: "nonce")
+        admin.add_view(
+            CustomModelView(Model1, sqla_db_ext.db, column_editable_list=["test1"])
+        )
+        fill_db(sqla_db_ext, Model1, Model2)
+        client = app.test_client()
+
+        soup = BeautifulSoup(client.get("/admin/model1/").data, "html.parser")
+        assert soup.select("style:not([nonce])") == []
+        assert soup.select(".editable-cell")
+        config = soup.select_one("meta[name=htmx-config]")
+        assert config is not None
+        assert json.loads(str(config["content"]))["includeIndicatorStyles"] is False
+
+        rv = client.get("/admin/model1/ajax/edit/?pk=1&field=test1")
+        assert BeautifulSoup(rv.data, "html.parser").select("[style]") == []
+
+
+def test_ajax_edit_unchanged_unique_value(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    tabler_admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
+    """Saving a unique value without changing it is not a duplicate."""
+    with app.app_context():
+
+        class UniqueModel(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+            __tablename__ = "unique_model"
+            id = Column(Integer, primary_key=True)
+            name = Column(String(20), unique=True)
+
+        sqla_db_ext.create_all()
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+        tabler_admin.add_view(
+            CustomModelView(
+                UniqueModel, param, endpoint="unique", column_editable_list=["name"]
+            )
+        )
+        sqla_db_ext.db.session.add_all(
+            [UniqueModel(id=1, name="a"), UniqueModel(id=2, name="b")]
+        )
+        sqla_db_ext.db.session.commit()
+
+        client = app.test_client()
+        url = "/admin/unique/ajax/edit/?pk=1&field=name"
+        assert client.post(url, data={"name": "a"}).status_code == 200
+        assert client.post(url, data={"name": "b"}).status_code == 422
+
+
+def test_editable_endpoints_require_can_edit(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    tabler_admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
+    """Both inline-edit endpoints must 404 when the view forbids editing,
+    even if column_editable_list is configured."""
+    with app.app_context():
+        Model1, Model2 = create_models(sqla_db_ext)
+
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+        view = CustomModelView(
+            Model1,
+            param,
+            column_editable_list=["test1"],
+            can_edit=False,
+        )
+        tabler_admin.add_view(view)
+
+        fill_db(sqla_db_ext, Model1, Model2)
+
+        client = app.test_client()
+
+        # GET /ajax/edit/ must not expose an edit form
+        rv = client.get("/admin/model1/ajax/edit/?pk=1&field=test1")
+        assert rv.status_code == 404
+
+        # POST /ajax/edit/ must not mutate the record
+        rv = client.post(
+            "/admin/model1/ajax/edit/?pk=1&field=test1",
+            data={"test1": "should not save"},
+        )
+        assert rv.status_code == 404
+
+        # POST /ajax/update/ must not mutate the record
+        rv = client.post(
+            "/admin/model1/ajax/update/",
+            data={"list_form_pk": "1", "test1": "should not save"},
+        )
+        assert rv.status_code == 404
+
+
+def test_ajax_update_follows_is_editable(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
+    """A view may allow inline editing without the edit page."""
+
+    class InlineOnlyView(CustomModelView):
+        def is_editable(self, name: str) -> bool:
+            return name in (self.column_editable_list or ())
+
+    with app.app_context():
+        Model1, Model2 = create_models(sqla_db_ext)
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+        admin.add_view(
+            InlineOnlyView(
+                Model1, param, column_editable_list=["test1"], can_edit=False
+            )
+        )
+        fill_db(sqla_db_ext, Model1, Model2)
+
+        rv = app.test_client().post(
+            "/admin/model1/ajax/update/",
+            data={"list_form_pk": "1", "test1": "inline"},
+        )
+
+        assert rv.status_code == 200
+        assert rv.text == "Record was successfully saved."
+
+
+def test_editable_custom_list_widget_used_after_update(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    tabler_admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
+    """A custom display widget passed to ``scaffold_list_form`` must also render
+    the cell returned by ``ajax_edit``, not only the initial list view."""
+    from markupsafe import Markup
+
+    from flask_admin.model.widgets import HTMXEditableWidget
+
+    class CustomWidget(HTMXEditableWidget):
+        def __call__(self, field: t.Any, **kwargs: t.Any) -> str:
+            return Markup("<custom-cell>") + super().__call__(field, **kwargs)
+
+    class CustomListWidgetView(CustomModelView):
+        def get_list_form(self) -> type[Form]:
+            return self.scaffold_list_form(widget=CustomWidget())
+
+    with app.app_context():
+        Model1, Model2 = create_models(sqla_db_ext)
+
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+        view = CustomListWidgetView(Model1, param, column_editable_list=["test1"])
+        tabler_admin.add_view(view)
+
+        fill_db(sqla_db_ext, Model1, Model2)
+
+        client = app.test_client()
+
+        rv = client.get("/admin/model1/")
+        assert rv.status_code == 200
+        assert "<custom-cell>" in rv.data.decode("utf-8")
+
+        rv = client.post(
+            "/admin/model1/ajax/edit/?pk=1&field=test1",
+            data={"test1": "updated value"},
+        )
+        data = rv.data.decode("utf-8")
+        assert rv.status_code == 200
+        assert "<custom-cell>" in data
+        assert "updated value" in data
+
+
+@flask_babel_test_decorator
+def test_editable_boolean_options_localized(
+    request: pytest.FixtureRequest,
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
+    """The Yes/No options of the inline boolean editor are translated."""
+    app.config["BABEL_DEFAULT_LOCALE"] = "tr"
+    tabler_admin = request.getfixturevalue("tabler_admin")
+
+    with app.app_context():
+        Model1, Model2 = create_models(sqla_db_ext)
+
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+        view = CustomModelView(Model1, param, column_editable_list=["bool_field"])
+        tabler_admin.add_view(view)
+
+        fill_db(sqla_db_ext, Model1, Model2)
+
+        client = app.test_client()
+
+        rv = client.get("/admin/model1/ajax/edit/?pk=1&field=bool_field")
+        data = rv.data.decode("utf-8")
+        assert rv.status_code == 200
+        assert ">Evet</option>" in data
+        assert ">Hayır</option>" in data
+
+
+def test_editable_list_field_types(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    tabler_admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
+    """Tests inline editing for various field types."""
+    with app.app_context():
+        Model1, Model2 = create_models(sqla_db_ext)
+
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+        view = CustomModelView(
+            Model1,
+            param,
+            column_editable_list=[
+                "test3",
+                "bool_field",
+                "date_field",
+                "time_field",
+                "datetime_field",
+            ],
+        )
+        tabler_admin.add_view(view)
+
+        view2 = CustomModelView(
+            Model2,
+            param,
+            column_editable_list=[
+                "int_field",
+                "float_field",
+            ],
+        )
+        tabler_admin.add_view(view2)
+
+        fill_db(sqla_db_ext, Model1, Model2)
+
+        client = app.test_client()
+
+        # -- TextAreaField: edit and save --
+        rv = client.post(
+            "/admin/model1/ajax/edit/?pk=1&field=test3",
+            data={"test3": "updated text area content"},
+        )
+        data = rv.data.decode("utf-8")
+        assert rv.status_code == 200
+        assert "updated text area content" in data
+        assert 'class="editable-cell"' in data
+
+        # -- TextAreaField: edit form renders textarea --
+        rv = client.get("/admin/model1/ajax/edit/?pk=1&field=test3")
+        data = rv.data.decode("utf-8")
+        assert rv.status_code == 200
+        assert "<textarea" in data
+
+        # -- IntegerField: edit and save --
+        rv = client.post(
+            "/admin/model2/ajax/edit/?pk=1&field=int_field",
+            data={"int_field": "42"},
+        )
+        data = rv.data.decode("utf-8")
+        assert rv.status_code == 200
+        assert "42" in data
+        assert 'class="editable-cell"' in data
+
+        # -- IntegerField: edit form renders input --
+        rv = client.get("/admin/model2/ajax/edit/?pk=1&field=int_field")
+        data = rv.data.decode("utf-8")
+        assert rv.status_code == 200
+        assert 'name="int_field"' in data
+        assert "42" in data
+
+        # -- FloatField: edit and save --
+        rv = client.post(
+            "/admin/model2/ajax/edit/?pk=1&field=float_field",
+            data={"float_field": "3.14"},
+        )
+        data = rv.data.decode("utf-8")
+        assert rv.status_code == 200
+        assert 'class="editable-cell"' in data
+        assert "3.14" in data
+
+        # -- FloatField: edit form renders input --
+        rv = client.get("/admin/model2/ajax/edit/?pk=1&field=float_field")
+        data = rv.data.decode("utf-8")
+        assert rv.status_code == 200
+        assert 'name="float_field"' in data
+        assert "3.14" in data
+
+        # -- BooleanField --
+        for data, value in [({}, ""), ({"bool_field": "y"}, "y")]:
+            url = "/admin/model1/ajax/edit/?pk=1&field=bool_field"
+            assert client.post(url, data=data).status_code == 200
+            option = BeautifulSoup(client.get(url).data, "html.parser").select_one(
+                "[name=bool_field] option[selected]"
+            )
+            assert option is not None
+            assert option["value"] == value
+
+        # -- DateField: edit form renders with datepicker widget --
+        rv = client.get("/admin/model1/ajax/edit/?pk=1&field=date_field")
+        data = rv.data.decode("utf-8")
+        assert rv.status_code == 200
+        assert 'data-role="datepicker"' in data
+        assert 'hx-post="./ajax/edit/?pk=1&amp;field=date_field"' in data
+
+        # -- TimeField: edit form renders with timepicker widget --
+        rv = client.get("/admin/model1/ajax/edit/?pk=1&field=time_field")
+        data = rv.data.decode("utf-8")
+        assert rv.status_code == 200
+        assert 'data-role="timepicker"' in data
+
+        # -- DateTimeField: edit form renders with datetimepicker widget --
+        rv = client.get("/admin/model1/ajax/edit/?pk=1&field=datetime_field")
+        data = rv.data.decode("utf-8")
+        assert rv.status_code == 200
+        assert 'data-role="datetimepicker"' in data
+
+        # -- ajax_edit with missing pk returns 404 --
+        rv = client.get("/admin/model1/ajax/edit/?field=bool_field")
+        assert rv.status_code == 404
+
+        # -- ajax_edit with missing field returns 404 --
+        rv = client.get("/admin/model1/ajax/edit/?pk=1")
+        assert rv.status_code == 404
+
+
+def test_editable_partial_update_preserves_other_fields(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    tabler_admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
+    """An inline update must touch only the edited field.
+
+    ``ajax_edit`` strips every field except the target before ``update_model``.
+    This pins down that the untouched columns keep their existing database values, so a
+    single-field edit can never wipe the rest of the row.
+    """
+    with app.app_context():
+        Model1, Model2 = create_models(sqla_db_ext)
+
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+        tabler_admin.add_view(
+            CustomModelView(Model1, param, column_editable_list=["test1", "bool_field"])
+        )
+
+        fill_db(sqla_db_ext, Model1, Model2)
+
+        # Baseline: pk=1 has test1="test1_val_1", test2="test2_val_1",
+        # bool_field=True (see fill_db).
+        client = app.test_client()
+
+        # Edit only test1; test2 and bool_field must be left untouched.
+        rv = client.post(
+            "/admin/model1/ajax/edit/?pk=1&field=test1",
+            data={"test1": "only-this-changes"},
+        )
+        assert rv.status_code == 200
+
+        record = sqla_db_ext.db.session.get(Model1, 1)
+        assert record is not None
+        assert record.test1 == "only-this-changes"
+        assert record.test2 == "test2_val_1"  # not in the form -> preserved
+        assert record.bool_field is True  # editable, but not submitted -> preserved
+
+        # Now edit only bool_field; test1 (just changed above) must survive.
+        rv = client.post(
+            "/admin/model1/ajax/edit/?pk=1&field=bool_field",
+            data={},
+        )
+        assert rv.status_code == 200
+
+        record = sqla_db_ext.db.session.get(Model1, 1)
+        assert record is not None
+        assert record.bool_field is False
+        assert record.test1 == "only-this-changes"  # preserved across a 2nd edit
+        assert record.test2 == "test2_val_1"
+
+
+def test_editable_widgets_isolated_between_views(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    tabler_admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
+    """Two editable views must not share ``_original_widgets`` state.
+
+    ``create_editable_list_form`` builds a fresh ``ListForm`` class per view and
+    records the original (pre-HTMX) input widget for each field on it. This
+    verifies that widget restoration in ``ajax_edit`` stays scoped to each
+    view: a date field renders its datepicker in one view without leaking into
+    a plain-text field of the other, and vice versa.
+    """
+    with app.app_context():
+        Model1, Model2 = create_models(sqla_db_ext)
+
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+        # View A: a date field is editable (original widget = datepicker).
+        tabler_admin.add_view(
+            CustomModelView(Model1, param, column_editable_list=["date_field"])
+        )
+        # View B: a plain string field is editable (original widget = text input).
+        tabler_admin.add_view(
+            CustomModelView(
+                Model2, param, endpoint="model2", column_editable_list=["string_field"]
+            )
+        )
+
+        fill_db(sqla_db_ext, Model1, Model2)
+
+        client = app.test_client()
+
+        # View A restores its own datepicker widget...
+        rv = client.get("/admin/model1/ajax/edit/?pk=1&field=date_field")
+        data_a = rv.data.decode("utf-8")
+        assert rv.status_code == 200
+        assert 'data-role="datepicker"' in data_a
+
+        # ...and View B's text field is unaffected by A's widget state.
+        rv = client.get("/admin/model2/ajax/edit/?pk=1&field=string_field")
+        data_b = rv.data.decode("utf-8")
+        assert rv.status_code == 200
+        assert 'name="string_field"' in data_b
+        assert 'data-role="datepicker"' not in data_b
+
+        # Re-fetching View A still yields its datepicker (no cross-view clobber).
+        rv = client.get("/admin/model1/ajax/edit/?pk=1&field=date_field")
+        assert 'data-role="datepicker"' in rv.data.decode("utf-8")
+
+
 @pytest.mark.parametrize(
     "type_name",
     [
@@ -1066,6 +1617,55 @@ def test_editable_list_special_pks(
         rv = client.get("/admin/model1/")
         data = rv.data.decode("utf-8")
         assert "change-success-1" in data
+
+
+def test_ajax_edit_special_pks(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    tabler_admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
+    """Tests the htmx editor + a primary key with special characters"""
+    with app.app_context():
+
+        class Model1(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+            __tablename__ = "model1"
+
+            def __init__(self, id: t.Any = None, val1: t.Any = None) -> None:
+                self.id = id
+                self.val1 = val1
+
+            id = Column(String(20), primary_key=True)  # type: ignore[assignment]
+            val1 = Column(String(20))
+
+        sqla_db_ext.create_all()
+
+        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+        view = CustomModelView(Model1, param, column_editable_list=["val1"])
+        tabler_admin.add_view(view)
+
+        sqla_db_ext.db.session.add(Model1("a/b?c=1&d", "test1"))
+        sqla_db_ext.db.session.add(Model1("it's", "test2"))
+        sqla_db_ext.db.session.commit()
+
+        client = app.test_client()
+
+        for pk in ("a/b?c=1&d", "it's"):
+            # Follow the URLs of the cell and of its editor, like the browser does
+            soup = BeautifulSoup(client.get("/admin/model1/").data, "html.parser")
+            cell = soup.find("td", id=get_editable_cell_id(pk, "val1"))
+            assert isinstance(cell, Tag) and cell.button is not None
+            url = urljoin("/admin/model1/", str(cell.button["hx-get"]))
+            editor = BeautifulSoup(client.get(url).data, "html.parser").form
+            assert editor is not None
+            url = urljoin("/admin/model1/", str(editor["hx-post"]))
+            rv = client.post(url, data={"val1": f"saved {pk}"})
+            assert rv.status_code == 200
+
+            record = sqla_db_ext.db.session.get(Model1, pk)
+            assert record is not None
+            sqla_db_ext.db.session.refresh(record)
+            assert record.val1 == f"saved {pk}"
 
 
 def test_column_filters(

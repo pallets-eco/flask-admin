@@ -1,0 +1,10 @@
+{
+    "name": "flask-admin",
+    "private": true,
+    "description": "flask-admin",
+    "scripts": {},
+    "dependencies": {
+        "@fortawesome/fontawesome-free": "6.5.2",
+        "@tabler/core": "1.4.0"
+    }
+}

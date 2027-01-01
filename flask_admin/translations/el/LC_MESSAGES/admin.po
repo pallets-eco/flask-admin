@@ -620,6 +620,67 @@ msgstr "Επιλέξτε εγγραφή"
 msgid "Please select at least one record."
 msgstr "Παρακαλώ επιλέξτε τουλάχιστον μία εγγραφή."
 
+#: ../flask_admin/model/widgets.py:248
+msgid "Empty"
+msgstr "Κενό"
+
+#: ../flask_admin/model/widgets.py:255
+msgid "Click to edit"
+msgstr "Κάντε κλικ για επεξεργασία"
+
+#: ../flask_admin/templates/tabler/admin/model/list.html:212
+msgid "Something went wrong. Please try again."
+msgstr "Κάτι πήγε στραβά. Δοκιμάστε ξανά."
+
+#: ../flask_admin/templates/tabler/admin/model/list.html:213
+msgid "Network error. Please try again."
+msgstr "Σφάλμα δικτύου. Δοκιμάστε ξανά."
+
+#: ../flask_admin/templates/tabler/admin/base.html:50
+msgid "Toggle navigation"
+msgstr "Εναλλαγή πλοήγησης"
+
+#: ../flask_admin/templates/tabler/admin/base.html:98
+msgid "Enable dark mode"
+msgstr "Ενεργοποίηση σκούρας λειτουργίας"
+
+#: ../flask_admin/templates/tabler/admin/base.html:106
+msgid "Enable light mode"
+msgstr "Ενεργοποίηση φωτεινής λειτουργίας"
+
+#: ../flask_admin/templates/tabler/admin/base.html:128
+msgid "Admin"
+msgstr "Διαχείριση"
+
+#: ../flask_admin/templates/tabler/admin/file/list.html:82
+msgid "Actions"
+msgstr "Ενέργειες"
+
+#: ../flask_admin/templates/tabler/admin/model/inline_list_base.html:20
+msgid "Remove"
+msgstr "Αφαίρεση"
+
+#: ../flask_admin/templates/tabler/admin/model/layout.html:87
+#, python-format
+msgid "Search: %(placeholder)s"
+msgstr "Αναζήτηση: %(placeholder)s"
+
+#: ../flask_admin/templates/tabler/admin/model/layout.html:92
+msgid "Clear search"
+msgstr "Καθαρισμός αναζήτησης"
+
+#: ../flask_admin/templates/tabler/admin/model/modals/create.html:9
+msgid "The changes you made will be lost if you navigate away from this page."
+msgstr "Οι αλλαγές που κάνατε θα χαθούν αν φύγετε από αυτή τη σελίδα."
+
+#: ../flask_admin/templates/tabler/admin/model/modals/create.html:12
+msgid "Full Screen"
+msgstr "Πλήρης οθόνη"
+
+#: ../flask_admin/templates/tabler/admin/model/modals/details.html:9
+msgid "Are you sure you want to leave this page?"
+msgstr "Θέλετε σίγουρα να φύγετε από αυτή τη σελίδα;"
+
 #: ../flask_admin/tests/test_compat.py:123
 msgid "Alpha"
 msgstr ""

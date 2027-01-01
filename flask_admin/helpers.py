@@ -5,10 +5,14 @@ from urllib.parse import parse_qs
 from urllib.parse import urljoin
 from urllib.parse import urlparse
 
+from flask import current_app
 from flask import flash
 from flask import g
+from flask import has_request_context
 from flask import request
 from flask import url_for
+from flask.typing import ResponseReturnValue
+from flask.wrappers import Response
 from jinja2 import pass_context
 from jinja2.runtime import Context
 from werkzeug.datastructures import ImmutableMultiDict
@@ -37,6 +41,48 @@ def get_current_view() -> t.Any | None:
     Get current administrative view.
     """
     return getattr(g, "_admin_view", None)
+
+
+def is_htmx_theme() -> bool:
+    """
+    Check if the theme of the current administrative view uses htmx.
+    """
+    view = get_current_view()
+    return bool(
+        view
+        and view.admin
+        # a custom theme object may not derive from Theme
+        and getattr(view.admin.theme, "inline_editing", None) == "htmx"
+    )
+
+
+def is_htmx_modal_request() -> bool:
+    """
+    Check if a modal window of an htmx theme sent the current request.
+    """
+    return (
+        has_request_context()
+        and "HX-Request" in request.headers
+        and bool(request.args.get("modal"))
+        and is_htmx_theme()
+    )
+
+
+def make_htmx_modal_response(rv: ResponseReturnValue) -> Response:
+    """
+    Turn the response of a form view into one for a form in a modal window.
+
+    A redirect means that the form is done, so the whole page follows it. Otherwise
+    a submitted form comes back with its errors and stays in the modal.
+    """
+    response = current_app.make_response(rv)
+    if response.location:
+        response.headers["HX-Redirect"] = response.headers.pop("Location")
+        response.status_code = 204
+        response.set_data(b"")
+    elif request.method == "POST" and response.status_code == 200:
+        response.status_code = 422
+    return response
 
 
 def get_url(endpoint: str, **kwargs: t.Any) -> str:
