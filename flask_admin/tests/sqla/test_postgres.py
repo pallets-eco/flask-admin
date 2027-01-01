@@ -244,14 +244,15 @@ def test_multiple_delete_integer_pk(
     postgres_admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
+    class IntModel(sqla_postgres_db_ext.Base):  # type: ignore[name-defined, misc]
+        __tablename__ = "test_bulk_delete_int_model"
+        id = Column(Integer, primary_key=True, autoincrement=True)
+        name = Column(String(50))
+
+    param = skip_or_return_session_or_db(sqla_postgres_db_ext, session_or_db)
+    postgres_admin.add_view(CustomModelView(IntModel, param))
+
     with app.app_context():
-        param = skip_or_return_session_or_db(sqla_postgres_db_ext, session_or_db)
-
-        class IntModel(sqla_postgres_db_ext.Base):  # type: ignore[name-defined, misc]
-            __tablename__ = "test_bulk_delete_int_model"
-            id = Column(Integer, primary_key=True, autoincrement=True)
-            name = Column(String(50))
-
         sqla_postgres_db_ext.drop_all()
         sqla_postgres_db_ext.create_all()
 
@@ -260,9 +261,6 @@ def test_multiple_delete_integer_pk(
         m3 = IntModel(name="c")
         sqla_postgres_db_ext.db.session.add_all([m1, m2, m3])
         sqla_postgres_db_ext.db.session.commit()
-
-        view = CustomModelView(IntModel, param)
-        postgres_admin.add_view(view)
 
         client = app.test_client()
 
@@ -283,14 +281,15 @@ def test_multiple_delete_boolean_pk(
     postgres_admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
+    class BoolModel(sqla_postgres_db_ext.Base):  # type: ignore[misc, name-defined]
+        __tablename__ = "bool_model_bulk_delete"
+        id = Column(Boolean, primary_key=True)
+        name = Column(String(50))
+
+    param = skip_or_return_session_or_db(sqla_postgres_db_ext, session_or_db)
+    postgres_admin.add_view(ModelView(BoolModel, param))
+
     with app.app_context():
-        param = skip_or_return_session_or_db(sqla_postgres_db_ext, session_or_db)
-
-        class BoolModel(sqla_postgres_db_ext.Base):  # type: ignore[misc, name-defined]
-            __tablename__ = "bool_model_bulk_delete"
-            id = Column(Boolean, primary_key=True)
-            name = Column(String(50))
-
         sqla_postgres_db_ext.drop_all()
         sqla_postgres_db_ext.create_all()
 
@@ -302,7 +301,6 @@ def test_multiple_delete_boolean_pk(
         )
         sqla_postgres_db_ext.db.session.commit()
 
-        postgres_admin.add_view(ModelView(BoolModel, param))
         client = app.test_client()
 
         # "False" string must delete False record without affecting True record
@@ -324,35 +322,37 @@ def test_multiple_delete_type_decorator_pk(
     postgres_admin: Admin,
     session_or_db: T_LITERAL_SESSION_OR_DB,
 ) -> None:
+    param = skip_or_return_session_or_db(sqla_postgres_db_ext, session_or_db)
+    if t.TYPE_CHECKING:
+        _HexIntBase = TypeDecorator[str]
+    else:
+        _HexIntBase = TypeDecorator
+
+    class HexInt(_HexIntBase):
+        impl = Integer
+        cache_ok = True
+
+        def process_bind_param(self, value: t.Any, dialect: t.Any) -> int | None:
+            if value is None:
+                return None
+            if isinstance(value, str):
+                return int(value, 16)
+            return int(value)
+
+        def process_result_value(self, value: t.Any, dialect: t.Any) -> str | None:
+            if value is None:
+                return None
+            return hex(value)[2:]
+
+    class HexModel(sqla_postgres_db_ext.Base):  # type: ignore[misc, name-defined]
+        __tablename__ = "hex_model_bulk_delete"
+        id = Column(HexInt, primary_key=True)
+        name = Column(String(50))
+
+    view = CustomModelView(HexModel, param)
+    postgres_admin.add_view(view)
+
     with app.app_context():
-        param = skip_or_return_session_or_db(sqla_postgres_db_ext, session_or_db)
-
-        if t.TYPE_CHECKING:
-            _HexIntBase = TypeDecorator[str]
-        else:
-            _HexIntBase = TypeDecorator
-
-        class HexInt(_HexIntBase):
-            impl = Integer
-            cache_ok = True
-
-            def process_bind_param(self, value: t.Any, dialect: t.Any) -> int | None:
-                if value is None:
-                    return None
-                if isinstance(value, str):
-                    return int(value, 16)
-                return int(value)
-
-            def process_result_value(self, value: t.Any, dialect: t.Any) -> str | None:
-                if value is None:
-                    return None
-                return hex(value)[2:]
-
-        class HexModel(sqla_postgres_db_ext.Base):  # type: ignore[misc, name-defined]
-            __tablename__ = "hex_model_bulk_delete"
-            id = Column(HexInt, primary_key=True)
-            name = Column(String(50))
-
         sqla_postgres_db_ext.drop_all()
         sqla_postgres_db_ext.create_all()
 
@@ -363,9 +363,6 @@ def test_multiple_delete_type_decorator_pk(
         }
         sqla_postgres_db_ext.db.session.add_all(models.values())
         sqla_postgres_db_ext.db.session.commit()
-
-        view = CustomModelView(HexModel, param)
-        postgres_admin.add_view(view)
 
         # Retrieve row ID generated by the view (simulating real page checkbox value)
         row_id = view.get_pk_value(models["10"])
