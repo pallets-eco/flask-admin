@@ -6,6 +6,7 @@ Changelog
 
 Bugfixes:
 
+* Rendering a required ``Select2Field`` left blank no longer raises ``UndefinedError`` for the widget's missing ``input_type``; the validation error is shown instead (closes #1672).
 * The map widget now lets you edit or delete individual polygons in an existing
   ``MULTIPOLYGON`` field (closes #1610).
 * Form validation errors containing Flask-Babel's LazyString are now correctly detected and displayed (closes #3021).
