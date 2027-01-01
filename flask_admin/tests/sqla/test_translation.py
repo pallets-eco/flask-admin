@@ -16,6 +16,11 @@ from ..conftest import T_LITERAL_SESSION_OR_DB
 from .test_basic import create_models
 from .test_basic import CustomModelView
 
+try:
+    from flask_babel import force_locale
+except ImportError:
+    pass  # The decorator marks translation tests as xfail without Flask-Babel.
+
 
 @flask_babel_test_decorator
 def test_column_label_translation(
@@ -90,8 +95,6 @@ def test_unique_validator_translation_is_dynamic(
         assert rv.status_code == 200
         assert "Already exists." in rv.text
 
-        from flask_babel import force_locale
-
         with force_locale("fr"):
             rv = client.post(
                 "/admin/uniquetable/new",
@@ -114,12 +117,10 @@ def test_relationship_filter_localization(
     column: str,
     prefix: str,
 ) -> None:
-    from flask_babel import force_locale
-
+    param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
     # Reuse one view across locales so rebuilding the filters cannot hide eager labels.
     with app.test_request_context("/?flt1_0=test"), force_locale("en"):
         _, Model2 = create_models(sqla_db_ext)
-        param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
         view = CustomModelView(
             Model2,
             param,
