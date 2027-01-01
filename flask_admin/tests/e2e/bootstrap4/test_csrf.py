@@ -38,9 +38,15 @@ def test_create_without_token_is_rejected(page: Page, csrf_server: LiveServer) -
     page.get_by_label("Name *").fill("Forged Author")
     page.eval_on_selector('input[name="csrf_token"]', "el => el.remove()")
     page.get_by_role("button", name="Save", exact=True).click()
-    expect(page.get_by_text("Forged Author")).to_have_count(0)
+    expect(page.locator(".alert-danger")).to_contain_text("Failed to create record.")
     assert author_names(csrf_server) == ["Charles Dickens", "Jane Austen"]
     assert url_path(page) == "/admin/author/new/"
+
+    # The page doesn't say why it failed. It comes back with a new token, so saving
+    # the same form now shows that only the token was missing.
+    with page.expect_navigation():
+        page.get_by_role("button", name="Save", exact=True).click()
+    assert "Forged Author" in author_names(csrf_server)
 
 
 def test_row_delete_succeeds_with_token(page: Page, csrf_server: LiveServer) -> None:
@@ -62,6 +68,7 @@ def test_row_delete_without_token_is_rejected(
     page.once("dialog", lambda dialog: dialog.accept())
     with page.expect_navigation():
         row(page, "Charles Dickens").locator('button[title="Delete Record"]').click()
+    expect(page.locator(".alert-danger")).to_contain_text("CSRF token missing.")
     assert author_names(csrf_server) == ["Charles Dickens", "Jane Austen"]
 
 
@@ -88,6 +95,7 @@ def test_bulk_action_without_token_is_rejected(
     page.get_by_role("button", name="With selected").click()
     with page.expect_navigation():
         page.locator(".dropdown-menu .dropdown-item", has_text="Delete").click()
+    expect(page.locator(".alert-danger")).to_contain_text("CSRF token missing.")
     assert author_names(csrf_server) == ["Charles Dickens", "Jane Austen"]
 
 
@@ -123,7 +131,7 @@ def test_inline_edit_without_token_is_rejected(
     editor.fill("Jane Forged")
     with page.expect_response("**/admin/author/ajax/update/") as response_info:
         editor.press("Enter")
-    assert not response_info.value.ok
+    assert "CSRF token missing." in response_info.value.text()
     assert author_names(csrf_server) == ["Charles Dickens", "Jane Austen"]
 
 

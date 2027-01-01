@@ -17,11 +17,20 @@ New functionality:
 Bugfixes:
 
 * ``ajax/update/`` now returns 404 when ``is_editable()`` allows no column, for example because ``can_edit`` is ``False``. The list view was already read-only in that case.
+* Rendering a required ``Select2Field`` left blank no longer raises ``UndefinedError`` for the widget's missing ``input_type``; the validation error is shown instead (closes #1672).
+* The map widget now lets you edit or delete individual polygons in an existing
+  ``MULTIPOLYGON`` field (closes #1610).
 * Form validation errors containing Flask-Babel's LazyString are now correctly detected and displayed (closes #3021).
 * SQLAlchemy backend: the ``ChoiceType`` "equals" and "not equal" filters now work for falsy choices such as ``0`` or an empty string. Previously "equals" returned no rows and "not equal" returned every row (closes #3043).
 * ``JSONField`` now renders falsy JSON values such as ``0``, ``false`` and ``[]`` as themselves instead of ``{}``, so editing a record no longer silently replaces such a value with an empty object on save.
 * SQLAlchemy backend: ``Float`` and ``Double`` columns are no longer missing from forms with SQLAlchemy 2.1, and the list view no longer fails when such a column is in ``column_editable_list``.
 * Corrected the Vietnamese translations.
+* SQLAlchemy backend: the ``ChoiceType`` filters now treat NULL rows as matching a choice stored as ``None``, and accept labels that are not strings, e.g. ``(1, 10)``. Previously "equals" matched neither, and "contains" / "not contains" raised ``AttributeError`` for such labels.
+* FileAdmin: deleting a symlink to a directory now removes only the link instead of failing with "Cannot call rmtree on a symbolic link" (closes #3049).
+
+Dev:
+
+* Add comprehensive Playwright end-to-end tests for Bootstrap 4 covering model views, form widgets, modals, filtering, exports, pagination, FileAdmin, bulk actions, and CSRF protection, with dedicated tox and CI integration.
 
 2.2.2
 ------------------
