@@ -57,14 +57,27 @@ def test_create_author_with_inline_book(page: Page, live_server: LiveServer) -> 
     page.get_by_role("button", name="Add Books").click()
     new_card = _inline_card(page, "New Books")
     expect(new_card).to_be_visible()
-    # Cloned inline rows keep the template's `<label for>` ids, so the input
-    # cannot be found by label; select it by type within the new card instead.
-    new_card.locator('input[type="text"]').fill("Mrs Dalloway")
+    new_card.get_by_label("Title *").fill("Mrs Dalloway")
     with page.expect_navigation():
         page.get_by_role("button", name="Save", exact=True).click()
     expect(page.get_by_text("Virginia Woolf")).to_be_visible()
     assert author_book_titles(live_server, "Virginia Woolf") == ["Mrs Dalloway"]
     assert author_book_titles(live_server, "Jane Austen") == ["Pride and Prejudice"]
+
+
+def test_added_inline_row_labels_focus_their_own_field(
+    page: Page, live_server: LiveServer
+) -> None:
+    page.goto(f"{live_server.url}/admin/author/new/")
+    add_books = page.get_by_role("button", name="Add Books")
+    add_books.click()
+    add_books.click()
+    cards = _inline_card(page, "New Books")
+    expect(cards).to_have_count(2)
+    # Adding a row focuses its first field, so start with the other row.
+    for card in (cards.first, cards.last):
+        card.locator("label", has_text="Title").click()
+        expect(card.locator('input[type="text"]')).to_be_focused()
 
 
 def test_create_requires_name(page: Page, live_server: LiveServer) -> None:
@@ -85,9 +98,7 @@ def test_edit_shows_existing_inline_entry(page: Page, live_server: LiveServer) -
     assert response is not None and response.ok
     card = _inline_card(page, "Books #1")
     expect(card).to_be_visible()
-    # Inline inputs are located by type: cloned inline rows keep the template's
-    # `<label for>` ids on master, so labels can't identify them.
-    expect(card.locator('input[type="text"]')).to_have_value("Pride and Prejudice")
+    expect(card.get_by_label("Title *")).to_have_value("Pride and Prejudice")
     expect(page.get_by_label("Delete?")).to_be_visible()
 
 
@@ -98,9 +109,7 @@ def test_edit_can_add_inline_entry(page: Page, live_server: LiveServer) -> None:
     new_card = _inline_card(page, "New Books")
     expect(new_card).to_be_visible()
     expect(new_card.locator("a.inline-remove-field")).to_have_count(1)
-    # Cloned inline rows keep the template's `<label for>` ids, so the input
-    # cannot be found by label; select it by type within the new card instead.
-    new_card.locator('input[type="text"]').fill("Emma")
+    new_card.get_by_label("Title *").fill("Emma")
     with page.expect_navigation():
         page.get_by_role("button", name="Save", exact=True).click()
     assert author_book_titles(live_server, "Jane Austen") == [
