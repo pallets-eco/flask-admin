@@ -362,6 +362,9 @@ from the GeoAlchemy backend, rather than the usual SQLAlchemy backend::
 Some of the Geometry field types that are available include:
 "POINT", "MULTIPOINT", "POLYGON", "MULTIPOLYGON", "LINESTRING" and "MULTILINESTRING".
 
+In a ``MULTIPOLYGON`` field, you can edit or delete each polygon separately.
+Removing the last polygon clears the field.
+
 Have a look at https://github.com/pallets-eco/flask-admin/tree/master/examples/geo-alchemy
 to get started.
 

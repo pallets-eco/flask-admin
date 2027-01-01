@@ -185,7 +185,12 @@ class S3Storage(BaseFileStorage):
         try:
             response = self.s3_client.generate_presigned_url(  # type: ignore[attr-defined]
                 "get_object",
-                Params={"Bucket": self.bucket_name, "Key": file_path},
+                Params={
+                    "Bucket": self.bucket_name,
+                    "Key": file_path,
+                    "ResponseContentType": "application/octet-stream",
+                    "ResponseContentDisposition": "attachment",
+                },
                 ExpiresIn=3600,
             )
             return redirect(response)

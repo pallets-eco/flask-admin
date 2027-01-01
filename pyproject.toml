@@ -1,6 +1,6 @@
 [project]
 name = "Flask-Admin"
-version = "2.2.1"
+version = "2.2.2"
 description = "Simple and extensible admin interface framework for Flask"
 readme = "README.md"
 license = { file = "LICENSE.txt" }
@@ -19,6 +19,7 @@ classifiers = [
     'Programming Language :: Python :: 3.13',
     'Programming Language :: Python :: 3.14',
     'Programming Language :: Python :: 3.15',
+    "Typing :: Typed",
 ]
 requires-python = ">=3.11"
 dependencies = [
@@ -110,6 +111,10 @@ tests = [
     "beautifulsoup4",
     "azure-storage-blob",
 ]
+e2e = [
+    "playwright",
+    {include-group = "tests"},
+]
 typing = [
     "flask-admin[all]",
     "mypy",
@@ -119,6 +124,7 @@ typing = [
     "types-WTForms", # for WTForms 3.2.1
     "types-shapely", # for shapely==2.1.*
     {include-group = "tests"},
+    {include-group = "e2e"}, # e2e imports must resolve for type checking
 ]
 
 [project.urls]
@@ -143,8 +149,22 @@ flask-admin = { workspace = true }
 
 [tool.pytest.ini_options]
 testpaths = ["flask_admin/tests"]
+# Playwright's sync API keeps an event loop running in the main thread, which
+# breaks Flask's async views in the same session. Run e2e on its own: `tox -e e2e`.
+norecursedirs = [
+    "*.egg",
+    ".*",
+    "_darcs",
+    "build",
+    "CVS",
+    "dist",
+    "node_modules",
+    "venv",
+    "{arch}",
+    "e2e",
+]
 markers = [
-    "flask_babel: requires Flask-Babel to be installed"
+    "flask_babel: requires Flask-Babel to be installed",
 ]
 filterwarnings = [
     "error",
@@ -272,6 +292,7 @@ env_list = [
     "style",
     "typing",
     "docs",
+    "e2e",
 ]
 
 [tool.tox.env_run_base]
@@ -407,6 +428,15 @@ commands = [
 description = "build docs"
 dependency_groups = ["docs"]
 commands = [["sphinx-build", "-E", "-W", "-b", "dirhtml", "doc", "doc/_build/dirhtml"]]
+
+[tool.tox.env.e2e]
+description = "run Playwright end-to-end browser tests"
+base = ["env_run_base"]
+dependency_groups = ["e2e"]
+commands = [
+    ["playwright", "install", "--with-deps", "chromium"],
+    ["pytest", "flask_admin/tests/e2e", "-v", "--tb=short", "--basetemp={env_tmp_dir}"],
+]
 
 # [tool.tox.env.docs-auto]
 # description = "continuously rebuild docs and start a local server"
