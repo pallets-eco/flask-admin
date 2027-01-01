@@ -151,10 +151,19 @@ class InlineModelFormField(FormField):  # type: ignore[type-arg]
         self.form_opts = form_opts
 
     def get_pk(self) -> tuple[t.Any, ...] | t.Any:
-        if isinstance(self._pk, tuple | list):
-            return tuple(getattr(self.form, pk).data for pk in self._pk)
+        """Get the primary key value from the form"""
+        try:
+            if isinstance(self._pk, tuple | list):
+                return tuple(getattr(self.form, pk).data for pk in self._pk)
 
-        return getattr(self.form, self._pk).data
+            return getattr(self.form, self._pk).data
+        except AttributeError as e:
+            if self._pk not in self.form:
+                raise AttributeError(
+                    f'Primary key field "{self._pk}" is required in inline_models '
+                    f'"form_columns". Available form fields: {list(self.form._fields)}'
+                ) from e
+            raise
 
     def populate_obj(self, obj: t.Any, name: str) -> None:
         for name, field in iteritems(self.form._fields):
