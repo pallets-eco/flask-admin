@@ -7,18 +7,22 @@ from bs4 import BeautifulSoup
 from flask import Flask
 from jinja2 import StrictUndefined
 from wtforms import fields
+from wtforms.validators import DataRequired
 
 import flask_admin
 from flask_admin import Admin
 from flask_admin import BaseView
 from flask_admin import expose
 from flask_admin import form
+from flask_admin._types import T_TRANSLATABLE
+from flask_admin.babel import lazy_gettext
 from flask_admin.contrib.fileadmin import FileAdmin
 from flask_admin.menu import MenuDivider
 from flask_admin.menu import MenuLink
 from flask_admin.model.form import create_editable_list_form
 from flask_admin.model.template import macro
 from flask_admin.model.widgets import XEditableWidget
+from flask_admin.tests import flask_babel_test_decorator
 from flask_admin.tests.test_model import MockModelView
 from flask_admin.tests.test_model import Model
 from flask_admin.theme import Bootstrap4Theme
@@ -300,6 +304,33 @@ def test_tabler_prepend_and_append_use_input_group_text() -> None:
     assert '<span class="input-group-text">AFTER</span>' in data
     assert "input-group-prepend" not in data
     assert "input-group-append" not in data
+
+
+@flask_babel_test_decorator
+@pytest.mark.filterwarnings("ignore:unclosed file:ResourceWarning")
+@pytest.mark.parametrize(
+    "message",
+    ["Please fill this in.", lazy_gettext("Please fill this in.")],
+    ids=["str", "lazy"],
+)
+def test_tabler_shows_field_errors(message: T_TRANSLATABLE) -> None:
+    class RequiredForm(form.BaseForm):
+        col1 = fields.StringField(validators=[DataRequired(message)])
+
+    class RequiredView(MockModelView):
+        def scaffold_form(self) -> type[form.BaseForm]:
+            return RequiredForm
+
+    app = _make_app()
+    admin = Admin(app, theme=TablerTheme())
+    admin.add_view(RequiredView(Model))
+
+    rv = app.test_client().post("/admin/model/new/", data={"col1": ""})
+
+    soup = BeautifulSoup(rv.data, "html.parser")
+    assert soup.select_one("input#col1.is-invalid") is not None
+    errors = soup.select(".invalid-feedback li")
+    assert [error.get_text() for error in errors] == ["Please fill this in."]
 
 
 @pytest.mark.filterwarnings("ignore:unclosed file:ResourceWarning")

@@ -21,6 +21,7 @@ from flask_admin import Admin
 from flask_admin.contrib.fileadmin import FileAdmin
 from flask_admin.contrib.sqla import ModelView
 from flask_admin.contrib.sqla.filters import FilterEqual
+from flask_admin.form import rules
 from flask_admin.form import SecureForm
 from flask_admin.model.form import InlineFormAdmin
 from flask_admin.theme import Bootstrap4Theme
@@ -92,6 +93,7 @@ class BookView(ModelView):
     page_size_options = (10, 20, 50)
     column_list = ["title", "author", "pages", "published", "created_at"]
     column_searchable_list = ["title"]
+    column_editable_list = ["author"]
     column_filters = [
         "title",
         "pages",
@@ -107,11 +109,12 @@ class BookView(ModelView):
 
 
 class BookAjaxView(ModelView):
-    """Book view whose author field is an AJAX-backed select2."""
+    """Book view with an AJAX-backed select2 author field, next to the title."""
 
     column_list = ["title", "author"]
     form_columns = ["title", "author"]
     form_ajax_refs = {"author": {"fields": ["name"]}}
+    form_rules = [rules.Row("title", "author")]
 
 
 class E2EFileAdmin(FileAdmin):

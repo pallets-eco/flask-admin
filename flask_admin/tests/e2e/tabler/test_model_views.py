@@ -1,5 +1,6 @@
 """End-to-end tests for model views rendered with the Tabler theme."""
 
+import pytest
 from playwright.sync_api import expect
 from playwright.sync_api import Locator
 from playwright.sync_api import Page
@@ -69,6 +70,20 @@ def test_create_author_with_inline_book(page: Page, live_server: LiveServer) -> 
         page.get_by_role("button", name="Save", exact=True).click()
     expect(page.get_by_text("Virginia Woolf")).to_be_visible()
     assert author_book_titles(live_server, "Virginia Woolf") == ["Mrs Dalloway"]
+
+
+def test_form_row_puts_its_fields_side_by_side(
+    page: Page, live_server: LiveServer
+) -> None:
+    page.goto(f"{live_server.url}/admin/bookajax/new/")
+    columns = page.locator(".form-row > .col")
+    expect(columns).to_have_count(2)
+    title = columns.filter(has_text="Title").bounding_box()
+    author = columns.filter(has_text="Author").bounding_box()
+    assert title is not None and author is not None
+    assert title["y"] == author["y"]
+    assert title["x"] + title["width"] < author["x"]
+    assert title["width"] == pytest.approx(author["width"], abs=1)
 
 
 def test_create_requires_name(page: Page, live_server: LiveServer) -> None:

@@ -10,6 +10,7 @@ from playwright.sync_api import Locator
 from playwright.sync_api import Page
 from playwright.sync_api import Route
 
+from flask_admin.tests.e2e.helpers import book_author_name
 from flask_admin.tests.e2e.helpers import first_author
 from flask_admin.tests.e2e.helpers import LiveServer
 from flask_admin.tests.e2e.helpers import url_path
@@ -101,6 +102,40 @@ def test_date_picker_keeps_the_editor_open(
     expect(_cell(row, "born_on")).to_have_text(expected.isoformat())
     expect(page.locator(".daterangepicker")).to_have_count(0)
     assert first_author(live_server).born_on == expected
+
+
+def test_dropdown_keeps_the_editor_open(page: Page, live_server: LiveServer) -> None:
+    errors: list[str] = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(f"{live_server.url}/admin/book/")
+    cell = _cell(page.locator("table.model-list tbody tr").first, "author")
+    expect(cell).to_have_text("Jane Austen")
+    cell.click()
+    editor = page.locator("#editable-popover")
+    expect(editor.locator(".select2-chosen")).to_have_text("Jane Austen")
+
+    # Select2 renders its dropdown outside of the editor, over a mask that covers
+    # the page. A click on the mask only closes the dropdown.
+    dropdown = page.locator(".select2-drop-active")
+    editor.locator(".select2-choice").click()
+    expect(dropdown).to_be_visible()
+    page.mouse.click(5, 5)
+    expect(dropdown).to_be_hidden()
+    expect(editor.locator(".select2-chosen")).to_be_visible()
+
+    editor.locator(".select2-choice").click()
+    dropdown.locator("input.select2-input").click()
+    page.keyboard.type("Dick")
+    options = dropdown.locator(".select2-results li")
+    expect(options).to_have_text(["Charles Dickens"])
+    options.click()
+    expect(editor.locator(".select2-chosen")).to_have_text("Charles Dickens")
+
+    editor.locator("button[type=submit]").click()
+    expect(cell).to_have_text("Charles Dickens")
+    expect(page.locator(".editable-popover, .select2-drop")).to_have_count(0)
+    assert book_author_name(live_server, "Pride and Prejudice") == "Charles Dickens"
+    assert errors == []
 
 
 def test_validation_error_is_shown_in_the_editor(
