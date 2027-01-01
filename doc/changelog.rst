@@ -17,6 +17,7 @@ Bugfixes:
 * Corrected the Vietnamese translations.
 * SQLAlchemy backend: the ``ChoiceType`` filters now treat NULL rows as matching a choice stored as ``None``, and accept labels that are not strings, e.g. ``(1, 10)``. Previously "equals" matched neither, and "contains" / "not contains" raised ``AttributeError`` for such labels.
 * FileAdmin: deleting a symlink to a directory now removes only the link instead of failing with "Cannot call rmtree on a symbolic link" (closes #3049).
+* SQLAlchemy backend: ``get_query_for_ids()`` now coerces string IDs for single-column primary keys to the column type when a ``python_type`` is defined. Bulk delete of records with integer primary keys no longer fails on PostgreSQL with psycopg 3 (closes #2951).
 
 Dev:
 
