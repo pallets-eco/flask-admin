@@ -112,6 +112,7 @@ tests = [
     "psycopg2-binary", # required by sqlalchemy-citext and SQLAlchemy 1.4
     "beautifulsoup4",
     "azure-storage-blob",
+    "flask_wtf",
 ]
 e2e = [
     "playwright",

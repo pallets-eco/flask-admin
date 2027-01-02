@@ -35,5 +35,7 @@ doc/_build
 
 # Testing only
 flask_admin/tests/fileadmin/files/*
+!flask_admin/tests/fileadmin/files/dummy.txt
+!flask_admin/tests/fileadmin/files/editable.txt
 /instance/file:mem
 /instance/file:test_different_bind_joins\[with_session_deprecated-SQLALiteProvider\]
