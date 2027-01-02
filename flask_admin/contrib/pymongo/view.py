@@ -300,7 +300,7 @@ class ModelView(BaseModelView):
             if order:
                 sort_by = [
                     (col, pymongo.DESCENDING if desc else pymongo.ASCENDING)
-                    for (col, desc) in order
+                    for (col, desc, *_) in order
                 ]
 
         # Pagination

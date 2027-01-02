@@ -21,6 +21,8 @@ from sqlalchemy.sql.elements import BinaryExpression
 from sqlalchemy.sql.elements import ColumnElement
 from sqlalchemy.sql.expression import cast as sql_cast
 from sqlalchemy.sql.expression import desc
+from sqlalchemy.sql.expression import nullsfirst
+from sqlalchemy.sql.expression import nullslast
 from wtforms import Form
 
 from flask_admin._backwards import ObsoleteAttr
@@ -1025,6 +1027,7 @@ class ModelView(BaseModelView):
         sort_joins: list[T_INSTRUMENTED_ATTRIBUTE],
         sort_field: T_INSTRUMENTED_ATTRIBUTE | None,
         sort_desc: bool,
+        sort_nulls: str | None = None,
     ) -> tuple[T_SQLALCHEMY_QUERY, dict[tuple[bool, t.Any], t.Any]]:
         """
         Apply order_by to the query
@@ -1039,7 +1042,16 @@ class ModelView(BaseModelView):
             Sort field
         :param sort_desc:
             Ascending or descending
+        :param sort_nulls:
+            ``'first'`` or ``'last'`` to place rows with a NULL value in
+            the sort column first or last, or None for the database
+            default.
         """
+        if sort_nulls not in (None, "first", "last"):
+            raise ValueError(
+                "sort_nulls must be 'first', 'last' or None, " f"got {sort_nulls!r}"
+            )
+
         if sort_field is not None:
             # Handle joins
             query, joins, alias = self._apply_path_joins(
@@ -1048,27 +1060,29 @@ class ModelView(BaseModelView):
 
             column = sort_field if alias is None else getattr(alias, sort_field.key)
 
-            if sort_desc:
-                desc_clause = desc(column)
-                if isinstance(desc_clause, ColumnElement):
-                    query = query.order_by(desc_clause)
-                else:
-                    query = query.order_by(*desc_clause.clauses)
+            clause = desc(column) if sort_desc else column
+            if sort_nulls == "first":
+                clause = nullsfirst(clause)
+            elif sort_nulls == "last":
+                clause = nullslast(clause)
+
+            if isinstance(clause, ColumnElement) or not hasattr(clause, "clauses"):
+                query = query.order_by(clause)
             else:
-                query = query.order_by(column)
+                query = query.order_by(*clause.clauses)
 
         return query, joins
 
     def _get_default_order(  # type: ignore[override]
         self,
-    ) -> t.Generator[tuple[t.Any | None, list[t.Any], bool], None, None]:
+    ) -> t.Generator[tuple[t.Any | None, list[t.Any], bool, str | None], None, None]:
         order = super()._get_default_order()
-        for field, direction in order or []:
+        for field, direction, *rest in order or []:
             attr, joins = tools.get_field_with_path(
                 self.model,
                 field,
             )
-            yield attr, joins, direction
+            yield attr, joins, direction, rest[0] if rest else None
 
     def _apply_sorting(
         self,
@@ -1100,9 +1114,9 @@ class ModelView(BaseModelView):
                     )
         else:
             order = self._get_default_order()
-            for sort_field, sort_joins, sort_desc in order:  # type: ignore[assignment]
+            for sort_field, sort_joins, sort_desc, sort_nulls in order:  # type: ignore[assignment]
                 query, joins = self._order_by(
-                    query, joins, sort_joins, sort_field, sort_desc
+                    query, joins, sort_joins, sort_field, sort_desc, sort_nulls
                 )
 
         return query, joins
