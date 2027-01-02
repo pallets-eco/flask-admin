@@ -737,7 +737,7 @@ class ChoiceTypeLikeFilter(FilterLike):
         self, query: T_SQLALCHEMY_QUERY, user_query: str, alias: t.Any = None
     ) -> T_SQLALCHEMY_QUERY:
         column = self.get_column(alias)
-        values = _choice_values_containing(column, user_query)
+        values = _choice_values_containing(column, user_query) if user_query else []
         if not values:
             return query
         return query.filter(_in_choice_values(column, values))
@@ -757,7 +757,7 @@ class ChoiceTypeNotLikeFilter(FilterNotLike):
         self, query: T_SQLALCHEMY_QUERY, user_query: str, alias: t.Any = None
     ) -> T_SQLALCHEMY_QUERY:
         column = self.get_column(alias)
-        values = _choice_values_containing(column, user_query)
+        values = _choice_values_containing(column, user_query) if user_query else []
         if not values:
             return query
         return query.filter(_not_in_choice_values(column, values))

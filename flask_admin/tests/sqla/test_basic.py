@@ -4409,7 +4409,7 @@ def test_choice_type_filters(
             [
                 Model1(test1="one", **{column_name: values[0]}),
                 Model1(test1="two", **{column_name: values[1]}),
-                Model1(test1="null"),
+                Model1(test1="none"),
             ]
         )
         session.commit()
@@ -4421,15 +4421,15 @@ def test_choice_type_filters(
 
         assert matches(filters.ChoiceTypeEqualFilter, labels[0]) == ["one"]
         assert matches(filters.ChoiceTypeEqualFilter, "missing") == []
-        assert matches(filters.ChoiceTypeNotEqualFilter, labels[0]) == ["null", "two"]
+        assert matches(filters.ChoiceTypeNotEqualFilter, labels[0]) == ["none", "two"]
         assert matches(filters.ChoiceTypeNotEqualFilter, "missing") == [
-            "null",
+            "none",
             "one",
             "two",
         ]
         assert matches(filters.ChoiceTypeLikeFilter, labels[0][:3].upper()) == ["one"]
         assert matches(filters.ChoiceTypeNotLikeFilter, labels[0][:3]) == [
-            "null",
+            "none",
             "two",
         ]
 
@@ -4476,6 +4476,7 @@ class _StrEnumLabel(str, enum.Enum):
 )
 def test_choice_type_filters_edge_values(
     app: Flask,
+    babel: object | None,
     sqla_db_ext: SQLAProviderProtocol,
     choices: t.Any,
     impl: type[Integer] | type[String],
@@ -4507,6 +4508,10 @@ def test_choice_type_filters_edge_values(
             rows = flt.apply(session.query(EdgeChoiceModel), query)
             return sorted(m.name for m in rows)
 
+        assert matches(filters.ChoiceTypeEqualFilter, label) == ["first"]
+        assert matches(filters.ChoiceTypeNotEqualFilter, label) == ["second"]
+        assert matches(filters.ChoiceTypeLikeFilter, label[:3].upper()) == ["first"]
+        assert matches(filters.ChoiceTypeNotLikeFilter, label[:3]) == ["second"]
         # A choice stored as ``None`` is NULL in the database, so it matches the
         # NULL row too. For any other choice the NULL row is a non-match.
         if values[0] is None:

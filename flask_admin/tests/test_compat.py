@@ -171,3 +171,18 @@ def test_xeditable_widget_renders_select2_choices(
             {"value": "red", "text": "RED"},
             {"value": "blue", "text": "BLUE"},
         ]
+
+
+@pytest.mark.skipif(
+    _WTFORMS_VERSION < (3, 2),
+    reason="3-tuple render_kw choices require WTForms >= 3.2",
+)
+def test_select2_field_three_tuple_with_none_render_kw() -> None:
+    class NoneKwForm(BaseForm):
+        status = Select2Field(choices=[("a", "Alpha", None), ("b", "Beta")])
+
+    form = NoneKwForm(MultiDict([("status", "a")]))
+    assert form.validate()
+
+    options = BeautifulSoup(str(form.status()), "html.parser").find_all("option")
+    assert [o["value"] for o in options] == ["a", "b"]

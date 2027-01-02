@@ -37,6 +37,11 @@ Dev:
 
 * Add comprehensive Playwright end-to-end tests for Bootstrap 4 covering model views, form widgets, modals, filtering, exports, pagination, FileAdmin, bulk actions, and CSRF protection, with dedicated tox and CI integration.
 
+
+Type Hints:
+
+* Type-check against ``types-WTForms`` 3.3 and ``mypy`` 2.4: ``Choice`` / ``SelectChoice`` are typed with the real WTForms classes, and lazy-string labels and messages are converted where WTForms expects ``str`` (#3012).
+
 2.2.2
 ------------------
 

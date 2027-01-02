@@ -157,14 +157,20 @@ T_ITER_CHOICES = t.Union[
 ]
 
 
+# Read-only members, so ``wtforms.SelectChoice`` (``label: str``,
+# ``render_kw: dict``) matches despite the narrower attribute types.
 class _ChoiceObjectProtocol(t.Protocol):
-    value: t.Any
-    label: T_TRANSLATABLE
-    render_kw: dict[str, t.Any] | None
+    @property
+    def value(self) -> t.Any: ...
+    @property
+    def label(self) -> T_TRANSLATABLE: ...
+    @property
+    def render_kw(self) -> dict[str, t.Any] | None: ...
 
 
 class _SelectChoiceProtocol(_ChoiceObjectProtocol, t.Protocol):
-    optgroup: str | None
+    @property
+    def optgroup(self) -> str | None: ...
 
 
 T_CHOICE_TUPLE: t.TypeAlias = (
