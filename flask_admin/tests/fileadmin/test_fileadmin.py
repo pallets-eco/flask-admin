@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 from flask import Flask
-from flask_wtf import CSRFProtect  # type: ignore[import-untyped]
+from flask_wtf import CSRFProtect
 from werkzeug.exceptions import NotFound
 
 from flask_admin import Admin
@@ -560,7 +560,7 @@ class Base:
 
             assert rv.status_code == expected_res_code
             assert expected_msg in data
-                        
+
         @pytest.mark.parametrize(
             "path, expected",
             [
