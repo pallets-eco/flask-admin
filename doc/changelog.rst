@@ -7,6 +7,7 @@ Changelog
 Bugfixes:
 
 * Form validation errors containing Flask-Babel's LazyString are now correctly detected and displayed (closes #3021).
+* FileAdmin backend: prevent file renames from overwriting existing files.
 * SQLAlchemy backend: the ``ChoiceType`` "equals" and "not equal" filters now work for falsy choices such as ``0`` or an empty string. Previously "equals" returned no rows and "not equal" returned every row (closes #3043).
 * Corrected the Vietnamese translations.
 
