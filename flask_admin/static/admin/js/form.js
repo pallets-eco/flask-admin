@@ -112,7 +112,15 @@
 
         var editableLayers;
         if ($el.val()) {
-          editableLayers = new L.geoJson(JSON.parse($el.val()));
+          var geometry = JSON.parse($el.val());
+          if (editable && geometryType === "MULTIPOLYGON" &&
+              (geometry.type === "MultiPolygon" || geometry.type === "MULTIPOLYGON")) {
+            // Leaflet.draw edits one layer at a time. Keep holes with their shell.
+            geometry = geometry.coordinates.map(function(rings) {
+              return { type: "Polygon", coordinates: rings };
+            });
+          }
+          editableLayers = new L.geoJson(geometry);
           center = center || editableLayers.getBounds().getCenter();
         } else {
           editableLayers = new L.geoJson();
@@ -235,7 +243,9 @@
 
         // save when the editableLayers are edited
         var saveToTextArea = function() {
-          var geo = editableLayers.toGeoJSON();
+          // Match ST_AsGeoJSON's default precision so untouched polygons keep narrow rings.
+          var precision = geometryType === "MULTIPOLYGON" ? 9 : undefined;
+          var geo = editableLayers.toGeoJSON(precision);
           if (geo.features.length === 0) {
             $el.val("");
             return true
@@ -245,7 +255,7 @@
               return [feature.geometry.coordinates];
             })
             geo = {
-              "type": geometryType,
+              "type": geometryType === "MULTIPOLYGON" ? "MultiPolygon" : geometryType,
               "coordinates": coords
             }
           } else {
@@ -609,6 +619,19 @@
 
             me.attr('id', id);
             me.attr('name', name);
+        });
+
+        // Fix label associations to match the rewritten IDs, so that
+        // clicking a label focuses its input and assistive technologies
+        // can associate the two.
+        $('label[for]', $template).each(function() {
+            var me = $(this);
+
+            var htmlFor = me.attr('for');
+
+            if (htmlFor) {
+                me.attr('for', prefix + '-' + htmlFor);
+            }
         });
 
         $template.appendTo($fieldList);

@@ -6,7 +6,7 @@ var RedisCli = function(postUrl) {
 
 	var $con = $('.console');
 	var $container = $con.find('.console-container');
-	var $input = $con.find('input');
+	var $input = $con.find('#console-input');
 
 	var history = [];
 	var historyPos = 0;
@@ -24,7 +24,7 @@ var RedisCli = function(postUrl) {
 
 	function createEntry(cmd) {
 		var $entry = $('<div>').addClass('entry').appendTo($container);
-		$entry.append($('<div>').addClass('cmd').html(cmd));
+		$('<div>').addClass('cmd').text(cmd).appendTo($entry);
 
 		if ($container.find('>div').length > MAX_ITEMS)
 			$container.find('>div:first-child').remove();
@@ -34,18 +34,27 @@ var RedisCli = function(postUrl) {
 	}
 
 	function addResponse($entry, response) {
-		$entry.append($('<div>').addClass('response').html(response));
+		$('<div>')
+			.addClass('response')
+			.text(response)
+			.appendTo($entry);
+
 		scrollBottom();
 	}
+
 	function addError($entry, response) {
-		$entry.append($('<div>').addClass('response').addClass('error').html(response));
+		$('<div>')
+			.addClass('response error')
+			.text(response)
+			.appendTo($entry);
+
 		scrollBottom();
 	}
 
 	function addHistory(cmd) {
 		history.push(cmd);
 
-		if (history > MAX_ITEMS)
+		if (history.length > MAX_ITEMS)
 			history.splice(0, 1);
 
 		historyPos = history.length;
@@ -59,12 +68,19 @@ var RedisCli = function(postUrl) {
 		$.ajax({
 			type: 'POST',
 			url: postUrl,
-			data: {'cmd': val},
+			data: {
+				csrf_token: $('#console-form input[name="csrf_token"]').val(),
+				cmd: val
+			},
 			success: function(response) {
 				addResponse($entry, response);
 			},
-			error: function() {
-				addError($entry, 'Failed to communicate with server.');
+			error: function(xhr) {
+				if (xhr.responseText) {
+					addError($entry, xhr.responseText);
+				} else {
+					addError($entry, 'Failed to communicate with server.');
+				}
 			}
 		});
 
@@ -72,6 +88,7 @@ var RedisCli = function(postUrl) {
 	}
 
 	function submitCommand() {
+		var $input = $con.find('#console-input');
 		var val = $input.val().trim();
 		if (!val.length)
 			return false;
@@ -117,5 +134,5 @@ var RedisCli = function(postUrl) {
 };
 
 $(function() {
-    var redisCli = new RedisCli(JSON.parse($('#execute-view-data').text()));
+	var redisCli = new RedisCli(JSON.parse($('#execute-view-data').text()));
 });

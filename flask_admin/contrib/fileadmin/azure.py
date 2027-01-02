@@ -93,6 +93,13 @@ class AzureStorage(BaseFileStorage):
         path_parts = path.split(op.sep)
         return cls.separator.join(path_parts).lstrip(cls.separator)
 
+    @classmethod
+    def _as_prefix(cls, directory: str | None) -> str | None:
+        """Blob name prefix that matches only what is inside ``directory``."""
+        if not directory:
+            return directory
+        return directory.rstrip(cls.separator) + cls.separator
+
     def get_files(
         self, path: str, directory: str | None
     ) -> list[tuple[str, str, bool, int, float]]:
@@ -110,7 +117,7 @@ class AzureStorage(BaseFileStorage):
 
         container_client = self._client.get_container_client(self._container_name)
 
-        for blob in container_client.list_blobs(path):
+        for blob in container_client.list_blobs(self._as_prefix(path)):
             blob_path_parts = blob.name.split(self.separator)
             name = blob_path_parts.pop()
 
@@ -142,11 +149,10 @@ class AzureStorage(BaseFileStorage):
     def is_dir(self, path: str | None) -> bool:
         path = self._ensure_blob_path(path)
 
-        blobs = self._container_client.list_blobs(name_starts_with=path)
-        for blob in blobs:
-            if blob.name != path:
-                return True
-        return False
+        blobs = self._container_client.list_blobs(
+            name_starts_with=self._as_prefix(path)
+        )
+        return next(iter(blobs), None) is not None
 
     def path_exists(self, path: str | None) -> bool:
         path = self._ensure_blob_path(path)
@@ -158,9 +164,12 @@ class AzureStorage(BaseFileStorage):
             return False
 
         # Return true if it exists as either a directory or a file
-        for _ in self._container_client.list_blobs(name_starts_with=path):
+        # listing needs no read permission, and an exact match always comes first
+        blobs = self._container_client.list_blobs(name_starts_with=path)
+        first = next(iter(blobs), None)
+        if first is not None and first.name == path:
             return True
-        return False
+        return self.is_dir(path)
 
     def get_base_path(self) -> str:
         return ""
@@ -215,7 +224,7 @@ class AzureStorage(BaseFileStorage):
     def delete_tree(self, directory: str | None) -> None:
         directory = self._ensure_blob_path(directory)
 
-        for blob in self._container_client.list_blobs(directory):
+        for blob in self._container_client.list_blobs(self._as_prefix(directory)):
             self._container_client.delete_blob(blob.name)
 
     def delete_file(self, file_path: str | None) -> None:
@@ -259,8 +268,11 @@ class AzureStorage(BaseFileStorage):
         self.delete_file(src)
 
     def _rename_directory(self, src: str, dst: str) -> None:
-        for blob in self._container_client.list_blobs(src):
-            self._rename_file(blob.name, blob.name.replace(src, dst, 1))
+        # normalised, so a trailing slash on one side only does not change the names
+        src_prefix = t.cast(str, self._as_prefix(src))
+        dst_prefix = t.cast(str, self._as_prefix(dst))
+        for blob in self._container_client.list_blobs(src_prefix):
+            self._rename_file(blob.name, blob.name.replace(src_prefix, dst_prefix, 1))
 
     def rename_path(
         self,

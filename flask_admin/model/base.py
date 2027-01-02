@@ -1570,6 +1570,12 @@ class BaseModelView(BaseView, ActionsMixin):
         """
         return self._list_form_class(get_form_data(), obj=obj)
 
+    def _list_forms(self, data: list[T_ORM_MODEL]) -> dict[t.Any, Form]:
+        """
+        Instantiate the list view's editing form for each row of the page.
+        """
+        return {self.get_pk_value(row): self.list_form(obj=row) for row in data}
+
     def action_form(self, obj: type | None = None) -> Form:
         """
         Instantiate model action form and return it.
@@ -2269,10 +2275,7 @@ class BaseModelView(BaseView, ActionsMixin):
             page_size=page_size,
         )
 
-        list_forms = {}
-        if self.column_editable_list:
-            for row in data:
-                list_forms[self.get_pk_value(row)] = self.list_form(obj=row)
+        list_forms = self._list_forms(data) if self.column_editable_list else {}
 
         # Calculate number of pages
         if count is not None and page_size:

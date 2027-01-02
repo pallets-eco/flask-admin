@@ -130,9 +130,15 @@ class LocalFileStorage(BaseFileStorage):
 
     def delete_tree(self, directory: str) -> None:
         """
-        Deletes the directory `directory` and all its files and subdirectories
+        Deletes the directory `directory` and all its files and subdirectories.
+
+        A symlink to a directory is removed itself, and the directory it points
+        to is left alone.
         """
-        shutil.rmtree(directory)
+        if op.islink(directory):
+            self.delete_file(directory)
+        else:
+            shutil.rmtree(directory)
 
     def delete_file(self, file_path: T_PATH_LIKE) -> None:
         """
@@ -1292,9 +1298,17 @@ class BaseFileAdmin(BaseView, ActionsMixin):
             try:
                 dir_base = op.dirname(full_path)
                 filename = secure_filename(form.name.data)  # type: ignore[attr-defined]
-                self.storage.rename_path(  # type: ignore[union-attr]
-                    full_path, self._separator.join([dir_base, filename])
-                )
+                dst_path = self._separator.join([dir_base, filename])
+                if dst_path != full_path and self.storage.path_exists(dst_path):  # type: ignore[union-attr]
+                    flash(
+                        gettext(
+                            'File "%(name)s" already exists.',
+                            name=filename,
+                        ),
+                        "error",
+                    )
+                    return redirect(return_url)
+                self.storage.rename_path(full_path, dst_path)  # type: ignore[union-attr]
                 self.on_rename(full_path, dir_base, filename)
                 flash(
                     gettext(

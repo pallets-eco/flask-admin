@@ -3,6 +3,7 @@ import os
 import re
 import typing as t
 import uuid
+from dataclasses import dataclass
 from datetime import date
 from datetime import datetime
 from datetime import time
@@ -26,6 +27,8 @@ from sqlalchemy import String
 from sqlalchemy import Table
 from sqlalchemy import Text
 from sqlalchemy import Time
+from sqlalchemy import types as sqltypes
+from sqlalchemy.engine import Engine
 from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import backref
 from sqlalchemy.orm import relationship
@@ -53,9 +56,11 @@ from flask_admin.contrib.fileadmin import FileAdmin
 from flask_admin.contrib.sqla import filters
 from flask_admin.contrib.sqla import ModelView
 from flask_admin.contrib.sqla import tools
+from flask_admin.contrib.sqla.form import AdminModelConverter
 from flask_admin.contrib.sqla.validators import Unique
 from flask_admin.form.fields import DateTimeField
 from flask_admin.form.fields import Select2Field
+from flask_admin.model.form import converts
 from flask_admin.tests import flask_babel_test_decorator
 from flask_admin.tests.conftest import skip_or_return_session_or_db
 
@@ -809,6 +814,236 @@ def test_column_editable_list(
         rv = client.get("/admin/model2/")
         data = rv.data.decode("utf-8")
         assert "test1_val_3" in data
+
+
+def test_column_editable_list_relation_choices_queried_once(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
+    with app.app_context():
+        Model1, Model2 = create_models(sqla_db_ext)
+
+    param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+    admin.add_view(CustomModelView(Model2, param, column_editable_list=["model1"]))
+
+    with app.app_context():
+        owners = [Model1(test1=f"owner-{i}", test2="") for i in range(3)]
+        sqla_db_ext.db.session.add_all(owners)
+        sqla_db_ext.db.session.add(Model2(string_field="row-0", model1=owners[0]))
+        sqla_db_ext.db.session.commit()
+        owner_ids = [owner.id for owner in owners]
+
+    def list_page() -> tuple[int, str]:
+        statements: list[str] = []
+
+        def count(*args: t.Any) -> None:
+            statements.append(args[2])
+
+        event.listen(Engine, "before_cursor_execute", count)
+        try:
+            rv = app.test_client().get("/admin/model2/")
+        finally:
+            event.remove(Engine, "before_cursor_execute", count)
+        assert rv.status_code == 200
+        return len(statements), rv.data.decode("utf-8")
+
+    one_row, _ = list_page()
+
+    with app.app_context():
+        sqla_db_ext.db.session.add_all(
+            Model2(string_field=f"row-{i}", model1_id=owner_ids[i % 3])
+            for i in range(1, 10)
+        )
+        sqla_db_ext.db.session.commit()
+
+    ten_rows, data = list_page()
+
+    # The choices of the relation column are queried once for the page,
+    # not once per row.
+    assert ten_rows == one_row
+    # Each row still selects its own owner: rows 0, 3, 6 and 9 belong to
+    # the first one, the others alternate between the second and third.
+    for owner_id, rows in zip(owner_ids, (4, 3, 3), strict=True):
+        assert data.count(f'data-value="{owner_id}"') == rows
+
+
+def test_column_editable_list_relation_choices_per_row_query_factory(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
+    with app.app_context():
+        Model1, Model2 = create_models(sqla_db_ext)
+
+    @dataclass
+    class OwnerChoices:
+        # A dataclass with __eq__ is not hashable.
+        owner_id: int
+
+        def __call__(self) -> t.Any:
+            return sqla_db_ext.db.session.query(Model1).filter_by(id=self.owner_id)
+
+    class RowChoicesView(CustomModelView):
+        def list_form(self, obj: t.Any = None) -> t.Any:
+            form: t.Any = super().list_form(obj)
+            # Each row may only pick its own owner.
+            form.model1.query_factory = OwnerChoices(obj.model1_id)
+            return form
+
+    param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+    admin.add_view(RowChoicesView(Model2, param, column_editable_list=["model1"]))
+
+    with app.app_context():
+        first, second = (
+            Model1(test1="first", test2=""),
+            Model1(test1="second", test2=""),
+        )
+        sqla_db_ext.db.session.add_all(
+            [
+                Model2(string_field="a", model1=first),
+                Model2(string_field="b", model1=second),
+            ]
+        )
+        sqla_db_ext.db.session.commit()
+        first_id, second_id = first.id, second.id
+
+    data = app.test_client().get("/admin/model2/").data.decode("utf-8")
+    assert data.count(f'data-value="{first_id}"') == 1
+    assert data.count(f'data-value="{second_id}"') == 1
+
+
+def test_column_editable_list_relation_without_choices_queried_once(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+) -> None:
+    with app.app_context():
+        Model1, Model2 = create_models(sqla_db_ext)
+
+    calls: list[None] = []
+
+    def no_choices() -> list[t.Any]:
+        calls.append(None)
+        return []
+
+    class NoChoicesView(CustomModelView):
+        def list_form(self, obj: t.Any = None) -> t.Any:
+            form: t.Any = super().list_form(obj)
+            form.model1.query_factory = no_choices
+            return form
+
+    param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+    admin.add_view(NoChoicesView(Model2, param, column_editable_list=["model1"]))
+
+    with app.app_context():
+        sqla_db_ext.db.session.add_all(
+            [Model2(string_field="a"), Model2(string_field="b")]
+        )
+        sqla_db_ext.db.session.commit()
+
+    assert app.test_client().get("/admin/model2/").status_code == 200
+    assert len(calls) == 1
+
+
+@pytest.mark.parametrize(
+    "type_name",
+    [
+        "Float",
+        "FLOAT",
+        "REAL",
+        pytest.param(
+            "Double",
+            marks=pytest.mark.skipif(
+                not hasattr(sqltypes, "Double"),
+                reason="Double was added in SQLAlchemy 2.0",
+            ),
+        ),
+    ],
+)
+def test_float_columns_are_in_forms(
+    app: Flask, sqla_db_ext: SQLAProviderProtocol, admin: Admin, type_name: str
+) -> None:
+    # Float is not a subclass of Numeric on SQLAlchemy >= 2.1
+    class FloatModel(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+        __tablename__ = "float_model"
+        id = Column(Integer, primary_key=True)
+        value = Column(getattr(sqltypes, type_name))
+
+    view = CustomModelView(
+        FloatModel,
+        sqla_db_ext.db,
+        endpoint="float",
+        column_editable_list=["value"],
+    )
+    admin.add_view(view)
+    client = app.test_client()
+
+    with app.app_context():
+        sqla_db_ext.create_all()
+        form = view.create_form()
+        assert isinstance(form["value"], fields.DecimalField)
+
+        rv = client.post("/admin/float/new/", data={"value": "1.5"})
+        assert rv.status_code == 302
+
+        created = sqla_db_ext.db.session.query(FloatModel).one()
+        assert float(created.value) == 1.5
+
+    # The list view failed as well when the column was editable
+    rv = client.get("/admin/float/")
+    assert rv.status_code == 200
+    assert 'data-value="1.5"' in rv.text
+
+
+class CustomFloatConverter(AdminModelConverter):
+    @converts("Float")
+    def convert_float(self, field_args: t.Any, **extra: t.Any) -> fields.StringField:
+        return fields.StringField(**field_args)
+
+
+class CustomNumericConverter(AdminModelConverter):
+    @converts("Numeric")
+    def numeric_to_string(
+        self, field_args: t.Any, **extra: t.Any
+    ) -> fields.StringField:
+        return fields.StringField(**field_args)
+
+
+@pytest.mark.parametrize(
+    "converter",
+    [
+        CustomFloatConverter,
+        pytest.param(
+            CustomNumericConverter,
+            marks=pytest.mark.skipif(
+                not issubclass(Float, sqltypes.Numeric),
+                reason="Float is not a subclass of Numeric on SQLAlchemy >= 2.1",
+            ),
+        ),
+    ],
+)
+def test_custom_converter_is_used_for_float_columns(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    converter: type[AdminModelConverter],
+) -> None:
+    class FloatModel(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+        __tablename__ = "float_model"
+        id = Column(Integer, primary_key=True)
+        value = Column(Float)
+
+    class FloatModelView(CustomModelView):
+        model_form_converter = converter
+
+    view = FloatModelView(FloatModel, sqla_db_ext.db)
+
+    with app.app_context():
+        form = view.create_form()
+    assert isinstance(form["value"], fields.StringField)
 
 
 def test_details_view(
@@ -1921,6 +2156,40 @@ def test_column_filters(
 
         assert "test1_val_1" in data
         assert "test1_val_2" not in data
+
+
+@pytest.mark.parametrize("field", ["owner", "owner.username"])
+def test_related_filter_mapped_column_name(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+    field: str,
+) -> None:
+    param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+
+    class User(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+        __tablename__ = "users"
+        id = Column(Integer, primary_key=True)
+        username = Column("user_name", String(20))
+
+    class Experiment(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+        __tablename__ = "experiments"
+        id = Column(Integer, primary_key=True)
+        owner_id = Column(Integer, ForeignKey(User.id))
+        owner = relationship(User)
+
+    view = CustomModelView(Experiment, param, column_filters=[field])
+
+    with app.app_context():
+        sqla_db_ext.create_all()
+        match = Experiment(owner=User(username="alice"))
+        other = Experiment(owner=User(username="bob"))
+        sqla_db_ext.db.session.add_all([match, other])
+        sqla_db_ext.db.session.commit()
+
+        count, rows = view.get_list(0, None, False, None, [(0, field, "alice")])
+        assert count == 1
+        assert rows == [match]
 
 
 def test_column_filters_sqla_obj(
@@ -4229,6 +4498,7 @@ def test_choice_type_filters_edge_values(
             [
                 EdgeChoiceModel(name="first", status=values[0]),
                 EdgeChoiceModel(name="second", status=values[1]),
+                EdgeChoiceModel(name="null"),
             ]
         )
         session.commit()
@@ -4242,3 +4512,14 @@ def test_choice_type_filters_edge_values(
         assert matches(filters.ChoiceTypeNotEqualFilter, label) == ["second"]
         assert matches(filters.ChoiceTypeLikeFilter, label[:3].upper()) == ["first"]
         assert matches(filters.ChoiceTypeNotLikeFilter, label[:3]) == ["second"]
+        # A choice stored as ``None`` is NULL in the database, so it matches the
+        # NULL row too. For any other choice the NULL row is a non-match.
+        if values[0] is None:
+            matching, others = ["first", "null"], ["second"]
+        else:
+            matching, others = ["first"], ["null", "second"]
+
+        assert matches(filters.ChoiceTypeEqualFilter, label) == matching
+        assert matches(filters.ChoiceTypeNotEqualFilter, label) == others
+        assert matches(filters.ChoiceTypeLikeFilter, label[:3].upper()) == matching
+        assert matches(filters.ChoiceTypeNotLikeFilter, label[:3]) == others

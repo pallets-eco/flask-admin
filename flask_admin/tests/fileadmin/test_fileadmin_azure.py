@@ -44,3 +44,30 @@ class TestAzureFileAdmin(Base.FileAdminTests):
         self,
     ) -> tuple[tuple[BlobServiceClient, str], dict[t.Any, t.Any]]:
         return (self._client, self._container_name), {}
+
+    def test_folder_operations_leave_name_prefix_siblings(self) -> None:
+        storage = azure.AzureStorage(self._client, self._container_name)
+        for name in ("img/.dir", "img/a.png", "img.png", "img2/b.png"):
+            storage.write_file(name, b"data")
+
+        def names() -> list[str]:
+            container = self._client.get_container_client(self._container_name)
+            blobs = container.list_blobs()
+            return sorted(b.name for b in blobs if b.name != "dummy.txt")
+
+        assert not storage.path_exists("im")
+        assert not storage.is_dir("im")
+        assert [f[1] for f in storage.get_files("img", "img")] == ["img/a.png"]
+
+        storage.rename_path("img", "pics")
+        assert names() == ["img.png", "img2/b.png", "pics/.dir", "pics/a.png"]
+
+        storage.write_file("pics.png", b"data")
+        storage.delete_tree("pics")
+        assert names() == ["img.png", "img2/b.png", "pics.png"]
+
+        storage.write_file("pics.png.bak", b"data")
+        # a file is not a folder just because other names start with its name
+        assert not storage.is_dir("pics.png")
+        storage.delete_file("pics.png")
+        assert names() == ["img.png", "img2/b.png", "pics.png.bak"]

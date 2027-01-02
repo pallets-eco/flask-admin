@@ -4,17 +4,43 @@ Changelog
 [unreleased]
 ------------------
 
+New functionality:
+
+* RedisCli now supports a form_base_class like ModelView and supports application-wide protection with Flask-WTF's CSRFProtect.
+
 Bugfixes:
 
+* SQLAlchemy backend: relationship filters accept a related model's mapped attribute name even if it differs from its database column name. For example, filtering
+  on ``User.username`` now works when the underlying database column is named ``user_name`` (closes #1755).
+* Rendering a required ``Select2Field`` left blank no longer raises ``UndefinedError`` for the widget's missing ``input_type``; the validation error is shown instead (closes #1672).
+* The map widget now lets you edit or delete individual polygons in an existing
+  ``MULTIPOLYGON`` field (closes #1610).
+* SQLAlchemy relationship filter labels now follow the current locale when
+  using lazy translations (closes #2527).
 * Form validation errors containing Flask-Babel's LazyString are now correctly detected and displayed (closes #3021).
+* FileAdmin backend: prevent file renames from overwriting existing files.
 * SQLAlchemy backend: the ``ChoiceType`` "equals" and "not equal" filters now work for falsy choices such as ``0`` or an empty string. Previously "equals" returned no rows and "not equal" returned every row (closes #3043).
 * ``JSONField`` now renders falsy JSON values such as ``0``, ``false`` and ``[]`` as themselves instead of ``{}``, so editing a record no longer silently replaces such a value with an empty object on save.
+* Clicking a label in a newly added inline row now focuses its field.
+* SQLAlchemy backend: ``Float`` and ``Double`` columns are no longer missing from forms with SQLAlchemy 2.1, and the list view no longer fails when such a column is in ``column_editable_list``.
 * Corrected the Vietnamese translations.
 * SQLAlchemy backend: all four ``ChoiceType`` filters now handle a choice stored as ``None`` and labels that are not strings, e.g. ``(1, 10)``. Previously the "contains" and "not contains" filters raised ``AttributeError`` for such labels.
 
 Dev:
 
 * Type-check against ``types-WTForms`` 3.3 and ``mypy`` 2.4: ``Choice`` / ``SelectChoice`` are typed with the real WTForms classes, and lazy-string labels and messages are converted where WTForms expects ``str`` (#3012).
+* ``AzureFileAdmin``: deleting or renaming a folder no longer also affects files and folders whose names merely start with the folder's name, and deleting a file such as ``report.pdf`` no longer deletes ``report.pdf.bak`` (closes #3050).
+* SQLAlchemy backend: escape values in CheckboxListInput.
+* SQLAlchemy backend: the ``ChoiceType`` filters now treat NULL rows as matching a choice stored as ``None``, and accept labels that are not strings, e.g. ``(1, 10)``. Previously "equals" matched neither, and "contains" / "not contains" raised ``AttributeError`` for such labels.
+* FileAdmin: deleting a symlink to a directory now removes only the link instead of failing with "Cannot call rmtree on a symbolic link" (closes #3049).
+* SQLAlchemy backend: ``get_query_for_ids()`` now coerces string IDs for single-column primary keys to the column type when a ``python_type`` is defined. Bulk delete of records with integer primary keys no longer fails on PostgreSQL with psycopg 3 (closes #2951).
+
+Performance:
+* SQLAlchemy backend: Optimize SQLAlchemy editable list views by running shared relationship choice queries once per page instead of once per row, while preserving per-row custom queries.
+
+Dev:
+
+* Add comprehensive Playwright end-to-end tests for Bootstrap 4 covering model views, form widgets, modals, filtering, exports, pagination, FileAdmin, bulk actions, and CSRF protection, with dedicated tox and CI integration.
 
 2.2.2
 ------------------
