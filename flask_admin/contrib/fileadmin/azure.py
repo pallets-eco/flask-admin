@@ -268,8 +268,11 @@ class AzureStorage(BaseFileStorage):
         self.delete_file(src)
 
     def _rename_directory(self, src: str, dst: str) -> None:
-        for blob in self._container_client.list_blobs(self._as_prefix(src)):
-            self._rename_file(blob.name, blob.name.replace(src, dst, 1))
+        # normalised, so a trailing slash on one side only does not change the names
+        src_prefix = t.cast(str, self._as_prefix(src))
+        dst_prefix = t.cast(str, self._as_prefix(dst))
+        for blob in self._container_client.list_blobs(src_prefix):
+            self._rename_file(blob.name, blob.name.replace(src_prefix, dst_prefix, 1))
 
     def rename_path(
         self,
