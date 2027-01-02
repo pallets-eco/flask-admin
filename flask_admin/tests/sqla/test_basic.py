@@ -2042,7 +2042,7 @@ def test_related_filter_mapped_column_name(
         id = Column(Integer, primary_key=True)
         owner_id = Column(Integer, ForeignKey(User.id))
         owner = relationship(User)
-    
+
     view = CustomModelView(Experiment, param, column_filters=[field])
 
     with app.app_context():
