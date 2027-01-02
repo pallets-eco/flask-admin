@@ -2032,16 +2032,16 @@ def test_related_filter_mapped_column_name(
 ) -> None:
     param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
 
-        class User(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
-            __tablename__ = "users"
-            id = Column(Integer, primary_key=True)
-            username = Column("user_name", String(20))
+    class User(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+        __tablename__ = "users"
+        id = Column(Integer, primary_key=True)
+        username = Column("user_name", String(20))
 
-        class Experiment(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
-            __tablename__ = "experiments"
-            id = Column(Integer, primary_key=True)
-            owner_id = Column(Integer, ForeignKey(User.id))
-            owner = relationship(User)
+    class Experiment(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+        __tablename__ = "experiments"
+        id = Column(Integer, primary_key=True)
+        owner_id = Column(Integer, ForeignKey(User.id))
+        owner = relationship(User)
     
 view = CustomModelView(Experiment, param, column_filters=[field])
 
