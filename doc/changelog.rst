@@ -6,6 +6,8 @@ Changelog
 
 Bugfixes:
 
+* SQLAlchemy backend: relationship filters accept a related model's mapped attribute name even if it differs from its database column name. For example, filtering
+  on ``User.username`` now works when the underlying database column is named ``user_name`` (closes #1755).
 * Rendering a required ``Select2Field`` left blank no longer raises ``UndefinedError`` for the widget's missing ``input_type``; the validation error is shown instead (closes #1672).
 * The map widget now lets you edit or delete individual polygons in an existing
   ``MULTIPOLYGON`` field (closes #1610).

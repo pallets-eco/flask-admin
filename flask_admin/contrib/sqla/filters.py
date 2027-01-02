@@ -1,6 +1,8 @@
 import enum
 import typing as t
 
+from sqlalchemy import Column
+from sqlalchemy import inspect
 from sqlalchemy.sql import and_
 from sqlalchemy.sql import not_
 from sqlalchemy.sql import or_
@@ -144,12 +146,25 @@ class BaseSQLAFilter(filters.BaseFilter):
     def get_column(
         self, alias: t.Any
     ) -> T_SQLALCHEMY_COLUMN | T_INSTRUMENTED_ATTRIBUTE:
+        """
+        Return the filter column on the given alias, if any.
+
+        .. versionchanged:: unreleased
+            Related columns use their mapped attribute name on the alias
+            even when the database column has a different name.
+        """
         if isinstance(self.column, str):
             raise RuntimeError(
                 "Filter must be bound to a model before use; "
                 f"{self.column!r} has not been resolved."
             )
-        return self.column if alias is None else getattr(alias, self.column.key)
+        if alias is None:
+            return self.column
+
+        key = self.column.key
+        if isinstance(self.column, Column):
+            key = inspect(alias).mapper.get_property_by_column(self.column).key
+        return getattr(alias, key)
 
     def apply(
         self, query: T_SQLALCHEMY_QUERY, value: t.Any, alias: t.Any = None

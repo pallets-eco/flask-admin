@@ -2023,6 +2023,40 @@ def test_column_filters(
         assert "test1_val_2" not in data
 
 
+@pytest.mark.parametrize("field", ["owner", "owner.username"])
+def test_related_filter_mapped_column_name(
+    app: Flask,
+    sqla_db_ext: SQLAProviderProtocol,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+    field: str,
+) -> None:
+    param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+
+    class User(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+        __tablename__ = "users"
+        id = Column(Integer, primary_key=True)
+        username = Column("user_name", String(20))
+
+    class Experiment(sqla_db_ext.Base):  # type: ignore[misc, name-defined]
+        __tablename__ = "experiments"
+        id = Column(Integer, primary_key=True)
+        owner_id = Column(Integer, ForeignKey(User.id))
+        owner = relationship(User)
+
+    view = CustomModelView(Experiment, param, column_filters=[field])
+
+    with app.app_context():
+        sqla_db_ext.create_all()
+        match = Experiment(owner=User(username="alice"))
+        other = Experiment(owner=User(username="bob"))
+        sqla_db_ext.db.session.add_all([match, other])
+        sqla_db_ext.db.session.commit()
+
+        count, rows = view.get_list(0, None, False, None, [(0, field, "alice")])
+        assert count == 1
+        assert rows == [match]
+
+
 def test_column_filters_sqla_obj(
     app: Flask,
     sqla_db_ext: SQLAProviderProtocol,
