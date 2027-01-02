@@ -28,6 +28,9 @@ Bugfixes:
 * FileAdmin: deleting a symlink to a directory now removes only the link instead of failing with "Cannot call rmtree on a symbolic link" (closes #3049).
 * SQLAlchemy backend: ``get_query_for_ids()`` now coerces string IDs for single-column primary keys to the column type when a ``python_type`` is defined. Bulk delete of records with integer primary keys no longer fails on PostgreSQL with psycopg 3 (closes #2951).
 
+Performance:
+* SQLAlchemy backend: Optimize SQLAlchemy editable list views by running shared relationship choice queries once per page instead of once per row, while preserving per-row custom queries.
+
 Dev:
 
 * Add comprehensive Playwright end-to-end tests for Bootstrap 4 covering model views, form widgets, modals, filtering, exports, pagination, FileAdmin, bulk actions, and CSRF protection, with dedicated tox and CI integration.
