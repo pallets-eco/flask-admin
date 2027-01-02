@@ -1,8 +1,9 @@
 from flask import Flask
 from flask_admin import Admin
 from flask_admin.contrib.rediscli import RedisCli
+from flask_admin.form import SecureForm
 from redis import Redis
-from testcontainers.redis import RedisContainer
+from testcontainers.community.redis import RedisContainer
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = "secret"
@@ -15,7 +16,7 @@ def index():
 
 
 if __name__ == "__main__":
-    with RedisContainer() as redis_container:
+    with RedisContainer("redis:7-alpine") as redis_container:
         redis_client = redis_container.get_client()
         admin.add_view(
             RedisCli(
@@ -23,7 +24,8 @@ if __name__ == "__main__":
                     host=redis_container.get_container_host_ip(),
                     port=redis_container.get_exposed_port(redis_container.port),
                     password=redis_container.password,
-                )
+                ),
+                form_base_class=SecureForm,  # enable CSRF protection
             )
         )
 

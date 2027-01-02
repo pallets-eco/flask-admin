@@ -12,8 +12,13 @@
   <div class="console-container">
   </div>
   <div class="console-line mb-4">
-    <form action="#">
-      <input type="text"></input>
+    <form id="console-form" action="#">
+      {% if form is defined and form.csrf_token is defined %}
+        {{ form.csrf_token }}
+      {% elif csrf_token is defined and csrf_token %}
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% endif %}
+      <input id="console-input" type="text">
     </form>
   </div>
 </div>
@@ -23,5 +28,5 @@
   {{ super() }}
 
   <div id="execute-view-data" class="d-none">{{ admin_view.get_url('.execute_view')|tojson|safe }}</div>
-  <script {{ admin_csp_nonce_attribute }} src="{{ admin_static.url(filename='admin/js/rediscli.js', v='1.0.0') }}"></script>
+  <script {{ admin_csp_nonce_attribute }} src="{{ admin_static.url(filename='admin/js/rediscli.js', v='1.0.1') }}"></script>
 {% endblock %}
