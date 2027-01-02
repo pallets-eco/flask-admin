@@ -1359,7 +1359,7 @@ class ModelView(BaseModelView):
             .select_from(count_query.subquery())
             .scalar()
         )
-         else:
+        else:
             count = count_query.scalar()
 
         # Auto join
