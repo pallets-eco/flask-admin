@@ -214,7 +214,7 @@ class CustomModelConverter(ModelConverter):  # type: ignore[misc]
         return field.name, form.JSONField(**kwargs)
 
 
-def get_form(
+def get_form_class(
     model: T_PEEWEE_MODEL,
     converter: CustomModelConverter,
     base_class: type[form.BaseForm] = form.BaseForm,
@@ -347,7 +347,7 @@ class InlineModelConverter(InlineModelConverterBase):
         child_form = info.get_form()
 
         if child_form is None:
-            child_form = get_form(
+            child_form = get_form_class(
                 info.model,  # type: ignore[arg-type]
                 base_class=form.BaseForm,
                 only=info.form_columns,  # type: ignore[attr-defined]

@@ -1427,7 +1427,7 @@ def test_inline_admin_form_extra_fields(
     )
     admin.add_view(view)
 
-    form_class = view.get_form()
+    form_class = view.get_form_class()
     form = form_class()
 
     inline_field = form._fields["model2_set"]

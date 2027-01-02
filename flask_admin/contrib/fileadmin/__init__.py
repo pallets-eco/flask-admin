@@ -465,7 +465,7 @@ class BaseFileAdmin(BaseView, ActionsMixin):
 
         return UploadForm
 
-    def get_edit_form(self) -> type[form.BaseForm]:
+    def get_edit_form_class(self) -> type[form.BaseForm]:
         """
         Create form class for file editing view.
 
@@ -508,7 +508,7 @@ class BaseFileAdmin(BaseView, ActionsMixin):
 
         return NameForm
 
-    def get_delete_form(self) -> type[form.BaseForm]:
+    def get_delete_form_class(self) -> type[form.BaseForm]:
         """
         Create form class for model delete view.
 
@@ -520,7 +520,7 @@ class BaseFileAdmin(BaseView, ActionsMixin):
 
         return DeleteForm
 
-    def get_action_form(self) -> type[form.BaseForm]:
+    def get_action_form_class(self) -> type[form.BaseForm]:
         """
         Create form class for model action.
 
@@ -574,7 +574,7 @@ class BaseFileAdmin(BaseView, ActionsMixin):
 
         Override to implement custom behavior.
         """
-        edit_form_class = self.get_edit_form()
+        edit_form_class = self.get_edit_form_class()
         if request.form:
             return edit_form_class(request.form)
         else:
@@ -586,7 +586,7 @@ class BaseFileAdmin(BaseView, ActionsMixin):
 
         Override to implement custom behavior.
         """
-        delete_form_class = self.get_delete_form()
+        delete_form_class = self.get_delete_form_class()
         if request.form:
             return delete_form_class(request.form)
         else:
@@ -598,7 +598,7 @@ class BaseFileAdmin(BaseView, ActionsMixin):
 
         Override to implement custom behavior.
         """
-        action_form_class = self.get_action_form()
+        action_form_class = self.get_action_form_class()
         if request.form:
             return action_form_class(request.form)
         else:

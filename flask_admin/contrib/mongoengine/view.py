@@ -26,7 +26,7 @@ from flask_admin.contrib.mongoengine.ajax import QueryAjaxModelLoader
 from flask_admin.contrib.mongoengine.helpers import gridfs_content_type
 from flask_admin.model import BaseModelView
 from flask_admin.model.form import BaseListForm
-from flask_admin.model.form import create_editable_list_form
+from flask_admin.model.form import get_editable_list_form_class
 
 from ..._types import T_AJAX_MODEL_LOADER
 from ..._types import T_COLUMN_TYPE_FORMATTERS
@@ -38,7 +38,7 @@ from .ajax import process_ajax_references
 from .filters import BaseMongoEngineFilter
 from .filters import FilterConverter
 from .form import CustomModelConverter
-from .form import get_form
+from .form import get_form_class
 from .helpers import format_error
 from .subdoc import convert_subdocuments
 from .tools import parse_like_term
@@ -468,7 +468,7 @@ class ModelView(BaseModelView):
         """
         Create form from the model.
         """
-        form_class = get_form(
+        form_class = get_form_class(
             self.model,
             self.model_form_converter(self),
             base_class=self.form_base_class,
@@ -480,7 +480,7 @@ class ModelView(BaseModelView):
 
         return form_class
 
-    def scaffold_list_form(
+    def scaffold_editable_list_form_class(
         self,
         widget: type[T_WIDGET] | None = None,
         validators: dict[str, T_FIELD_ARGS_VALIDATORS_FILES] | None = None,
@@ -495,7 +495,7 @@ class ModelView(BaseModelView):
             `form_args` dict with only validators
             {'name': {'validators': [required()]}}
         """
-        form_class = get_form(
+        form_class = get_form_class(
             self.model,
             self.model_form_converter(self),
             base_class=self.form_base_class,
@@ -503,7 +503,7 @@ class ModelView(BaseModelView):
             field_args=validators,
         )
 
-        return create_editable_list_form(self.form_base_class, form_class, widget)
+        return get_editable_list_form_class(self.form_base_class, form_class, widget)
 
     # AJAX foreignkey support
     def _create_ajax_loader(self, name: str, opts: t.Any) -> QueryAjaxModelLoader:

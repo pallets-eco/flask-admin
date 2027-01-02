@@ -37,7 +37,7 @@ from flask_admin.contrib.sqla import tools
 from flask_admin.contrib.sqla.fields import QuerySelectField
 from flask_admin.contrib.sqla.tools import is_relationship
 from flask_admin.model import BaseModelView
-from flask_admin.model.form import create_editable_list_form
+from flask_admin.model.form import get_editable_list_form_class
 
 from ..._types import T_COLUMN
 from ..._types import T_COLUMN_LIST
@@ -883,7 +883,7 @@ class ModelView(BaseModelView):
         Create form from the model.
         """
         converter = self.model_form_converter(self.session, self)
-        form_class = form.get_form(
+        form_class = form.get_form_class(
             self.model,
             converter,
             base_class=self.form_base_class,
@@ -920,7 +920,7 @@ class ModelView(BaseModelView):
                 field.query = choices[key]
         return list_forms
 
-    def scaffold_list_form(
+    def scaffold_editable_list_form_class(
         self,
         widget: type[T_WIDGET] | None = None,
         validators: dict[str, T_FIELD_ARGS_VALIDATORS_FILES] | None = None,
@@ -936,7 +936,7 @@ class ModelView(BaseModelView):
             {'name': {'validators': [required()]}}
         """
         converter = self.model_form_converter(self.session, self)
-        form_class = form.get_form(
+        form_class = form.get_form_class(
             self.model,
             converter,
             base_class=self.form_base_class,
@@ -944,7 +944,7 @@ class ModelView(BaseModelView):
             field_args=validators,
         )
 
-        return create_editable_list_form(self.form_base_class, form_class, widget)
+        return get_editable_list_form_class(self.form_base_class, form_class, widget)
 
     def scaffold_inline_form_models(self, form_class: type[Form]) -> type[Form]:
         """

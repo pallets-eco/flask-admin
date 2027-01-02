@@ -25,7 +25,7 @@ from flask_admin.babel import ngettext
 from flask_admin.contrib.peewee import filters
 from flask_admin.model import BaseModelView
 from flask_admin.model.filters import BaseFilter
-from flask_admin.model.form import create_editable_list_form
+from flask_admin.model.form import get_editable_list_form_class
 from flask_admin.model.form import InlineFormAdmin
 
 from ..._types import T_FIELD_ARGS_VALIDATORS_FILES
@@ -36,7 +36,7 @@ from .ajax import create_ajax_loader
 from .ajax import QueryAjaxModelLoader
 from .filters import BasePeeweeFilter
 from .form import CustomModelConverter
-from .form import get_form
+from .form import get_form_class
 from .form import InlineModelConverter
 from .form import save_inline
 from .tools import get_meta_fields
@@ -325,7 +325,7 @@ class ModelView(BaseModelView):
         return isinstance(filter, filters.BasePeeweeFilter)
 
     def scaffold_form(self) -> type[Form]:
-        form_class = get_form(
+        form_class = get_form_class(
             self.model,  # type: ignore[arg-type]
             self.model_form_converter(self),
             base_class=self.form_base_class,
@@ -345,7 +345,7 @@ class ModelView(BaseModelView):
 
         return form_class
 
-    def scaffold_list_form(
+    def scaffold_editable_list_form_class(
         self,
         widget: type[T_WIDGET] | None = None,
         validators: dict[str, T_FIELD_ARGS_VALIDATORS_FILES] | None = None,
@@ -360,7 +360,7 @@ class ModelView(BaseModelView):
             `form_args` dict with only validators
             {'name': {'validators': [required()]}}
         """
-        form_class = get_form(
+        form_class = get_form_class(
             self.model,  # type: ignore[arg-type]
             self.model_form_converter(self),
             base_class=self.form_base_class,
@@ -368,7 +368,7 @@ class ModelView(BaseModelView):
             field_args=validators,
         )
 
-        return create_editable_list_form(self.form_base_class, form_class, widget)
+        return get_editable_list_form_class(self.form_base_class, form_class, widget)
 
     def scaffold_inline_form_models(self, form_class: type[BaseForm]) -> type[BaseForm]:
         converter = self.model_form_converter(self)

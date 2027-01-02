@@ -563,10 +563,10 @@ class CustomModelConverter:
             form_rules=view._form_rules,
         )
 
-        form_class = view.get_form()
+        form_class = view.get_form_class()
         if form_class is None:
             converter = self.clone_converter(view)
-            form_class = get_form(
+            form_class = get_form_class(
                 field.document_type_obj,
                 converter,
                 base_class=view.form_base_class or form.BaseForm,
@@ -629,7 +629,7 @@ class CustomModelConverter:
 F = t.TypeVar("F", bound="Field")
 
 
-def get_form(
+def get_form_class(
     model: type[T_MONGO_ENGINE_DOCUMENT],
     converter: "CustomModelConverter",
     base_class: type[form.BaseForm] = form.BaseForm,

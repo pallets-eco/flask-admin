@@ -1012,14 +1012,14 @@ class BaseModelView(BaseView, ActionsMixin):
         if self.form_widget_args is None:
             self.form_widget_args = {}
 
-        self._create_form_class = self.get_create_form()
-        self._edit_form_class = self.get_edit_form()
-        self._delete_form_class = self.get_delete_form()
-        self._action_form_class = self.get_action_form()
+        self._create_form_class = self.get_create_form_class()
+        self._edit_form_class = self.get_edit_form_class()
+        self._delete_form_class = self.get_delete_form_class()
+        self._action_form_class = self.get_action_form_class()
 
         # List View In-Line Editing
         if self.column_editable_list:
-            self._list_form_class = self.get_list_form()
+            self._list_form_class = self.get_editable_list_form_class()
         else:
             self.column_editable_list = {}
 
@@ -1418,7 +1418,7 @@ class BaseModelView(BaseView, ActionsMixin):
         """
         raise NotImplementedError("Please implement scaffold_form method")
 
-    def scaffold_list_form(
+    def scaffold_editable_list_form_class(
         self,
         widget: type[T_WIDGET] | None = None,
         validators: dict[str, T_FIELD_ARGS_VALIDATORS_FILES] | None = None,
@@ -1435,9 +1435,11 @@ class BaseModelView(BaseView, ActionsMixin):
 
         Must be implemented in the child class.
         """
-        raise NotImplementedError("Please implement scaffold_list_form method")
+        raise NotImplementedError(
+            "Please implement scaffold_editable_list_form_class method"
+        )
 
-    def get_form(self) -> type[Form]:
+    def get_form_class(self) -> type[Form]:
         """
         Get form class.
 
@@ -1451,7 +1453,7 @@ class BaseModelView(BaseView, ActionsMixin):
 
         return self.scaffold_form()
 
-    def get_list_form(self) -> type[Form]:
+    def get_editable_list_form_class(self) -> type[Form]:
         """
         Get form class for the editable list view.
 
@@ -1471,8 +1473,10 @@ class BaseModelView(BaseView, ActionsMixin):
                     return kwargs
 
             class MyModelView(BaseModelView):
-                def get_list_form(self):
-                    return self.scaffold_list_form(widget=CustomWidget)
+                def get_editable_list_form_class(self):
+                    return self.scaffold_editable_list_form_class(
+                        widget=CustomWidget
+                    )
         """
         validators: dict[str, T_FIELD_ARGS_VALIDATORS_FILES] | None = None
         if self.form_args:
@@ -1483,25 +1487,25 @@ class BaseModelView(BaseView, ActionsMixin):
                 if value.get("validators")
             )
 
-        return self.scaffold_list_form(validators=validators)
+        return self.scaffold_editable_list_form_class(validators=validators)
 
-    def get_create_form(self) -> type[Form]:
+    def get_create_form_class(self) -> type[Form]:
         """
         Create form class for model creation view.
 
         Override to implement customized behavior.
         """
-        return self.get_form()
+        return self.get_form_class()
 
-    def get_edit_form(self) -> type[Form]:
+    def get_edit_form_class(self) -> type[Form]:
         """
         Create form class for model editing view.
 
         Override to implement customized behavior.
         """
-        return self.get_form()
+        return self.get_form_class()
 
-    def get_delete_form(self) -> type[BaseForm]:
+    def get_delete_form_class(self) -> type[BaseForm]:
         """
         Create form class for model delete view.
 
@@ -1514,7 +1518,7 @@ class BaseModelView(BaseView, ActionsMixin):
 
         return DeleteForm
 
-    def get_action_form(self) -> type[BaseForm]:
+    def get_action_form_class(self) -> type[BaseForm]:
         """
         Create form class for a model action.
 

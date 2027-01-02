@@ -748,7 +748,7 @@ def _resolve_prop(prop: ColumnProperty[t.Any]) -> ColumnProperty[t.Any]:
 
 
 # Get list of fields and generate form
-def get_form(
+def get_form_class(
     model: type[T_SQLALCHEMY_MODEL],
     converter: AdminModelConverter,
     base_class: type[form.BaseForm] = form.BaseForm,
@@ -1054,7 +1054,7 @@ class InlineModelConverter(InlineModelConverterBase):
             child_form = info.get_form()
 
             if child_form is None:
-                child_form = get_form(
+                child_form = get_form_class(
                     info.model,
                     converter,
                     base_class=info.form_base_class or form.BaseForm,
@@ -1179,7 +1179,7 @@ class InlineOneToOneModelConverter(InlineModelConverter):
         child_form = info.get_form()
 
         if child_form is None:
-            child_form = get_form(
+            child_form = get_form_class(
                 info.model,
                 converter,
                 base_class=info.form_base_class or form.BaseForm,
