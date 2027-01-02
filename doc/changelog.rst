@@ -16,6 +16,9 @@ Bugfixes:
 * SQLAlchemy backend: the ``ChoiceType`` filters now treat NULL rows as matching a choice stored as ``None``, and accept labels that are not strings, e.g. ``(1, 10)``. Previously "equals" matched neither, and "contains" / "not contains" raised ``AttributeError`` for such labels.
 * FileAdmin: deleting a symlink to a directory now removes only the link instead of failing with "Cannot call rmtree on a symbolic link" (closes #3049).
 
+Performance:
+* SQLAlchemy backend: Optimize SQLAlchemy editable list views by running shared relationship choice queries once per page instead of once per row, while preserving per-row custom queries.
+
 Dev:
 
 * Add comprehensive Playwright end-to-end tests for Bootstrap 4 covering model views, form widgets, modals, filtering, exports, pagination, FileAdmin, bulk actions, and CSRF protection, with dedicated tox and CI integration.
