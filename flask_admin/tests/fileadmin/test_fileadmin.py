@@ -478,3 +478,28 @@ class TestLocalFileAdmin(Base.FileAdminTests):
                 os.unlink(link_path)
 
             shutil.rmtree(outside_dir, ignore_errors=True)
+
+
+def test_fileadmin_rename_refuses_existing_target(
+    app: Flask, admin: Admin, tmp_path: os.PathLike[str]
+) -> None:
+    draft = op.join(tmp_path, "draft.txt")
+    report = op.join(tmp_path, "report.txt")
+    with open(draft, "w", encoding="utf-8") as fp:
+        fp.write("draft")
+    with open(report, "w", encoding="utf-8") as fp:
+        fp.write("important report")
+
+    admin.add_view(FileAdmin(str(tmp_path), name="Files"))
+
+    client = app.test_client()
+    rv = client.post(
+        "/admin/fileadmin/rename/?path=draft.txt",
+        data={"name": "report.txt", "path": "draft.txt"},
+        follow_redirects=True,
+    )
+    assert rv.status_code == 200
+    assert op.exists(draft)
+    with open(report, encoding="utf-8") as fp:
+        assert fp.read() == "important report"
+    assert "already exists" in rv.get_data(as_text=True)
