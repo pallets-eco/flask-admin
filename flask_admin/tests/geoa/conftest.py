@@ -26,3 +26,6 @@ def sqla_db_ext(
     p.db.init_app(app)
 
     yield p
+
+    with app.app_context():
+        p.db.engine.dispose()

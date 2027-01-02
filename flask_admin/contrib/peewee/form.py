@@ -200,9 +200,8 @@ class CustomModelConverter(ModelConverter):  # type: ignore[misc]
 
     def handle_datetime(
         self, model: t.Any, field: Field, **kwargs: t.Any
-    ) -> tuple[str, fields.DateTimeField]:
-        kwargs["widget"] = form.DateTimePickerWidget()
-        return field.name, fields.DateTimeField(**kwargs)
+    ) -> tuple[str, form.DateTimeField]:
+        return field.name, form.DateTimeField(**kwargs)
 
     def handle_time(
         self, model: t.Any, field: Field, **kwargs: t.Any
@@ -358,6 +357,11 @@ class InlineModelConverter(InlineModelConverterBase):
                 converter=converter,
                 extra_fields=info.form_extra_fields,  # type: ignore[attr-defined]
             )
+
+        # Give InlineFormAdmin subclasses a chance to contribute extra fields
+        # onto the generated inline form, matching the behavior of the
+        # SQLAlchemy backend (see flask_admin/contrib/sqla/form.py).
+        child_form = info.postprocess_form(child_form)  # type: ignore[arg-type,assignment]
 
         try:
             prop_name = reverse_field.related_name  # type: ignore[attr-defined]

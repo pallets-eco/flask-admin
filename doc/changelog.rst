@@ -4,9 +4,45 @@ Changelog
 [unreleased]
 ------------------
 
+New functionality:
+
+* RedisCli now supports a form_base_class like ModelView and supports application-wide protection with Flask-WTF's CSRFProtect.
+
+Bugfixes:
+
+* SQLAlchemy backend: relationship filters accept a related model's mapped attribute name even if it differs from its database column name. For example, filtering
+  on ``User.username`` now works when the underlying database column is named ``user_name`` (closes #1755).
+* Rendering a required ``Select2Field`` left blank no longer raises ``UndefinedError`` for the widget's missing ``input_type``; the validation error is shown instead (closes #1672).
+* The map widget now lets you edit or delete individual polygons in an existing
+  ``MULTIPOLYGON`` field (closes #1610).
+* SQLAlchemy relationship filter labels now follow the current locale when
+  using lazy translations (closes #2527).
+* Form validation errors containing Flask-Babel's LazyString are now correctly detected and displayed (closes #3021).
+* FileAdmin backend: prevent file renames from overwriting existing files.
+* SQLAlchemy backend: the ``ChoiceType`` "equals" and "not equal" filters now work for falsy choices such as ``0`` or an empty string. Previously "equals" returned no rows and "not equal" returned every row (closes #3043).
+* ``JSONField`` now renders falsy JSON values such as ``0``, ``false`` and ``[]`` as themselves instead of ``{}``, so editing a record no longer silently replaces such a value with an empty object on save.
+* Clicking a label in a newly added inline row now focuses its field.
+* SQLAlchemy backend: ``Float`` and ``Double`` columns are no longer missing from forms with SQLAlchemy 2.1, and the list view no longer fails when such a column is in ``column_editable_list``.
+* Corrected the Vietnamese translations.
+* SQLAlchemy backend: the ``ChoiceType`` filters now treat NULL rows as matching a choice stored as ``None``, and accept labels that are not strings, e.g. ``(1, 10)``. Previously "equals" matched neither, and "contains" / "not contains" raised ``AttributeError`` for such labels.
+* FileAdmin: deleting a symlink to a directory now removes only the link instead of failing with "Cannot call rmtree on a symbolic link" (closes #3049).
+* SQLAlchemy backend: ``get_query_for_ids()`` now coerces string IDs for single-column primary keys to the column type when a ``python_type`` is defined. Bulk delete of records with integer primary keys no longer fails on PostgreSQL with psycopg 3 (closes #2951).
+
+Performance:
+* SQLAlchemy backend: Optimize SQLAlchemy editable list views by running shared relationship choice queries once per page instead of once per row, while preserving per-row custom queries.
+
+Dev:
+
+* Add comprehensive Playwright end-to-end tests for Bootstrap 4 covering model views, form widgets, modals, filtering, exports, pagination, FileAdmin, bulk actions, and CSRF protection, with dedicated tox and CI integration.
+
+2.2.2
+------------------
+
 Dependencies:
 
 * Dropped support for Python 3.10 and added official support for Python 3.15.
+* Added compatibility with WTForms 3.3, including support for the updated ``SelectChoice`` / ``Choice`` APIs in ``Select2Field``, ``XEditableWidget``, and model converters, as well as ``flask_admin.form.DateTimeField`` in Peewee and MongoEngine converters.
+* Added compatibility with SQLAlchemy 2.1, fixing ``desc()`` ordering compatibility.
 
 New functionality:
 
@@ -14,11 +50,22 @@ New functionality:
 
 Bugfixes:
 
+* The navigation bar brand link now points to the admin index under the application's URL prefix (closes #1524).
+* ``flash_errors()`` now flashes the nested validation messages of ``FormField`` and ``FieldList`` fields instead of raising ``TypeError`` or showing subfield names (closes #3013).
+* ``BaseView._run_view()`` no longer catches ``TypeError`` and retries with ``cls=self``; instead it checks for Flask pluggable views (``view_class``) directly so ``TypeError`` raised inside view methods propagates with its real traceback and views are not invoked twice (closes #2358).
+* Fix redirect on malformed URLs.
+* FileAdmin backend: fixed downloaded files being served with an incorrect content type instead of binary content..
+* FileAdmin backend: fix file admin path containment checks.
+* SQLAlchemy backend: fixed a runtime error in ``get_one()`` when a detail view receives a comma-separated id query string (e.g. ?id=1,2).
+* ``Bootstrap4Theme`` is now a class, so IDEs and type checkers see its constructor signature (closes #2907).
 * SQLAlchemy backend: ``ItemsRequired`` once again validates multi-select relation fields without raising ``AttributeError``. Inline entries marked for deletion remain excluded from the count (closes #2385).
 * SQLAlchemy backend: ``Flask-SQLAlchemy-Lite`` models can now be used without installing ``flask-sqlalchemy`` package but only ``flask-sqlalchemy-lite`` (closes #2958).
 * SQLAlchemy backend: solved a bug raising ``RuntimeError: Working outside of application context`` when using ``ModelView(Model, db)`` with Flask-SQLAlchemy-Lite e.g. when views are added at import time (closes #2995).
-* Peewee backend: return None from ajax get_one() when no record matches rather than raising DoesNotExist
-* Peewee backend: support ``form_choices`` in ``ModelView``, rendering a ``Select2Field`` like the SQLAlchemy backend (closes #2235)
+* SQLAlchemy backend: context-sensitive column ``default`` callables no longer crash form rendering with ``AttributeError`` when called with ``None`` at form-scaffolding time; instead the field default falls back to ``None`` so SQLAlchemy evaluates the default on insert (closes #2010).
+* Peewee backend: AJAX ``get_one()`` now returns ``None`` when no matching record is found rather than raising ``DoesNotExist``.
+* Peewee backend: support ``form_choices`` in ``ModelView``, rendering a ``Select2Field`` like the SQLAlchemy backend (closes #2235).
+* Peewee backend: invoke ``InlineFormAdmin.postprocess_form`` from the inline-model converter so it can contribute extra fields onto inline forms, matching the long-standing SQLAlchemy behavior (part of #1738).
+  Note: Custom ``InlineFormAdmin`` subclasses that override this hook will now have their implementation invoked when generating Peewee inline forms.
 
 Misc:
 
@@ -27,12 +74,16 @@ Misc:
 Docs:
 
 * SQLAlchemy backend: the ``column_select_related_list`` docstring now says ``joinedload``, which is what the list view has used since 2013, instead of ``subqueryload`` (closes #2981).
+* Fix the ``inline_model_form_converter`` docstrings in the SQLAlchemy and Peewee model views. They previously showed a ``post_process`` method on a converter subclass, which is never invoked anywhere in the codebase. The hook actually called by the converter is ``InlineFormAdmin.postprocess_form``; the examples now reflect that (closes #1738).
 
 Dev:
 
 * SQLAlchemy backend: add regression coverage for ``form_columns`` ordering when ``form_extra_fields`` replaces a model field, while retaining coverage for model-attribute column specifications (#2965).
 
 * Support building with ``flit_core`` v4: use the PEP 621 ``authors`` key instead of the invalid singular ``author`` in ``pyproject.toml``, and widen the build-system pin from ``flit_core<4`` to ``flit_core<5`` (closes #2956).
+
+Type hints:
+* Add `py.typed` file and `Typing :: Typed` classifier to indicate full type-checking support to both type checkers and PyPI (#3034).
 
 2.2.1
 ------------------

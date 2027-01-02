@@ -98,3 +98,6 @@ def sqla_postgres_db_ext(
     provider.db.init_app(app)
 
     yield provider
+
+    with app.app_context():
+        provider.db.engine.dispose()

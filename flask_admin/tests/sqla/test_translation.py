@@ -5,6 +5,7 @@ from sqlalchemy import Integer
 from sqlalchemy import String
 
 from flask_admin.babel import gettext
+from flask_admin.babel import lazy_gettext
 
 from ... import Admin
 from ...contrib.sqla import ModelView
@@ -99,3 +100,42 @@ def test_unique_validator_translation_is_dynamic(
             )
             assert rv.status_code == 200
             assert "Existe déjà." in rv.text
+
+
+@flask_babel_test_decorator
+@pytest.mark.parametrize(
+    "column, prefix", [("model1", ""), ("model1.test1", "model1 / ")]
+)
+def test_relationship_filter_localization(
+    app: Flask,
+    admin: Admin,
+    session_or_db: T_LITERAL_SESSION_OR_DB,
+    sqla_db_ext: SQLAProviderProtocol,
+    column: str,
+    prefix: str,
+) -> None:
+    from flask_babel import force_locale
+
+    param = skip_or_return_session_or_db(sqla_db_ext, session_or_db)
+    # Reuse one view across locales so rebuilding the filters cannot hide eager labels.
+    with app.test_request_context("/?flt1_0=test"), force_locale("en"):
+        _, Model2 = create_models(sqla_db_ext)
+        view = CustomModelView(
+            Model2,
+            param,
+            column_filters=[column],
+            column_labels={
+                "model1": lazy_gettext("Edit"),
+                "test1": lazy_gettext("Delete"),
+            },
+        )
+        admin.add_view(view)
+        groups = view._get_filter_groups()
+        assert groups and f"{prefix}Edit / Delete" in groups
+
+        with force_locale("de"):
+            groups = view._get_filter_groups()
+            assert groups and f"{prefix}Bearbeiten / Löschen" in groups
+            assert view._get_list_filter_args() == [
+                (0, f"{prefix}Bearbeiten / Löschen", "test")
+            ]

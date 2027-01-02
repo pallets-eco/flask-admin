@@ -1,6 +1,6 @@
 [project]
 name = "Flask-Admin"
-version = "2.2.1"
+version = "2.2.2"
 description = "Simple and extensible admin interface framework for Flask"
 readme = "README.md"
 license = { file = "LICENSE.txt" }
@@ -19,6 +19,7 @@ classifiers = [
     'Programming Language :: Python :: 3.13',
     'Programming Language :: Python :: 3.14',
     'Programming Language :: Python :: 3.15',
+    "Typing :: Typed",
 ]
 requires-python = ">=3.11"
 dependencies = [
@@ -102,14 +103,20 @@ docs = [
 tests = [
     "flake8",
     "flask[async]",
+    "flask-wtf",
     "pytest",
     "pytest-cov",
     "moto",
     "botocore>=1.35",
-    "psycopg2-binary",
+    "psycopg[binary]",
+    "psycopg2-binary", # required by sqlalchemy-citext and SQLAlchemy 1.4
     "beautifulsoup4",
     "azure-storage-blob",
     "flask_wtf",
+]
+e2e = [
+    "playwright",
+    {include-group = "tests"},
 ]
 typing = [
     "flask-admin[all]",
@@ -120,6 +127,7 @@ typing = [
     "types-WTForms", # for WTForms 3.2.1
     "types-shapely", # for shapely==2.1.*
     {include-group = "tests"},
+    {include-group = "e2e"}, # e2e imports must resolve for type checking
 ]
 
 [project.urls]
@@ -144,13 +152,33 @@ flask-admin = { workspace = true }
 
 [tool.pytest.ini_options]
 testpaths = ["flask_admin/tests"]
+# Playwright's sync API keeps an event loop running in the main thread, which
+# breaks Flask's async views in the same session. Run e2e on its own: `tox -e e2e`.
+norecursedirs = [
+    "*.egg",
+    ".*",
+    "_darcs",
+    "build",
+    "CVS",
+    "dist",
+    "node_modules",
+    "venv",
+    "{arch}",
+    "e2e",
+]
 markers = [
-    "flask_babel: requires Flask-Babel to be installed"
+    "flask_babel: requires Flask-Babel to be installed",
 ]
 filterwarnings = [
     "error",
     # TODO: remove the ignored deprecation warning when support for WTForms 3 has been added.
     "ignore:Flags should be stored in dicts and not in tuples. The next version of WTForms will abandon support for flags in tuples.:DeprecationWarning",
+
+    # Flask-WTF imports distutils on Python < 3.12; the deprecation is not actionable here.
+    "ignore:The distutils package is deprecated.*:DeprecationWarning",
+
+    # redis-py suggests hiredis for performance; not required for the tests.
+    "ignore:redis-py works best with hiredis.*:UserWarning",
 
     # Werkzeug is responsible for the below deprecation warning; remove when they have updated their code.
     "default:ast\\.Str is deprecated and will be removed in Python 3\\.14:DeprecationWarning",
@@ -227,6 +255,7 @@ module = [
     "citext",
     "colour",
     "flask_babel",
+    "flask_wtf.*",
     "mongoengine.*",
     "sqlalchemy_utils",
     "tablib",
@@ -273,6 +302,7 @@ env_list = [
     "style",
     "typing",
     "docs",
+    "e2e",
 ]
 
 [tool.tox.env_run_base]
@@ -282,7 +312,7 @@ package = "wheel"
 wheel_build_env = ".pkg"
 extras = ["all"]
 setenv = { SQLALCHEMY_SILENCE_UBER_WARNING = "1" }
-pass_env = ["AZURE_STORAGE_CONNECTION_STRING", "SQLALCHEMY_DATABASE_URI", "MONGOCLIENT_HOST"]
+pass_env = ["AZURE_STORAGE_CONNECTION_STRING", "SQLALCHEMY_DATABASE_URI", "MONGOCLIENT_HOST", "REDIS_HOST", "REDIS_PORT"]
 constrain_package_deps = true
 use_frozen_constraints = true
 dependency_groups = ["tests"]
@@ -408,6 +438,15 @@ commands = [
 description = "build docs"
 dependency_groups = ["docs"]
 commands = [["sphinx-build", "-E", "-W", "-b", "dirhtml", "doc", "doc/_build/dirhtml"]]
+
+[tool.tox.env.e2e]
+description = "run Playwright end-to-end browser tests"
+base = ["env_run_base"]
+dependency_groups = ["e2e"]
+commands = [
+    ["playwright", "install", "--with-deps", "chromium"],
+    ["pytest", "flask_admin/tests/e2e", "-v", "--tb=short", "--basetemp={env_tmp_dir}"],
+]
 
 # [tool.tox.env.docs-auto]
 # description = "continuously rebuild docs and start a local server"

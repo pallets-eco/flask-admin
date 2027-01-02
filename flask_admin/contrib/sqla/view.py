@@ -18,6 +18,7 @@ from sqlalchemy.orm.attributes import InstrumentedAttribute
 from sqlalchemy.orm.base import instance_state
 from sqlalchemy.orm.base import manager_of_class
 from sqlalchemy.sql.elements import BinaryExpression
+from sqlalchemy.sql.elements import ColumnElement
 from sqlalchemy.sql.expression import cast as sql_cast
 from sqlalchemy.sql.expression import desc
 from wtforms import Form
@@ -28,10 +29,12 @@ from flask_admin._compat import text_type
 from flask_admin.actions import action
 from flask_admin.babel import gettext
 from flask_admin.babel import lazy_gettext
+from flask_admin.babel import LazyString
 from flask_admin.babel import ngettext
 from flask_admin.contrib.sqla import filters as sqla_filters
 from flask_admin.contrib.sqla import form
 from flask_admin.contrib.sqla import tools
+from flask_admin.contrib.sqla.fields import QuerySelectField
 from flask_admin.contrib.sqla.tools import is_relationship
 from flask_admin.model import BaseModelView
 from flask_admin.model.form import create_editable_list_form
@@ -42,6 +45,7 @@ from ..._types import T_COLUMN_TYPE_FORMATTERS
 from ..._types import T_FIELD_ARGS_VALIDATORS_FILES
 from ..._types import T_FILTER
 from ..._types import T_INSTRUMENTED_ATTRIBUTE
+from ..._types import T_ORM_MODEL
 from ..._types import T_SQLALCHEMY_COLUMN
 from ..._types import T_SQLALCHEMY_INLINE_MODELS
 from ..._types import T_SQLALCHEMY_MODEL
@@ -57,6 +61,13 @@ from .typefmt import DEFAULT_FORMATTERS
 
 # Set up logger
 log = logging.getLogger("flask-admin.sqla")
+
+
+def _join_filter_labels(*labels: str) -> str:
+    # Filter names are cached on the view, but the locale can change per request.
+    if LazyString is not str and any(isinstance(label, LazyString) for label in labels):
+        return t_cast(str, LazyString(lambda: " / ".join(map(str, labels))))
+    return " / ".join(map(str, labels))
 
 
 class ModelView(BaseModelView):
@@ -211,16 +222,23 @@ class ModelView(BaseModelView):
         form.InlineModelConverter
     )
     """
-        Inline model conversion class. If you need some kind of post-processing for
-        inline forms, you can customize behavior by doing something like this::
+        Inline model conversion class. Override this if you need custom
+        scaffolding logic for inline forms; for simple per-field tweaks, prefer
+        overriding ``postprocess_form`` on an ``InlineFormAdmin`` subclass and
+        passing it to ``inline_models`` (this is the hook actually invoked by
+        the converter)::
 
-            class MyInlineModelConverter(InlineModelConverter):
-                def post_process(self, form_class, info):
+            from flask_admin.contrib.sqla import ModelView
+            from flask_admin.model.form import InlineFormAdmin
+            import wtforms as wtf
+
+            class MyInlineForm(InlineFormAdmin):
+                def postprocess_form(self, form_class):
                     form_class.value = wtf.StringField('value')
                     return form_class
 
             class MyAdminView(ModelView):
-                inline_model_form_converter = MyInlineModelConverter
+                inline_models = (MyInlineForm(MyInlineModel),)
     """
 
     filter_converter: sqla_filters.FilterConverter = sqla_filters.FilterConverter()
@@ -744,9 +762,9 @@ class ModelView(BaseModelView):
                     if column.foreign_keys or column.primary_key:
                         continue
 
-                    visible_name = (
-                        f"{self.get_column_name(attr.prop.target.name)}"
-                        f" / {self.get_column_name(p.key)}"
+                    visible_name = _join_filter_labels(
+                        self.get_column_name(attr.prop.target.name),
+                        self.get_column_name(p.key),
                     )
 
                     type_name = type(column.type).__name__
@@ -794,17 +812,14 @@ class ModelView(BaseModelView):
                 and tools.need_join(self.model, column.table)
                 and name not in self.column_labels
             ):
+                labels = (
+                    self.get_column_name(column.table.name),
+                    self.get_column_name(column.name),
+                )
                 if joined_column_name:
-                    visible_name = (
-                        f"{joined_column_name}"
-                        f" / {self.get_column_name(column.table.name)}"
-                        f" / {self.get_column_name(column.name)}"
-                    )
+                    visible_name = _join_filter_labels(joined_column_name, *labels)
                 else:
-                    visible_name = (
-                        f"{self.get_column_name(column.table.name)}"
-                        f" / {self.get_column_name(column.name)}"
-                    )
+                    visible_name = _join_filter_labels(*labels)
             else:
                 if not isinstance(name, string_types):
                     visible_name = self.get_column_name(name.property.key)
@@ -883,6 +898,27 @@ class ModelView(BaseModelView):
             form_class = self.scaffold_inline_form_models(form_class)
 
         return form_class
+
+    def _list_forms(self, data: list[T_ORM_MODEL]) -> dict[t.Any, Form]:
+        list_forms = super()._list_forms(data)
+        # A relation field queries its choices when it renders. When the rows
+        # share a query factory, run it once for the page instead of once per
+        # row. A factory that list_form() sets for one row keeps its own query.
+        choices: dict[tuple[str, int], list[t.Any]] = {}
+        for row_form in list_forms.values():
+            for field in row_form:
+                if (
+                    not isinstance(field, QuerySelectField)
+                    or field.query is not None
+                    or field.query_factory is None
+                ):
+                    continue
+                # By id: a factory may be unhashable, and the forms keep it alive.
+                key = (field.name, id(field.query_factory))
+                if key not in choices:
+                    choices[key] = list(field.query_factory())
+                field.query = choices[key]
+        return list_forms
 
     def scaffold_list_form(
         self,
@@ -1041,7 +1077,11 @@ class ModelView(BaseModelView):
             column = sort_field if alias is None else getattr(alias, sort_field.key)
 
             if sort_desc:
-                query = query.order_by(desc(column))
+                desc_clause = desc(column)
+                if isinstance(desc_clause, ColumnElement):
+                    query = query.order_by(desc_clause)
+                else:
+                    query = query.order_by(*desc_clause.clauses)
             else:
                 query = query.order_by(column)
 
@@ -1098,13 +1138,13 @@ class ModelView(BaseModelView):
     def _apply_search(
         self,
         query: T_SQLALCHEMY_QUERY,
-        count_query: t.Optional[T_SQLALCHEMY_QUERY],
+        count_query: T_SQLALCHEMY_QUERY | None,
         joins: dict[tuple[bool, t.Any], t.Any],
         count_joins: dict[tuple[bool, t.Any], t.Any],
         search: str,
     ) -> tuple[
         T_SQLALCHEMY_QUERY,
-        t.Optional[T_SQLALCHEMY_QUERY],
+        T_SQLALCHEMY_QUERY | None,
         dict[tuple[bool, t.Any], t.Any],
         dict[tuple[bool, t.Any], t.Any],
     ]:
@@ -1155,13 +1195,13 @@ class ModelView(BaseModelView):
     def _apply_filters(
         self,
         query: T_SQLALCHEMY_QUERY,
-        count_query: t.Optional[T_SQLALCHEMY_QUERY],
+        count_query: T_SQLALCHEMY_QUERY | None,
         joins: dict[tuple[bool, t.Any], t.Any],
         count_joins: dict[tuple[bool, t.Any], t.Any],
         filters: t.Sequence[T_FILTER],
     ) -> tuple[
         T_SQLALCHEMY_QUERY,
-        t.Optional[T_SQLALCHEMY_QUERY],
+        T_SQLALCHEMY_QUERY | None,
         dict[tuple[bool, t.Any], t.Any],
         dict[tuple[bool, t.Any], t.Any],
     ]:
@@ -1324,7 +1364,11 @@ class ModelView(BaseModelView):
             Model id
         """
         session = _get_deprecated_session(self.session)
-        return session.get(self.model, tools.iterdecode(id))
+
+        if isinstance(self._primary_key, tuple):
+            return session.get(self.model, tools.iterdecode(id))
+
+        return session.get(self.model, (id,))
 
     # Error handler
     def handle_view_exception(self, exc: Exception) -> bool:
