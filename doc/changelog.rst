@@ -4,6 +4,10 @@ Changelog
 [unreleased]
 ------------------
 
+New functionality:
+
+* RedisCli now supports a form_base_class like ModelView and supports application-wide protection with Flask-WTF's CSRFProtect.
+
 Bugfixes:
 
 * SQLAlchemy backend: relationship filters accept a related model's mapped attribute name even if it differs from its database column name. For example, filtering
