@@ -24,7 +24,6 @@ Bugfixes:
 * Clicking a label in a newly added inline row now focuses its field.
 * SQLAlchemy backend: ``Float`` and ``Double`` columns are no longer missing from forms with SQLAlchemy 2.1, and the list view no longer fails when such a column is in ``column_editable_list``.
 * Corrected the Vietnamese translations.
-* SQLAlchemy backend: all four ``ChoiceType`` filters now handle a choice stored as ``None`` and labels that are not strings, e.g. ``(1, 10)``. Previously the "contains" and "not contains" filters raised ``AttributeError`` for such labels.
 * ``AzureFileAdmin``: deleting or renaming a folder no longer also affects files and folders whose names merely start with the folder's name, and deleting a file such as ``report.pdf`` no longer deletes ``report.pdf.bak`` (closes #3050).
 * SQLAlchemy backend: escape values in CheckboxListInput.
 * SQLAlchemy backend: the ``ChoiceType`` filters now treat NULL rows as matching a choice stored as ``None``, and accept labels that are not strings, e.g. ``(1, 10)``. Previously "equals" matched neither, and "contains" / "not contains" raised ``AttributeError`` for such labels.
