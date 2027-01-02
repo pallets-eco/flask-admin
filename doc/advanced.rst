@@ -17,6 +17,7 @@ SecureForm class in your *ModelView* subclass by specifying the *form_base_class
 
 SecureForm requires WTForms 2 or greater. It uses the WTForms SessionCSRF class
 to generate and validate the tokens for you when the forms are submitted.
+SessionCSRF requires the application to have a configured ``SECRET_KEY``.
 
 CSP support
 -----------
@@ -218,13 +219,13 @@ instance running on the same machine as your app, you can::
 
     from redis import Redis
     from flask_admin.contrib import rediscli
+    from flask_admin.form import SecureForm
 
     # Flask setup here
 
     admin = Admin(app, name='microblog', theme=Bootstrap4Theme())
 
-    admin.add_view(rediscli.RedisCli(Redis()))
-
+    admin.add_view(rediscli.RedisCli(Redis(), form_base_class=SecureForm))
 
 .. _form-overrides:
 
@@ -361,6 +362,9 @@ from the GeoAlchemy backend, rather than the usual SQLAlchemy backend::
 
 Some of the Geometry field types that are available include:
 "POINT", "MULTIPOINT", "POLYGON", "MULTIPOLYGON", "LINESTRING" and "MULTILINESTRING".
+
+In a ``MULTIPOLYGON`` field, you can edit or delete each polygon separately.
+Removing the last polygon clears the field.
 
 Have a look at https://github.com/pallets-eco/flask-admin/tree/master/examples/geo-alchemy
 to get started.

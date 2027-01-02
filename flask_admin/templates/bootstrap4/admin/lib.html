@@ -151,14 +151,14 @@
       {%- endif -%}
       {% if direct_error %}
         <div class="invalid-feedback">
-          <ul class="form-text text-danger {% if field.widget.input_type == 'checkbox' %}mt-0{% endif %}">
-          {% for e in field.errors if e is string %}
+          <ul class="form-text text-danger {% if field.widget.input_type is defined and field.widget.input_type == 'checkbox' %}mt-0{% endif %}">
+          {% for e in field.errors if h.is_string(e) %}
             <li>{{ e }}</li>
           {% endfor %}
           </ul>
         </div>
       {% elif field.description %}
-        <small class="form-text text-muted {% if field.widget.input_type == 'checkbox' %}mt-0{% endif %}">
+        <small class="form-text text-muted {% if field.widget.input_type is defined and field.widget.input_type == 'checkbox' %}mt-0{% endif %}">
             {{ field.description|safe }}
         </small>
       {% endif %}
