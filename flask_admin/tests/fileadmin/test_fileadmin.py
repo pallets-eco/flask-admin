@@ -17,17 +17,6 @@ from flask_admin.form import SecureForm
 from flask_admin.theme import Bootstrap4Theme
 
 
-@pytest.fixture(scope="function", autouse=True)
-def initial_files() -> None:
-    os.makedirs(op.join(op.dirname(__file__), "files"), exist_ok=True)
-    if not op.exists(op.join(op.dirname(__file__), "files", "dummy.txt")):
-        with open(op.join(op.dirname(__file__), "files", "dummy.txt"), "w") as fp:
-            fp.write("any string")
-
-        with open(op.join(op.dirname(__file__), "files", "editable.txt"), "w") as fp:
-            fp.write("any string")
-
-
 class Base:
     class FileAdminTests:
         _test_files_root = op.join(op.dirname(__file__), "files")
@@ -277,6 +266,7 @@ class Base:
             self, app: Flask, admin: Admin, page: str, csrf_method: str
         ) -> None:
             # Cross-Site-Request-Forgery (CSRF) Protection
+
             if csrf_method == "CSRFProtect":
                 CSRFProtect(app)
 
@@ -302,7 +292,8 @@ class Base:
             data = rv.data.decode("utf-8")
             assert rv.status_code == 200
             assert 'name="csrf_token"' in data
-            assert len(self.get_csrf_token(data)) >= 5
+            token = self.get_csrf_token(data)
+            assert len(token) >= 5
 
         @pytest.mark.parametrize("csrf_method", ["SecureForm", "CSRFProtect"])
         def test_csrf_submit(
@@ -317,7 +308,6 @@ class Base:
             def finalizer() -> None:
                 try:
                     os.remove(op.join(self._test_files_root, "d1/dum.txt"))
-                    os.remove(op.join(self._test_files_root, "dummy_renamed.txt"))
                     os.remove(op.join(self._test_files_root, "dummy2.txt"))
                 except OSError:
                     pass
@@ -340,35 +330,53 @@ class Base:
 
             client = app.test_client()
 
-            rv = client.get("/admin/myfileadmin/", follow_redirects=True)
-            data = rv.data.decode("utf-8")
-            # make sure that dummy.txt exists
-            assert (
-                "dummy.txt" in data
-            ), "dummy.txt should be listed on the page to start the test"
-
             # read the token
             rv = client.get("/admin/myfileadmin", follow_redirects=True)
             data = rv.data.decode("utf-8")
             assert rv.status_code == 200
             assert 'name="csrf_token"' in data
-
             csrf_token = self.get_csrf_token(data)
             assert len(csrf_token) >= 5
 
+            # upload a new file with CSRF token
             rv = client.post(
-                "/admin/myfileadmin/rename/?path=dummy.txt",
+                "/admin/myfileadmin/upload/",
                 data=dict(
-                    name="dummy_renamed.txt", path="dummy.txt", csrf_token=csrf_token
+                    upload=(BytesIO(b""), "dummy_renaming.txt"), csrf_token=csrf_token
+                ),
+                follow_redirects=True,
+            )
+            data = rv.data.decode("utf-8")
+            assert rv.status_code == 200
+            rv = client.get("/admin/myfileadmin/", follow_redirects=True)
+            data = rv.data.decode("utf-8")
+            assert "dummy_renaming.txt" in data
+
+            rv = client.get("/admin/myfileadmin/", follow_redirects=True)
+            data = rv.data.decode("utf-8")
+            # make sure that dummy_renaming.txt exists
+            assert (
+                "dummy_renaming.txt" in data
+            ), "dummy_renaming.txt should be listed on the page to start the test"
+
+            # rename the uploaded file
+            rv = client.post(
+                "/admin/myfileadmin/rename/?path=dummy_renaming.txt",
+                data=dict(
+                    name="dummy_renamed.txt",
+                    path="dummy_renaming.txt",
+                    csrf_token=csrf_token,
                 ),
                 follow_redirects=True,
             )
             assert rv.status_code == 200
-            data = client.get("/admin/myfileadmin/", follow_redirects=True).data.decode(
-                "utf-8"
-            )
+
+            # check that the renamed file exists
+            rv = client.get("/admin/myfileadmin/", follow_redirects=True)
+            data = rv.data.decode("utf-8")
             assert "dummy_renamed.txt" in data
 
+            # check for "already exists" message
             rv = client.post(
                 "/admin/myfileadmin/upload/",
                 data=dict(
@@ -378,9 +386,7 @@ class Base:
             )
             data = rv.data.decode("utf-8")
             assert rv.status_code == 200
-            assert "dummy_renamed.txt" in client.get(
-                "/admin/myfileadmin/", follow_redirects=True
-            ).data.decode("utf-8")
+            assert "dummy_renamed.txt" in data
             assert "already exists." in data
 
             # delete
@@ -390,9 +396,9 @@ class Base:
                 follow_redirects=True,
             )
             assert rv.status_code == 200
-            assert "dummy_renamed.txt" not in client.get(
-                "/admin/myfileadmin/", follow_redirects=True
-            ).data.decode("utf-8")
+            rv = client.get("/admin/myfileadmin/", follow_redirects=True)
+            data = rv.data.decode("utf-8")
+            assert "dummy_renamed.txt" not in data
 
             # mkdir
             rv = client.post(
@@ -401,9 +407,9 @@ class Base:
                 follow_redirects=True,
             )
             assert rv.status_code == 200
-            assert "dummy_dir" in client.get(
-                "/admin/myfileadmin/", follow_redirects=True
-            ).data.decode("utf-8")
+            rv = client.get("/admin/myfileadmin/", follow_redirects=True)
+            data = rv.data.decode("utf-8")
+            assert "dummy_dir" in data
 
             # rename - dir
             rv = client.post(
@@ -414,9 +420,9 @@ class Base:
                 follow_redirects=True,
             )
             assert rv.status_code == 200
-            assert "dummy_renamed_dir" in client.get(
-                "/admin/myfileadmin/", follow_redirects=True
-            ).data.decode("utf-8")
+            rv = client.get("/admin/myfileadmin/", follow_redirects=True)
+            data = rv.data.decode("utf-8")
+            assert "dummy_renamed_dir" in data
 
             # delete - directory
             rv = client.post(
@@ -425,9 +431,9 @@ class Base:
                 follow_redirects=True,
             )
             assert rv.status_code == 200
-            assert "dummy_renamed_dir" not in client.get(
-                "/admin/myfileadmin/", follow_redirects=True
-            ).data.decode("utf-8")
+            rv = client.get("/admin/myfileadmin/", follow_redirects=True)
+            data = rv.data.decode("utf-8")
+            assert "dummy_renamed_dir" not in data
 
         @pytest.mark.parametrize("csrf_method", ["SecureForm", "CSRFProtect"])
         def test_csrf_edit(self, app: Flask, admin: Admin, csrf_method: str) -> None:
@@ -503,12 +509,15 @@ class Base:
             # Cross-Site-Request-Forgery (CSRF) Protection
             app.config["WTF_CSRF_ENABLED"] = True
 
-            expected_msg = "CSRF token missing"
-            expected_res_code = 200
             if csrf_method == "CSRFProtect":
                 CSRFProtect(app)
                 expected_msg = "The CSRF token is missing"
                 expected_res_code = 400
+            elif csrf_method == "SecureForm":
+                expected_msg = "CSRF token missing"
+                expected_res_code = 200
+            else:
+                raise ValueError(f"Unknown CSRF method: {csrf_method}")
 
             def finalizer() -> None:
                 try:
@@ -543,7 +552,7 @@ class Base:
 
             rv = client.post(page, data=pbody, follow_redirects=True)
             data = rv.data.decode("utf-8")
-            # print(data)
+
             assert rv.status_code == expected_res_code
             assert expected_msg in data
 
