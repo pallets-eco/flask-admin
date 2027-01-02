@@ -19,8 +19,11 @@ from sqlalchemy.orm.base import instance_state
 from sqlalchemy.orm.base import manager_of_class
 from sqlalchemy.sql.elements import BinaryExpression
 from sqlalchemy.sql.elements import ColumnElement
+from sqlalchemy.sql.elements import Label
 from sqlalchemy.sql.expression import cast as sql_cast
 from sqlalchemy.sql.expression import desc
+from sqlalchemy.sql.functions import count as sql_count
+from sqlalchemy.sql.selectable import CompoundSelect
 from wtforms import Form
 
 from flask_admin._backwards import ObsoleteAttr
@@ -63,6 +66,24 @@ from .typefmt import DEFAULT_FORMATTERS
 log = logging.getLogger("flask-admin.sqla")
 
 
+def _is_compound_query(query: T_SQLALCHEMY_QUERY) -> bool:
+    stmt = getattr(query, "statement", None)
+    if stmt is None:
+        return False
+    if isinstance(stmt, CompoundSelect):
+        return True
+    # A custom count over a UNION already returns a scalar.
+    for column in stmt.inner_columns:
+        expr = column.element if isinstance(column, Label) else column
+        if isinstance(expr, sql_count):
+            return False
+    get_final_froms = getattr(stmt, "get_final_froms", None)
+    # SQLAlchemy 1.4.23 introduced get_final_froms() and deprecated .froms.
+    froms = get_final_froms() if get_final_froms else getattr(stmt, "froms", ())
+    return any(
+        isinstance(getattr(from_obj, "element", from_obj), CompoundSelect)
+        for from_obj in froms
+    )
 def _join_filter_labels(*labels: str) -> str:
     # Filter names are cached on the view, but the locale can change per request.
     if LazyString is not str and any(isinstance(label, LazyString) for label in labels):
@@ -1330,7 +1351,16 @@ class ModelView(BaseModelView):
             )
 
         # Calculate number of rows if necessary
-        count = count_query.scalar() if count_query else None
+        if count_query is None:
+            count = None
+        elif _is_compound_query(count_query):
+                 count = (
+            count_query.session.query(func.count())
+            .select_from(count_query.subquery())
+            .scalar()
+        )
+        else:
+            count = count_query.scalar()
 
         # Auto join
         for j in self._auto_joins:
