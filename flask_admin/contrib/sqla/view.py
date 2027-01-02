@@ -1351,13 +1351,16 @@ class ModelView(BaseModelView):
             )
 
         # Calculate number of rows if necessary
-        if count_query is not None:
-            if _is_compound_query(count_query):
-                count = query.count()
-            else:
-                count = count_query.scalar()
-        else:
+        if count_query is None:
             count = None
+        elif _is_compound_query(count_query):
+                 count = (
+            count_query.session.query(func.count())
+            .select_from(count_query.subquery())
+            .scalar()
+        )
+         else:
+            count = count_query.scalar()
 
         # Auto join
         for j in self._auto_joins:

@@ -4523,6 +4523,7 @@ def test_custom_count_over_union_is_kept(
         sqla_db_ext.db.session.commit()
         count, _ = view.get_list(0, None, False, None, None)
     assert count == 2
+
 @pytest.mark.parametrize(
     "column_name, values, labels",
     [
