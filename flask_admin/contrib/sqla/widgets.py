@@ -29,8 +29,8 @@ class CheckboxListInput:
             else:
                 value, label, selected, _ = field_choices
             args = {
-                "id": value,
-                "name": field.name,
+                "id": escape(value),
+                "name": escape(field.name),
                 "label": escape(label),
                 "selected": " checked" if selected else "",
             }

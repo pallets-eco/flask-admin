@@ -18,6 +18,7 @@ from flask_admin.contrib.sqla.fields import QuerySelectField
 from flask_admin.contrib.sqla.fields import QuerySelectMultipleField
 from flask_admin.contrib.sqla.form import AdminModelConverter
 from flask_admin.contrib.sqla.validators import ItemsRequired
+from flask_admin.contrib.sqla.widgets import CheckboxListInput
 
 sqla_admin_model_converters = [
     method_name
@@ -248,3 +249,22 @@ def test_query_select_field_renders_and_validates() -> None:
     assert 'value="__None"' in rendered
     assert 'value="1"' in rendered
     assert 'value="2"' in rendered
+
+
+def test_checkbox_list_input_escapes_values() -> None:
+    payload = '"><script>alert(1)</script>'
+
+    class TagForm(wtforms.Form):
+        tags = QuerySelectMultipleField(
+            query_factory=lambda: [payload, "plain"],
+            get_pk=str,
+            get_label=str,
+            widget=CheckboxListInput(),
+        )
+
+    rendered = str(TagForm(MultiDict([("tags", payload)])).tags())
+
+    assert "<script>" not in rendered
+    assert 'value="&#34;&gt;&lt;script&gt;alert(1)&lt;/script&gt;"' in rendered
+    assert 'value="plain"' in rendered
+    assert " checked" in rendered
